@@ -6,7 +6,7 @@ import os
 import shutil
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from multiprocessing import Pool
 
 for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ[v] = "1"
@@ -79,9 +79,8 @@ def main(quick, only):
     for name in ("Answer questions",) if not only else ():
         d, _ = S.answers()
         rows.append(dict(name=name, ok=d["ok"], result=f"{d['right']} of {d['asked']} right, slowest {d['slowest_s'] * 1000:.0f} ms", fails=[dict(k=0, why=d["why"])] if d["wrong"] else []))
-    with ProcessPoolExecutor(int(os.environ.get("PROCS", 6)), max_tasks_per_child=3) as ex:
-        for i, f in enumerate(as_completed([ex.submit(job, a) for a in todo])):
-            n, d = f.result()
+    with Pool(int(os.environ.get("PROCS", 6)), maxtasksperchild=3) as ex:        # fresh workers now and then keep the memory free
+        for i, (n, d) in enumerate(ex.imap_unordered(job, todo)):
             res.setdefault(n, []).append(d)
             print(f"{i + 1}/{len(todo)} {'ok  ' if d['ok'] else 'FAIL'} {n} #{d['k']} {'' if d['ok'] else d['why'][:160]}", flush=True)
     for n, f, c, need, e, key in suites:
