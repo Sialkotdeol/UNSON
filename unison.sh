@@ -13,6 +13,7 @@ launch() { # name, command...
 }
 up() {
   launch voice $PY -m voice_app.server
+  [ -x .venv-speech/bin/python ] && launch speech .venv-speech/bin/python -m voice_app.speech
   launch sim $PY -m web.server "$@"
   for _ in $(seq 30); do
     curl -s -o /dev/null http://localhost:8080/ && { echo "UNISON is at http://localhost:8080"; [ -z "$NO_BROWSER" ] && (xdg-open http://localhost:8080 >/dev/null 2>&1 &); return; }
@@ -22,7 +23,7 @@ up() {
   echo "It is slow to start. See .run/sim.log"
 }
 down() {
-  for n in nav ros sim voice; do
+  for n in nav ros sim speech voice; do
     running $n && kill "$(cat .run/$n)" && echo "stopped $n"
     rm -f ".run/$n"
   done

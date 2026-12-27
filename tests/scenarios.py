@@ -16,6 +16,23 @@ WORDS = ["HELLO", "WELCOME", "NAMASTE", "UNISON", "ROBOT", "HALLB", "EXIT", "LUN
          "HI5", "KEYNOTE", "WORKSHOP", "CHANDIGARH", "UNIVERSITY", "INNOVATION", "CELEBRATIONS", "START"]
 
 
+def backup(k):
+    """The low sensor is broken. With the camera alone the robot must stop for a low box, and still get somewhere when the way is free."""
+    R, T, S, r, W = _cruise(700 + k, vision=True)
+    w = R.world
+    w.fault[0].add("close_range")
+    rng = np.random.default_rng(k)
+    if k % 4 == 3:                                              # free way
+        _straight(R, r, 20)
+        ok = w.truth(0)[0] > 5.5
+        return dict(ok=bool(ok), metres=round(w.truth(0)[0] - 3, 2), seconds=round(R.t, 1), why="" if ok else "stopped for nothing"), R
+    w.set_prop("low_box", 5.2, 5 + rng.uniform(-.1, .1), rng.uniform(-20, 20))
+    _straight(R, r, 16)
+    gap = _gap_to_prop(R, "low_box")
+    ok = r.safety.latched is None and .02 < gap < .8 and w.speed(0) < .02            # it must stop for the box, not long before it
+    return dict(ok=bool(ok), gap_m=round(gap, 2), seconds=round(R.t, 1), why="" if ok else r.safety.latched or f"gap {gap:.2f} m"), R
+
+
 def make(site="event", robots=5, people=20, seed=1, vision=False, role=None, cfg=None, **over):
     c = copy.deepcopy(cfg or load("team"))
     for k, v in over.items():
@@ -88,6 +105,10 @@ def guide(k, seed=0):
     r.docked = False
     front = A[:2] + 1.3 * np.array([np.cos(A[2]), np.sin(A[2])])
     P.stand(0, np.array(T.grid.cell(front)) * T.grid.res, A[2] + np.pi)
+    for j in range(1, P.n):                                      # nobody may start inside the robot
+        if np.hypot(*(P.p[j] - pre)) < .6:
+            P.stand(j, T.site.stops["first_aid"][:2], 0)
+    R.world._pose_people()
     S.interest = .15                                            # guests stop now and then
     W = Watch(R)
     T.do_guide(b, a)
@@ -105,12 +126,13 @@ def guide(k, seed=0):
 
 
 # ---------- stopping: every hard test ----------
-def _cruise(seed, people=1, yaw=0.0, at=(3.0, 5.0)):
+def _cruise(seed, people=1, yaw=0.0, at=(3.0, 5.0), vision=False):
     """A robot that really drives at cruise speed in the test hall."""
-    R, T, S = make("test", robots=1, people=people, seed=seed)
+    R, T, S = make("test", robots=1, people=people, seed=seed, vision=vision)
     r = R.robots[0]
     for j in range(people):
         R.world.people.stand(j, (1.0, 9.3), 0)
+    R.world._pose_people()                                      # move their legs there now, before the robot is put down
     R.world.place(0, *at, yaw)
     r.loc.p[:] = [*at, yaw]
     r.docked = False
@@ -261,7 +283,7 @@ def docking(k):
     rng = np.random.default_rng(k)
     r, w, b = R.robots[0], R.world, k % 7
     B = T.site.bays[b]
-    p = [B[0] + rng.uniform(.8, 2.0), B[1] + rng.uniform(-.8, .8), rng.uniform(-np.pi, np.pi)]
+    p = [B[0] + rng.uniform(.8, 2.0), min(B[1] + rng.uniform(-.8, .8), 9.6), rng.uniform(-np.pi, np.pi)]      # not inside the wall at y = 10
     w.place(0, *p)
     r.loc.p[:] = p
     r.docked = False
@@ -516,6 +538,54 @@ def lost(k):
     wrong = len(L) - sum(found)
     ok = any(found) and not wrong
     return dict(ok=bool(ok), found=bool(any(found)), wrong_reports=wrong, seconds=round(R.t, 1), why="" if ok else f"bag at {bag.round(1)}, reports {[p.round(1).tolist() for p in L]}"), R
+
+
+def find(k):
+    """Someone asks for a lost suitcase in words. A robot must find it with its camera; a cardboard box is there to confuse it."""
+    R, T, S = make(robots=1, people=3, seed=940 + k, vision=True)
+    route = T.site.d["rounds"]
+    rng = np.random.default_rng(k)
+    way = T.grid.path(T.site.stops[route[k % 3]][:2], T.site.stops[route[k % 3 + 1]][:2])
+    free = lambda q: np.array(T.grid.cell(q + rng.uniform(-.5, .5, 2))) * T.grid.res
+    bag, box = free(way[len(way) // 2]), free(way[len(way) // 5])
+    R.world.set_prop("bag", *bag, 50 * k)
+    if np.hypot(*(bag - box)) > 1.2:
+        R.world.set_prop("box_b", *box, 20)
+    said = T.do_ask(["Please find my blue suitcase", "I lost my suitcase", "Hey UNISON, can you look for a blue suitcase?"][k % 3], 0)
+    _end(R, T, "find", 500)
+    L = [np.array(x["at"][:2]) for x in S.reports if x["lost"]]
+    ok = bool(L) and np.hypot(*(L[0] - bag)) < .6
+    return dict(ok=bool(ok), answer=said, off_m=round(float(np.hypot(*(L[0] - bag))), 2) if L else None, seconds=round(R.t, 1), why="" if ok else f"bag at {bag.round(1)}, said {[p.round(1).tolist() for p in L]}"), R
+
+
+def spoken(k):
+    """A guest says where they want to go. The nearest person comes, and the robot brings them there."""
+    text, goal = [("Take me to the auditorium please", "auditorium"), ("Can you guide me to the toilet?", "washrooms"), ("I want to go to the food court", "food_court"), ("Hey UNISON, show me the way to the water", "water")][k % 4]
+    R, T, S = make(robots=2, people=12, seed=960 + k, vision=True)
+    said = T.do_ask(text, 0)
+    who = [0]
+    R.hooks.append(lambda: who.__setitem__(0, next(iter(S.guest.values()), who[0])))
+    ok = _end(R, T, "guide", 260)
+    guest = np.hypot(*(R.world.people.p[who[0]] - T.site.stops[goal][:2])) < 3.2
+    return dict(ok=bool(ok and guest), answer=said, guest_there=bool(guest), seconds=round(R.t, 1), why="" if ok and guest else "; ".join(x["text"] for x in T.alerts[-2:]) or "not there"), R
+
+
+def autopilot(k):
+    """Nobody gives a job for a while. The robots must man their posts, keep one robot free, and search for lost things by themselves."""
+    R, T, S = make(people=12, seed=980 + k, vision=True)
+    T.auto = T.autopilot = True
+    T.clock, T.clock_rate = (10 * 3600, 6) if k % 2 == 0 else (21 * 3600, 6)
+    jobs, free, n = set(), 0, 0
+
+    def look():
+        jobs.update(r.job_name for r in R.robots)
+    R.hooks.append(look)
+    R.until(lambda: False, 170)
+    want = {"host", "lost"} if k % 2 == 0 else {"rounds"}
+    posts = [s for s in T.role["posts"] if any(np.hypot(*(R.world.truth(i)[:2] - T.site.stops[s][:2])) < .5 for i in range(5))]
+    spare = len(T.free())
+    ok = want <= jobs and (len(posts) >= 2 or k % 2) and spare >= 1
+    return dict(ok=bool(ok), jobs=sorted(jobs), posts=posts, free=spare, seconds=round(R.t, 1), why="" if ok else "see numbers"), R
 
 
 def speaker(k):

@@ -6,6 +6,8 @@ import numpy as np
 
 from robot.ears import bearing
 from robot.robot import FOLD, wrap
+from team.finder import SURE
+from team.vision import alike
 
 TEXT = {
     "follow": "Please follow me.",
@@ -57,32 +59,63 @@ def track_guest(r):
     r._guest_scan = r.scan_n
     c = r.clusters()
     if len(c) and r.guest is not None:
-        d = np.hypot(*(c - r.guest).T)
+        dt = r.t - r.guest_t
+        d = np.hypot(*(c - r.guest - r.guest_v * min(dt, 1)).T)      # where the guest should be now
         k = int(d.argmin())
-        if d[k] < .45 + .5 * min(r.t - r.guest_t, 1.5):
+        if d[k] < .40 + .5 * min(dt, 1.5):
+            if 0 < dt < 1:
+                r.guest_v = .7 * r.guest_v + .3 * np.clip((c[k] - r.guest) / dt, -1.6, 1.6)
             r.guest, r.guest_t = c[k], r.t
 
 
+def patient(r, seconds=2.5, near=1.7):
+    """People who stay close to the robot, seen by the LiDAR. Somebody who waits next to a waiting robot is most likely its guest."""
+    old, new = getattr(r, "_near", []), []
+    if r.scan_n != getattr(r, "_near_scan", -1):
+        r._near_scan = r.scan_n
+        for q in r.clusters():
+            if np.hypot(*(q - r.p[:2])) < near:
+                since = [t for o, t, last in old if np.hypot(*(o - q)) < .35 and r.t - last < 1]
+                new.append((q, min(since, default=r.t), r.t))
+        r._near = new + [o for o in old if r.t - o[2] < 1 and all(np.hypot(*(o[0] - q[0])) > .35 for q in new)]
+    return [q for q, t, last in r._near if r.t - t > seconds]
+
+
+def looks(r, q):
+    """The clothes of the person at place q, when the camera sees them now."""
+    a = np.arctan2(*(q - r.p[:2])[::-1])
+    c = [f for f in r.seen if r.seen_t > r.t - .6 and abs(wrap(r.p[2] + f["bearing"] - a)) < .12 and np.hypot(*(np.array(f["xy"]) - q)) < .8]
+    return c[0].get("look") if c else None
+
+
 def find_guest(r, seconds, near=2.6, around=None):
-    """Look with the camera for a person close by. Returns True when found."""
+    """Look with the camera and the LiDAR for our guest. Returns True when found."""
     begin, end = r.t, r.t + seconds
+    first = r.guest_look is None and around is None
     r.look = True
     turn = 0
+
+    def take(q, look):
+        r.guest, r.guest_v, r.guest_t, r.look = np.array(q), np.zeros(2), r.t, False
+        r.guest_look = look if r.guest_look is None else r.guest_look
+        return True
     while r.t < end:
-        if r.seen_t > r.t - .6:
-            c = [np.array(f["xy"]) for f in r.seen]
+        front = [q for q in r.clusters() for x, y in r.to_robot(q) if .35 < np.hypot(x, y) < 1.7 and abs(np.arctan2(y, x)) < .5]
+        if first and front:                                    # the person who stands in front of the robot asked for the trip
+            q = min(front, key=lambda q: np.hypot(*(r.to_robot(q)[0] - [1.2, 0])))
+            look = looks(r, q)
+            if look is not None or r.t - begin > 2:
+                return take(q, look)
+        elif r.seen_t > r.t - .6 and r.t - begin > (1 if first else 0):
             o = r.p[:2] if around is None else around
-            c = [q for q in c if np.hypot(*(q - r.p[:2])) < near + .6 and np.hypot(*(q - o)) < near]
+            c = [(np.array(f["xy"]), f.get("look")) for f in r.seen]
+            c = [(q, k) for q, k in c if np.hypot(*(q - r.p[:2])) < near + .6 and np.hypot(*(q - o)) < near and alike(k, r.guest_look) > .6]      # other clothes: not our guest
             if c:
-                r.guest = min(c, key=lambda q: np.hypot(*(q - o)))
-                r.guest_t = r.t
-                r.look = False
-                return True
-        if r.t - begin > 2.5:                              # someone right in front is too tall for the picture: use the legs in the LiDAR
-            c = [q for q in r.clusters() for x, y in r.to_robot(q) if .35 < np.hypot(x, y) < 1.35 and abs(np.arctan2(y, x)) < 1.2]
+                return take(*min(c, key=lambda c: np.hypot(*(c[0] - o)) + 3 * (1 - alike(c[1], r.guest_look))))
+        if not first:                                          # someone right next to us is too tall for the picture, but the LiDAR sees the legs
+            c = [q for q in patient(r) if alike(looks(r, q), r.guest_look) > .45]
             if c:
-                r.guest, r.guest_t, r.look = min(c, key=lambda q: np.hypot(*(q - r.p[:2]))), r.t, False
-                return True
+                return take(min(c, key=lambda q: np.hypot(*(q - r.p[:2]))), None)
         turn += 1
         if turn % 170 == 0 and around is None:
             yield from r.turn_to(wrap(r.p[2] + 1.4), tol=.1, limit=2)
@@ -99,6 +132,7 @@ def lead(r, team, goal, silent=False):
 
     def keep():
         track_guest(r)
+        patient(r)
         gap = np.hypot(*(r.guest - r.p[:2]))
         lost = r.t - r.guest_t
         state["wait"] = lost > 2.0 or gap > G["behind"] + (0 if state["wait"] else .7)
@@ -113,7 +147,7 @@ def lead(r, team, goal, silent=False):
         return slow * float(np.clip(1.35 - .45 * max(gap - 1.3, 0), .4, 1.0))
     go = r.goto(goal[:2], speed=speed, tol=.25, yaw=None, keep=keep, patience=120)
     r.light = "green"
-    waited = 0.0
+    waited = checked = 0.0
     while True:
         try:
             next(go)
@@ -127,13 +161,15 @@ def lead(r, team, goal, silent=False):
             if r.t - state["called"] > 7:
                 state["called"] = r.t
                 speak(r, team, "waiting")
-            if r.t - r.guest_t > 2.0:                      # legs lost: turn round and use the camera
+            if r.t - r.guest_t > 2.0 or r.t - max(waited, checked) > 6:      # legs lost, or are these the legs of somebody else? Turn round and use the camera
+                checked = r.t
                 d = r.guest - r.p[:2]
                 yield from r.turn_to(np.arctan2(d[1], d[0]), tol=.1, limit=3)
                 last = r.guest.copy()
                 found = yield from find_guest(r, 4, near=3.6, around=last)
                 if not found:
-                    found = yield from find_guest(r, 4, near=3.0)
+                    found = yield from find_guest(r, 9, near=4.5)
+                checked = r.t
                 if not found and r.t - waited > G["lost_seconds"]:
                     return "lost"
         elif waited:
@@ -169,7 +205,7 @@ def wave(r):
     r.arms = FOLD.copy()
 
 
-def guide(r, team, start, stop, silent=False, guest=None, stops=None, first=0):
+def guide(r, team, start, stop, silent=False, guest=None, look=None, stops=None, first=0):
     """Guide a guest to one stop, or to several with an explanation at each (a tour)."""
     r.quiet = silent
     try:
@@ -178,7 +214,7 @@ def guide(r, team, start, stop, silent=False, guest=None, stops=None, first=0):
                 r.tell("alert", text=f"{r.name} found no guest at {team.stop_name(start) if isinstance(start, str) else 'the meeting place'}")
                 return False
         else:                                              # taking over from a team mate
-            r.guest, r.guest_t = np.array(guest), r.t
+            r.guest, r.guest_t, r.guest_look = np.array(guest), r.t, look
         for k, s in list(enumerate(stops or [stop]))[first:]:
             r.job_info.update(stop=s, leg=k)
             result = yield from lead(r, team, team.site.stops[s], silent)
@@ -215,6 +251,7 @@ def guide(r, team, start, stop, silent=False, guest=None, stops=None, first=0):
         return True
     finally:
         r.quiet, r.look, r.arms = team.quiet, False, FOLD.copy()
+        r.guest_look = None                                # forget the guest
 
 
 def take_over(r, team, old):
@@ -434,6 +471,52 @@ def rounds(r, team, route, lost=False):
         return True
     finally:
         r.look = False
+
+
+def seek(r, team, thing):
+    """Go round the building, look for one thing by name with the object finder, and report where it is."""
+    r.face, r.seeking = {"mode": "caption", "text": f"Looking for: {thing}"}, thing
+    old, tries = None, []
+    try:
+        for s in team.site.d["rounds"]:
+            go, turns, still = r.goto(team.site.stops[s][:2], speed=.4, tol=.4), 0, 0
+            while turns < 4:
+                a = r.sought
+                if a is not None and a is not old:
+                    old = a
+                    q = np.array(a["xy"])
+                    if a["score"] > SURE and all(np.hypot(*(q - o)) > .9 for o in tries):      # it may be there: go closer and look again
+                        d = q - r.p[:2]
+                        n = np.hypot(*d)
+                        if n > 1.7:
+                            yield from r.goto(q - d / n * 1.4, tol=.2, patience=14)
+                        yield from r.turn_to(np.arctan2(*(q - r.p[:2])[::-1]), tol=.08, limit=4)
+                        r.sought, end = None, r.t + 9
+                        yield from r.wait(.5)
+                        while r.t < end and (r.sought is None or r.sought["t"] < end - 8.6):
+                            yield
+                        b = r.sought
+                        if b is not None and b["score"] > SURE and abs(b["bearing"]) < .5:
+                            r.tell("report", what=f"I found this: {thing}", at=b["xy"], lost=True)
+                            r.face = {"mode": "caption", "text": f"I found it: {thing}"}
+                            yield from r.wait(4)
+                            return True
+                        tries.append(q)
+                        go = r.goto(team.site.stops[s][:2], speed=.4, tol=.4)
+                if go is not None:
+                    try:
+                        next(go)
+                    except StopIteration:
+                        go, still = None, r.t
+                elif r.t - still > 3.5:                    # at a stop: look in four directions
+                    turns += 1
+                    yield from r.turn_to(wrap(r.p[2] + np.pi / 2), tol=.1, limit=3)
+                    still = r.t
+                yield
+        r.tell("alert", text=f"{r.name} looked everywhere on the route and did not find: {thing}")
+        return False
+    finally:
+        r.seeking = None
 
 
 def emergency(r, team, spots):

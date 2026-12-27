@@ -25,6 +25,10 @@ OFF_TOPIC = ["what is the weather like", "will it rain", "sports score football 
 ASK = set("who what when where how which why time place".split())
 
 
+def is_health(text):
+    return bool(re.search(r"\b(" + HEALTH + ")", text.lower()))
+
+
 def words_of(text):
     return [w for w in re.split(r"[^\w]+", text.lower().replace("-", "")) if w and w not in STOP]
 
@@ -71,7 +75,7 @@ class Brain:
 
     def answer(self, text):
         """Returns dict(text, kind, fact). kind: answer, health or unknown."""
-        if re.search(r"\b(" + HEALTH + ")", text.lower()):
+        if is_health(text):
             return dict(text=self.role["first_aid"]["en"] if "first_aid" in self.role else FIRST_AID, kind="health", fact="first_aid")
         q = self._norm(grams(text))
         if not re.search("[a-z]", text.lower()):                # English only

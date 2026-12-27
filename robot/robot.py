@@ -4,7 +4,7 @@ Jobs are written as Python generators: each `yield` means "wait for the next con
 """
 import numpy as np
 
-from common.site import BAY, NEAR, STAND, rot
+from common.site import BAY, NEAR, STAND, rot, NEAR_MAX
 from robot import drive
 from robot.localise import Localiser
 from robot.safety import FRONT, Safety
@@ -56,6 +56,10 @@ class Robot:
         self.manual = None                    # (v, w, time) from the operator or from ROS
         self.policies = {}                    # trained AI, if switched on
         self.guest = None
+        self.guest_v = np.zeros(2)            # how the guest moves
+        self.guest_look = None                # colours of the guest's clothes, only during the trip
+        self.sought = None                    # last answer of the object finder
+        self.cam_low, self.cam_low_t = np.zeros((0, 2)), -99.0      # low things the camera sees when the low sensor is broken
         self.ears = None                      # function that gives a short piece of sound from both microphones
         self.travelled = 0.0
         self.odom = np.zeros(3)               # wheels and gyro only, never corrected by the map
@@ -80,8 +84,11 @@ class Robot:
         self.travelled += abs(move[0])
         self.odom[:2] += rot(self.odom[2]) @ np.array(move[:2])
         self.odom[2] = wrap(self.odom[2] + move[2])
+        broken = not sen.get("near_ok", True)
+        if broken:
+            sen = self.sen = dict(sen, near=self._near_from_camera())
         self._remember_low(sen["near"])
-        self.safety.cap = .30 if any(x0 - 1 < self.p[0] < x1 + 1 and y0 - 1 < self.p[1] < y1 + 1 for x0, y0, x1, y1 in self.site.d["pits"]) else 9.0
+        self.safety.cap = (.20 if t - self.cam_low_t < 1.5 else .10) if broken else .30 if any(x0 - 1 < self.p[0] < x1 + 1 and y0 - 1 < self.p[1] < y1 + 1 for x0, y0, x1, y1 in self.site.d["pits"]) else 9.0
         self.want = (0.0, 0.0)
         if self.manual and t - self.manual[2] < .3:
             self.want = self.manual[:2]
@@ -95,6 +102,23 @@ class Robot:
         v, w = self.safety.update(sen, t, dt)
         k = 1 / self.loc.R
         return (v - w * self.loc.L / 2) * k, (v + w * self.loc.L / 2) * k, self.arms
+
+    def camera_near(self, near, pose):
+        """Distances that the depth model guessed from a picture taken at this pose."""
+        k = near < NEAR_MAX
+        self.cam_low = np.c_[FRONT + near[k] * np.cos(NEAR[k]), near[k] * np.sin(NEAR[k])] @ rot(pose[2]).T + pose[:2]
+        self.cam_low_t = self.t
+
+    def _near_from_camera(self):
+        """The low sensor is broken: the last camera guess, moved along with the robot."""
+        out = np.full(len(NEAR), NEAR_MAX)
+        if len(self.cam_low):
+            q = self.to_robot(self.cam_low) - [FRONT, 0]
+            b, r = np.arctan2(q[:, 1], q[:, 0]), np.maximum(np.hypot(*q.T), .01)
+            n = np.round((b / NEAR[-1] + 1) * (len(NEAR) - 1) / 2).astype(int)
+            k = (n >= 0) & (n < len(NEAR))
+            np.minimum.at(out, n[k], r[k])
+        return out
 
     def _remember_low(self, near):
         if self.safety.close:
