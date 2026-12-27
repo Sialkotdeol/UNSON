@@ -43,6 +43,7 @@ class Robot:
         self.light = "green"
         self.out = []                         # messages to the team: (kind, data)
         self.docked = True
+        self.in_line = None                   # (metres, place): drive straight ahead before leaving a word line
         self.link = True
         self.module = None
         self.quiet = False
@@ -130,7 +131,7 @@ class Robot:
             self.job.close()
         self.job, self.job_name, self.job_info = None, "idle", {}
         self.path, self.goal = np.zeros((0, 2)), None
-        self.safety.close = self.safety.narrow = False
+        self.safety.close = self.safety.narrow = self.safety.gentle = False
         self.light = "green"
 
     def finish(self, ok):
@@ -197,7 +198,21 @@ class Robot:
             self.want = (0.0, 0.0 if abs(e) < tol * .6 else float(np.clip(2.6 * e, -1.5, 1.5) + np.sign(e) * .06))
             yield
 
+    def leave_line(self):
+        """Come straight out of a line of robots before turning. Neighbours go different distances, so that nobody bumps."""
+        (far, slot), self.in_line = self.in_line, None
+        x0, end, side = self.p[:2].copy(), self.t + 5, np.array([-np.sin(slot[2]), np.cos(slot[2])])
+        if far < .5:                                               # every second robot waits until its neighbours have gone
+            yield from self.wait(2.2)
+            end += 2.2
+        while np.hypot(*(self.p[:2] - x0)) < far and self.t < end:
+            aim = slot[2] - np.clip(4 * (side @ (self.p[:2] - slot[:2])), -.4, .4)
+            self.want = (.4, float(np.clip(3 * wrap(aim - self.p[2]), -.8, .8)))
+            yield
+
     def undock(self):
+        if self.in_line is not None:
+            yield from self.leave_line()
         if not self.docked:
             return
         self.docked = False
@@ -297,7 +312,7 @@ class Robot:
                 continue
             x, y = c * d[0] + s * d[1], -s * d[0] + c * d[1]
             vx, vy = m["v"] * np.cos(m["p"][2] - self.p[2]), m["v"] * np.sin(m["p"][2] - self.p[2])
-            gap = .315 if m["v"] < .03 else .36
+            gap = (.32 if m["v"] < .03 else .375) + (0 if self.job_name == "spell" else .03)     # two hooks reach .345; tighter only when lining up
             if m["rank"] < self.i and m["v"] > .03:               # give way to lower numbers
                 gap += .06
             out.append((x, y, vx, vy, gap))

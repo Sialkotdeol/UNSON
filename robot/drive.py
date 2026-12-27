@@ -42,6 +42,6 @@ def choose(target, speed, obstacles, mates, last_w=0.0):
     a, to, dist = heading[n, j], target - P[n, j], far[n, j]
     face = np.abs((np.arctan2(to[:, 1], to[:, 0]) - a + np.pi) % (2 * np.pi) - np.pi)
     cost = 2.2 * dist + .45 * face * (dist > .1) + .6 * np.clip(.32 - clear, 0, 1) * 4 + .05 * np.abs(ww - last_w) - .15 * vv
-    cost[(clear < min(.03, now - .005)) & (vv > 0)] = 1e6
+    cost[(clear < min(.06, now - .005)) & (vv > 0)] = 1e6
     k = int(np.argmin(cost))
     return float(vv[k]), float(ww[k]), float(clear[k])

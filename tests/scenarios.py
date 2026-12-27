@@ -530,8 +530,12 @@ def full_day(k, hours=6):
                 if (r.safety.latched or r.sen["battery"] < .02) and r.i not in down:
                     down.add(r.i)
                     rescue += 1
-                elif r.i in down and r.safety.latched and R.world.k % 1500 == 0:
-                    T.do_release(r.i)
+                elif r.i in down and R.world.k % 1500 == 0:              # after up to half a minute a person comes (this was counted above)
+                    S.rescue(r.i)
+                    if r.safety.latched:
+                        T.do_release(r.i)
+                    elif r.sen["battery"] < .02 and not r.sen["charging"]:
+                        R.world.place(r.i, *R.world.dock_pose(r.i))      # carries the empty robot to its bay
                 elif r.i in down and not r.safety.latched and r.sen["battery"] > .02:
                     down.discard(r.i)
     ok = rescue <= 1 and low / n < .05

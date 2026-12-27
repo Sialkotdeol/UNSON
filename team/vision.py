@@ -30,8 +30,8 @@ class Vision:
                 inter = np.clip(ix, 0, None) * np.clip(iy, 0, None)
                 y = y[inter / (w * h + y[:, 2] * y[:, 3] - inter) < .5]
             k = b[5:].reshape(17, 3)
-            top = min(k[0][1], k[5][1] - .12 * h, k[6][1] - .12 * h)       # nose height, or above the shoulders
-            hand = any(k[j][2] > .5 and k[j][1] < top for j in (9, 10))
+            # raised hand: the wrist is above the shoulder and the forearm points up (joints: 5-6 shoulders, 7-8 elbows, 9-10 wrists)
+            hand = any(k[j][2] > .5 and k[j][1] < min(k[j - 4][1] - .05 * h, k[j - 2][1] - .08 * h) for j in (9, 10))
             out.append(dict(box=[float(v) for v in (cx - w / 2, cy - h / 2 - 12, w, h)], score=float(b[4]), hand=bool(hand),
                             bearing=float(np.radians((320 - cx) * .25)), height_deg=float(h * .25)))
         return out

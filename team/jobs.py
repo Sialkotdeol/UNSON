@@ -31,13 +31,14 @@ def spell(r, team, slot, letters, back=.55):
     """slot: where to stand (x, y, facing). letters: one or more letters to show in turn."""
     out = np.array([np.cos(slot[2]), np.sin(slot[2])])
     r.light, r.face = "amber", {"mode": "eyes"}
+    r.in_line = None
     for _ in range(4):
         if (yield from r.goto(slot[:2] - out * back, tol=.06)) is False:
             return False
         if (yield from r.slide_in(slot, speed=.4)):
             break
     r.face, r.light = {"mode": "letter", "text": letters[0]}, "green"
-    r.job_info["ready"] = r.t
+    r.job_info["ready"], r.in_line = r.t, (.30 if back > .6 else .65, slot)
     while True:
         page = team.word_page()
         r.face = {"mode": "letter", "text": letters[page % len(letters)]}
@@ -99,7 +100,10 @@ def lead(r, team, goal, silent=False):
         state["wait"] = lost > 2.0 or gap > G["behind"] + (0 if state["wait"] else .7)
         if state["wait"]:
             return 0.0
-        slow = .5 if r.job_info.get("swap") else 1.0           # a team mate is coming to take over
+        slow = 1.0
+        if r.job_info.get("swap"):                             # a team mate is coming to take over: go slower, and stand still when it is near
+            helper = next((q for q in team.robots if q.job_name == "take_over" and q.job_info["old"] == r.i), None)
+            slow = 0.0 if helper and np.hypot(*(helper.p[:2] - r.p[:2])) < 4 else .5
         if "lead" in r.policies:
             return slow * r.policies["lead"](gap, r.loc.v)
         return slow * float(np.clip(1.35 - .45 * max(gap - 1.3, 0), .4, 1.0))
@@ -142,7 +146,7 @@ def meet(r, team, start, silent):
     if (yield from r.goto(S[:2], tol=.2, yaw=S[2] if len(S) > 2 else None)) is False:
         return False
     r.light = "amber"
-    found = yield from find_guest(r, 14)
+    found = yield from find_guest(r, 25)
     if not found:
         return False
     d = r.guest - r.p[:2]
@@ -206,7 +210,7 @@ def take_over(r, team, old):
     """Drive to a team mate that is guiding, take its guest and go on."""
     q = team.robots[old]
     while True:
-        go = r.goto(q.p[:2].copy(), tol=.85)
+        go = r.goto(q.p[:2].copy(), tol=1.2)
         aim = q.p[:2].copy()
         done = False
         while np.hypot(*(q.p[:2] - aim)) < .6:
@@ -276,13 +280,14 @@ def billboard(r, team, a, b):
         r.tell("alert", text=f"{r.name} could not pick up the billboard")
         return False
     r.job_info["carrying"] = True
+    r.safety.gentle = True                                 # the board pulls the robot forward
     S = team.site.stands[b]
     mid = S[:2] + np.array([np.cos(S[2]), np.sin(S[2])]) * 1.1
     yield from r.goto(mid, speed=team.cfg["speed"]["carry"], tol=.1, yaw=S[2])      # show it to the people first
     r.face = {"mode": "happy"}
     yield from r.wait(3)
     ok = yield from r.place_board(b)
-    r.job_info["carrying"] = False
+    r.job_info["carrying"] = r.safety.gentle = False
     if not ok:
         r.tell("alert", text=f"{r.name} could not put the billboard down")
     return ok

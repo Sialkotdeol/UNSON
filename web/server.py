@@ -107,6 +107,9 @@ class Live:
     def handle(self, c):
         k = c.pop("cmd", None)
         P = self.run.world.people
+        if k == "release":                                        # a fallen robot must be lifted by a person first
+            for i in range(self.run.world.n) if c.get("robot") is None else [int(c["robot"])]:
+                self.stage.rescue(i)
         if k == "trouble":
             return self.stage.trouble(c["kind"], int(c.get("robot", 0)), bool(c.get("on", True)))
         if k == "guest":                                          # someone walks up, then a robot guides them

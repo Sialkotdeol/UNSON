@@ -112,7 +112,7 @@ class People:
         s, r = self.state[i], self.rng
         do = s["do"]
         self.hand[i] = do == "hand"
-        if do == "stand" and s["until"] < 1e8 and len(robots) and np.hypot(*(robots[:, :2] - self.p[i]).T).min() < .75:
+        if do == "stand" and s["until"] < 1e8 and not s.get("waits") and len(robots) and np.hypot(*(robots[:, :2] - self.p[i]).T).min() < .75:
             s["until"] = min(s["until"], self.t + 1.5)              # politely make room for a waiting robot
         if do in ("stand", "hand"):
             if self.t > s["until"]:
@@ -122,7 +122,7 @@ class People:
             return np.zeros(2)
         if do == "walk":
             if np.hypot(*(s["goal"] - self.p[i])) < .4 or self.t > s["until"]:
-                self.state[i] = dict(do="stand", until=self.t + r.uniform(4, 25))
+                self.state[i] = dict(do="stand", until=self.t + s.get("hold", r.uniform(4, 25)), waits="hold" in s)
                 near = np.hypot(*(self.p - self.p[i]).T)
                 near[i] = 9
                 if near.min() < 1.6:                        # chat with whoever is close
@@ -191,6 +191,11 @@ class People:
                     if toward > .1:
                         self.v[i] -= max(0, self.v[i] @ q / m) * q / m * .5
             self.v[i] += (w - self.v[i]) * min(1, dt * 6)
+            if self.state[i]["do"] != "script" and len(robots):         # whatever pushes them, people do not walk through a robot they see
+                for q in robots[:, :2] - self.p[i]:
+                    m = np.hypot(*q)
+                    if m < .60:                            # a leg swings about 35 cm ahead
+                        self.v[i] -= max(0, self.v[i] @ q / m) * q / m
             self.p[i] += self.v[i] * dt
             sp = np.hypot(*self.v[i])
             self.speed[i] += (sp - self.speed[i]) * min(1, dt * 8)

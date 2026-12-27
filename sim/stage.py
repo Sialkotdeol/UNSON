@@ -33,7 +33,7 @@ class Stage:
         if who is None and not c:
             return None
         i = who if who is not None else min(c, key=lambda i: np.hypot(*(P.p[i] - xy)))
-        P.state[i] = dict(do="walk", goal=np.array(xy, float), until=P.t + 60)
+        P.state[i] = dict(do="walk", goal=np.array(xy, float), until=P.t + 60, hold=60)
         self.expect = i
         return i
 
@@ -115,6 +115,15 @@ class Stage:
         i, img, found = self.found
         self.pictures[i] = (img, found)
         self.team.saw(self.run.robots[i])
+
+    def rescue(self, i):
+        """A person lifts a fallen robot back on its wheels. Counted as a rescue in the tests."""
+        if self.w.tilt(i) < 15:
+            return False
+        self.w.place(i, *self.w.truth(i))
+        self.run.robots[i].safety.down[:] = [0, 0, 9.81]
+        self.team.alert(f"Someone lifted {self.run.robots[i].name} back on its wheels", "red")
+        return True
 
     # ---------- trouble maker ----------
     def trouble(self, kind, robot=0, on=True):

@@ -122,7 +122,7 @@ class Safety:
         dv = v - self.v
         slowing = abs(v) < abs(self.v) or v * self.v < 0
         self.v += np.clip(dv, -dn if slowing or dv < 0 and self.v > 0 else -up, dn if slowing else up)
-        self.w += np.clip(w - self.w, -4.5 * dt, 4.5 * dt)
+        self.w += np.clip(w - self.w, -(1.5 if self.gentle else 4.5) * dt, (1.5 if self.gentle else 4.5) * dt)
         if self.latched:
             self.w = 0.0
         return self.v, self.w

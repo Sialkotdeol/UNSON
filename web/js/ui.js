@@ -7,7 +7,7 @@ const TROUBLE = [['wifi', 'Cut the Wi-Fi (5 s)'], ['battery', 'Low battery'], ['
 export class UI {
   constructor(app) {
     this.app = app; this.sel = 0; this.pin = sessionStorage.pin ?? ''; this.local = true; this.on = {}; this.spoken = '';
-    this.prefs = { quality: 'high', sound: false, ...JSON.parse(localStorage.unison ?? '{}') }; const q = new URLSearchParams(location.search).get('q'); if (q) this.prefs.quality = q;
+    this.prefs = { quality: 'high', sound: false, ...JSON.parse(localStorage.unison ?? '{}') }; const q = new URLSearchParams(location.search).get('q'); if (['low', 'medium', 'high', 'ultra'].includes(q)) this.prefs.quality = q;
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) this.act(b.dataset.do, b); });
     document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => this.tab(b.dataset.tab)));
     $('#quality').value = this.prefs.quality; $('#quality').onchange = (e) => { this.prefs.quality = e.target.value; this.store(); app.shadows(); };

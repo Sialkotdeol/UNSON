@@ -42,6 +42,7 @@ class Day:
                 r.stop_job()
         for r in self.team.robots:                                       # the operator lets a bumped robot drive again
             if r.safety.latched:
+                self.stage.rescue(r.i)
                 self.team.alert(f"The operator releases {r.name} ({r.safety.latched})", "green")
                 self.team.do_release(r.i)
 
@@ -62,11 +63,11 @@ class Day:
 
         self.scene("09:15", "Guests arrive", "Two robots guide guests. The other three answer questions.", kind="job", job="guide")
         free = sorted(T.robots, key=lambda r: r.p[1])
-        T.do_guide("auditorium", "welcome", "en", free[0].i)
-        T.do_guide("food_court", "help_desk", "en", free[1].i)
+        T.do_guide("food_court", "welcome", "en", free[0].i)
+        T.do_guide("water", "help_desk", "en", free[1].i)
         S.call_guest(np.array([1.1, 4.5]))
         S.call_guest(np.array([6.6, 3.2]))
-        for r, s in zip(free[2:], ("water", "exit_a", "workshop")):
+        for r, s in zip(free[2:], ("lab", "exit_a", "workshop")):
             T.do_host(s, r.i)
         yield from self.wait(17)
         T.do_ask("Where is the robotics lab?", free[2].i)
@@ -126,5 +127,5 @@ class Day:
         T.end_word()
         self.scene("17:05", "Charging", "Good night!", kind="point", at=[.8, 8.6], dist=4.5, side=-.5)
         T.do_charge()
-        yield from self.wait(45, lambda: all(r.docked for r in T.robots))
+        yield from self.wait(100, lambda: all(r.docked for r in T.robots))
         self.text = "The end. These were the real functions, not a recording."

@@ -46,17 +46,17 @@ rooms:
   auditorium: {label: Auditorium, rect: [14, 7.5, 22, 14], floor: carpet}
   washrooms: {label: Washrooms, rect: [22, 7.5, 25, 14], floor: tile}
   first_aid: {label: First aid, rect: [25, 7.5, 28, 14], floor: tile}
-stops: # x, y, facing in degrees
+stops: # x, y, facing in degrees; beside the doors, not in front of them
   welcome: [2.4, 4.5, 180]
   help_desk: [6.6, 2.1, 90]
-  auditorium: [18.0, 6.7, -90]
-  hall_b: [20.9, 6.7, -90]
-  workshop: [17.25, 3.2, 90]
-  lab: [25.1, 3.2, 90]
-  food_court: [10.0, 10.0, -90]
-  washrooms: [23.8, 6.8, -90]
+  auditorium: [16.75, 6.7, -90]
+  hall_b: [19.6, 6.7, -90]
+  workshop: [18.4, 3.5, 90]
+  lab: [26.2, 3.5, 90]
+  food_court: [10.0, 10.0, 90]
+  washrooms: [24.8, 6.8, -90]
   water: [13.1, 7.3, 180]
-  first_aid: [26.6, 6.8, -90]
+  first_aid: [25.6, 6.8, -90]
   exit_a: [1.0, 4.5, 0]
   exit_b: [27.2, 6.0, 180]
 exits: [exit_a, exit_b]

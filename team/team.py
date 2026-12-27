@@ -117,6 +117,7 @@ class Team:
         letters = [[text[p * n + k] if p * n + k < len(text) else " " for p in range(pages)] for k in range(n)]
         back = face * .55
         cost = np.array([[self.grid.cost(r.p, s[:2] - back) for s in slots] for r in team])
+        cost[~np.isfinite(cost)] = 1e3                                    # shut in at the moment: still gets a letter, but the last choice
         a, b = linear_sum_assignment(cost + 1e-3 * cost ** 2)             # shortest total way; the small extra keeps paths from crossing
         self.word, self.word_t = dict(text=text, pages=pages, robots=[team[i].i for i in a], start=self.t, ready=None, hold=hold), self.t
         for i, k in zip(a, b):
@@ -213,7 +214,7 @@ class Team:
         return self.brain.answer(text, lang)
 
     def do_help(self, xy, **_):
-        return self.assign("help", xy, lambda r: jobs.help_person(r, self, xy), None, xy=list(xy))
+        return self.assign("help", xy, lambda r: jobs.help_person(r, self, xy), None, at=list(xy))
 
     def do_host(self, stop, robot=None):
         return self.assign("host", self.site.stops[stop][:2], lambda r: jobs.host(r, self, stop), robot, stop=stop)
@@ -404,7 +405,9 @@ class Team:
                 w["ready"] = self.word_t = self.t
                 w["took"] = self.t - w["start"]
             lost = [r for r in R if r.job_name != "spell" or not self.ok(r, -.1)]
-            if lost and len(lost) < len(R):                               # re-form with those that are left
+            if len(lost) == len(R):                                       # everybody got another job: the word is over
+                self.word = None
+            elif lost:                                                    # re-form with those that are left
                 text = w["text"]
                 for r in lost:
                     if r.job_name == "spell":
@@ -463,7 +466,7 @@ class Team:
             if f["hand"] and self.auto and not self.emergency_on:
                 key = tuple(np.round(np.array(f["xy"]) / 1.5).astype(int))
                 self.hands[key] = self.hands.get(key, 0) + 1
-                if self.hands[key] == 2 and not any(j["name"] == "help" and np.hypot(*(np.array(j["info"]["xy"]) - f["xy"])) < 2.5 for j in self.jobs.values()):
+                if self.hands[key] == 2 and not any(j["name"] == "help" and np.hypot(*(np.array(j["info"]["at"]) - f["xy"])) < 2.5 for j in self.jobs.values()):
                     self.alert(f"Raised hand seen by {r.name}", "amber", f["xy"])
                     self.do_help(f["xy"])
 
@@ -487,12 +490,16 @@ class Team:
                 del self.blocks[k]
             self._paint_blocks()
         self.hands = {k: v for k, v in self.hands.items() if self.t % 40 > 1}
-        for r in self.robots:
-            if r.sen is None:
-                continue
+        # charge one robot early, so that they do not all run low together
+        R = [r for r in self.robots if r.sen is not None]
+        early = None
+        if self.auto and len(R) > 1 and not self.word and not any(r.job_name == "charge" or r.sen["charging"] and r.sen["battery"] < .6 for r in R):
+            weak = min(R, key=lambda r: r.sen["battery"])
+            early = weak if weak.sen["battery"] < .45 and weak.job_name in ("idle", "host", "rounds", "attend") else None
+        for r in R:
             if r.job_info.get("sampling") and r.job_name == "survey":
                 self.survey_data["points"].append((round(float(r.p[0]), 2), round(float(r.p[1]), 2), self.run.world.env_at(r.i, r.job_info["sampling"])))
-            low = r.sen["battery"] < self.cfg["battery"]["low"]
+            low = r.sen["battery"] < self.cfg["battery"]["low"] or r is early
             if (low or r.safety.latched in ("red button",)) and r.job is not None and r.job_name not in ("charge", "billboard", "deliver", "emergency", "park"):
                 if any(j["name"] == "take_over" and j["info"]["old"] == r.i for j in self.jobs.values()):
                     continue
