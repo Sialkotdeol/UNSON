@@ -1,0 +1,183 @@
+<!-- Made by tools/build_robot.py. Change that file, not this one. -->
+<mujoco model="unison_robot">
+  <compiler angle="radian" autolimits="true" meshdir="assets/robot"/>
+  <default>
+    <default class="look"><geom type="mesh" contype="0" conaffinity="0" group="2" mass="0"/></default>
+    <default class="shape"><geom group="3" rgba=".9 .3 .3 .4"/></default>
+    <default class="arm"><joint axis="0 1 0" damping=".004" armature=".0008" frictionloss=".004"/></default>
+    <site group="4" size=".003"/>
+  </default>
+  <asset>
+    <material name="white" rgba="0.969 0.961 0.933 1" specular="0.65" shininess="0.65" emission="0.0"/>
+    <material name="yellow" rgba="0.965 0.659 0.129 1" specular="0.62" shininess="0.62" emission="0.0"/>
+    <material name="teal" rgba="0.122 0.478 0.478 1" specular="0.58" shininess="0.58" emission="0.0"/>
+    <material name="navy" rgba="0.055 0.231 0.263 1" specular="0.50" shininess="0.50" emission="0.0"/>
+    <material name="black" rgba="0.086 0.094 0.102 1" specular="0.55" shininess="0.55" emission="0.0"/>
+    <material name="tyre" rgba="0.106 0.110 0.118 1" specular="0.10" shininess="0.10" emission="0.0"/>
+    <material name="glass" rgba="0.027 0.043 0.063 1" specular="0.94" shininess="0.94" emission="0.0"/>
+    <material name="metal" rgba="0.725 0.745 0.761 1" specular="0.70" shininess="0.70" emission="0.0"/>
+    <material name="red" rgba="0.784 0.137 0.173 1" specular="0.65" shininess="0.65" emission="0.0"/>
+    <material name="amber" rgba="0.965 0.659 0.129 1" specular="0.70" shininess="0.70" emission="0.35"/>
+    <material name="light" rgba="0.204 0.827 0.651 1" specular="0.70" shininess="0.70" emission="0.35"/>
+    <material name="eyes" rgba="0.498 0.961 0.878 1" specular="0.70" shininess="0.70" emission="0.35"/>
+    <mesh name="base_teal" file="base_teal.obj" inertia="shell"/>
+    <mesh name="base_navy" file="base_navy.obj" inertia="shell"/>
+    <mesh name="base_metal" file="base_metal.obj" inertia="shell"/>
+    <mesh name="base_black" file="base_black.obj" inertia="shell"/>
+    <mesh name="base_yellow" file="base_yellow.obj" inertia="shell"/>
+    <mesh name="base_light" file="base_light.obj" inertia="shell"/>
+    <mesh name="base_red" file="base_red.obj" inertia="shell"/>
+    <mesh name="base_white" file="base_white.obj" inertia="shell"/>
+    <mesh name="base_glass" file="base_glass.obj" inertia="shell"/>
+    <mesh name="base_eyes" file="base_eyes.obj" inertia="shell"/>
+    <mesh name="base_amber" file="base_amber.obj" inertia="shell"/>
+    <mesh name="lidar_black" file="lidar_black.obj" inertia="shell"/>
+    <mesh name="lidar_glass" file="lidar_glass.obj" inertia="shell"/>
+    <mesh name="lidar_teal" file="lidar_teal.obj" inertia="shell"/>
+    <mesh name="wheel_left_tyre" file="wheel_left_tyre.obj" inertia="shell"/>
+    <mesh name="wheel_left_white" file="wheel_left_white.obj" inertia="shell"/>
+    <mesh name="wheel_left_teal" file="wheel_left_teal.obj" inertia="shell"/>
+    <mesh name="wheel_left_navy" file="wheel_left_navy.obj" inertia="shell"/>
+    <mesh name="upper_arm_left_teal" file="upper_arm_left_teal.obj" inertia="shell"/>
+    <mesh name="upper_arm_left_navy" file="upper_arm_left_navy.obj" inertia="shell"/>
+    <mesh name="forearm_left_navy" file="forearm_left_navy.obj" inertia="shell"/>
+    <mesh name="forearm_left_white" file="forearm_left_white.obj" inertia="shell"/>
+    <mesh name="forearm_left_metal" file="forearm_left_metal.obj" inertia="shell"/>
+    <mesh name="wheel_right_tyre" file="wheel_right_tyre.obj" inertia="shell"/>
+    <mesh name="wheel_right_white" file="wheel_right_white.obj" inertia="shell"/>
+    <mesh name="wheel_right_teal" file="wheel_right_teal.obj" inertia="shell"/>
+    <mesh name="wheel_right_navy" file="wheel_right_navy.obj" inertia="shell"/>
+    <mesh name="upper_arm_right_teal" file="upper_arm_right_teal.obj" inertia="shell"/>
+    <mesh name="upper_arm_right_navy" file="upper_arm_right_navy.obj" inertia="shell"/>
+    <mesh name="forearm_right_navy" file="forearm_right_navy.obj" inertia="shell"/>
+    <mesh name="forearm_right_white" file="forearm_right_white.obj" inertia="shell"/>
+    <mesh name="forearm_right_metal" file="forearm_right_metal.obj" inertia="shell"/>
+  </asset>
+  <worldbody>
+    <body name="base" pos="0 0 0">
+      <freejoint name="root"/>
+      <geom class="look" mesh="base_teal" material="teal"/>
+      <geom class="look" mesh="base_navy" material="navy"/>
+      <geom class="look" mesh="base_metal" material="metal"/>
+      <geom class="look" mesh="base_black" material="black"/>
+      <geom class="look" mesh="base_yellow" material="yellow"/>
+      <geom class="look" mesh="base_light" material="light"/>
+      <geom class="look" mesh="base_red" material="red"/>
+      <geom class="look" mesh="base_white" material="white"/>
+      <geom class="look" mesh="base_glass" material="glass"/>
+      <geom class="look" mesh="base_eyes" material="eyes"/>
+      <geom class="look" mesh="base_amber" material="amber"/>
+      <geom class="shape" name="chassis" type="box" size=".082 .106 .024" pos="-.010 0 .048" mass="0.62" />
+      <geom class="shape" name="battery" type="box" size=".035 .055 .020" pos="-.055 0 .055" mass="0.49" contype="0" conaffinity="0"/>
+      <geom class="shape" name="caster" type="sphere" size=".014" pos="-.080 0 .014" mass="0.05" friction=".03 .001 .0001" priority="1"/>
+      <geom class="shape" name="body" type="box" size=".070 .094 .059" pos="-.013 0 .133" mass="0.5" />
+      <geom class="shape" name="head" type="box" size=".062 .084 .058" pos="-.031 0 .262" mass="0.72" />
+      <geom class="shape" name="lidar" type="cylinder" size=".033 .018" pos="-.030 0 .340" mass="0.17" />
+      <geom class="shape" name="mast" type="capsule" size=".004 .034" pos="-.080 0 .358" mass="0.01" />
+      <geom class="shape" name="bumper_left" type="box" size=".006 .054 .015" pos=".090 .054 .046" mass="0.04" />
+      <geom class="shape" name="bumper_right" type="box" size=".006 .054 .015" pos=".090 -.054 .046" mass="0.04" />
+      <geom class="shape" name="electronics" type="box" size=".05 .06 .02" pos="-.030 0 .120" mass="0.0002" contype="0" conaffinity="0"/>
+      <site name="imu" pos="-.02 0 .10"/>
+      <site name="scan" pos="-.030 0 .340"/>
+      <site name="face" pos=".037 0 .251"/>
+      <site name="light_ring" pos=".0625 0 .151"/>
+      <site name="module" pos=".075 0 .101"/>
+      <site name="speaker" pos=".061 0 .150"/>
+      <site name="charge" pos="-.101 0 .047"/>
+      <site name="cliff_front_left" pos=".076 .070 .013" zaxis="0 0 -1"/>
+      <site name="cliff_front_right" pos=".076 -.070 .013" zaxis="0 0 -1"/>
+      <site name="cliff_rear" pos="-.092 0 .013" zaxis="0 0 -1"/>
+      <site name="close_range" pos=".0985 0 .046" zaxis="1 0 0"/>
+      <site name="bump_left" type="box" size=".012 .056 .018" pos=".092 .055 .046"/>
+      <site name="bump_right" type="box" size=".012 .056 .018" pos=".092 -.055 .046"/>
+      <camera name="eye" pos=".0385 0 .300" xyaxes="0 -1 0 0 0 1" fovy="100"/>
+      <body name="lidar" pos="-0.03 0 0.34">
+        <geom class="look" mesh="lidar_black" material="black"/>
+        <geom class="look" mesh="lidar_glass" material="glass"/>
+        <geom class="look" mesh="lidar_teal" material="teal"/>
+      </body>
+      <body name="wheel_left" pos="0 0.1302 0.0325">
+        <joint name="wheel_left" axis="0 1 0" damping=".002" armature=".0006" frictionloss=".01"/>
+        <geom class="look" mesh="wheel_left_tyre" material="tyre"/>
+        <geom class="look" mesh="wheel_left_white" material="white"/>
+        <geom class="look" mesh="wheel_left_teal" material="teal"/>
+        <geom class="look" mesh="wheel_left_navy" material="navy"/>
+        <geom class="shape" name="tyre_left" type="ellipsoid" size="0.0325 .013 0.0325" pos="0 0 0" mass="0.13" condim="4" friction="1.0 .003 .0001" priority="1"/>
+      </body>
+      <body name="upper_arm_left" pos="0.02 0.125 0.165">
+        <joint name="shoulder_left" class="arm" range="-1.75 .35"/>
+        <geom class="look" mesh="upper_arm_left_teal" material="teal"/>
+        <geom class="look" mesh="upper_arm_left_navy" material="navy"/>
+        <geom class="shape" name="upper_left" type="capsule" size=".008 0.027" pos="0 0 -0.031" mass="0.09" />
+        <body name="forearm_left" pos="0 0 -0.062" euler="0 -0.087266 0">
+          <joint name="elbow_left" class="arm" range="-1.2 1.7"/>
+          <geom class="look" mesh="forearm_left_navy" material="navy"/>
+          <geom class="look" mesh="forearm_left_white" material="white"/>
+          <geom class="look" mesh="forearm_left_metal" material="metal"/>
+          <geom class="shape" name="fore_left" type="capsule" size=".006 .032" pos=".036 0 -.001" mass="0.055" zaxis="1 0 0"/>
+          <geom class="shape" name="hook_floor_left" type="box" size="0.00750 0.00500 0.00300" pos="0.08400 0 -0.00300" mass="0.0033" friction=".6 .005 .0001"/>
+          <geom class="shape" name="hook_back_left" type="box" size="0.00200 0.00500 0.00700" pos="0.07850 0 0.00100" mass="0.0033" friction=".6 .005 .0001"/>
+          <geom class="shape" name="hook_lip_left" type="box" size="0.00200 0.00500 0.00800" pos="0.08950 0 0.00200" mass="0.0033" friction=".6 .005 .0001"/>
+          <site name="hook_left" pos="0.084 0 0"/>
+        </body>
+      </body>
+      <body name="wheel_right" pos="0 -0.1302 0.0325">
+        <joint name="wheel_right" axis="0 1 0" damping=".002" armature=".0006" frictionloss=".01"/>
+        <geom class="look" mesh="wheel_right_tyre" material="tyre"/>
+        <geom class="look" mesh="wheel_right_white" material="white"/>
+        <geom class="look" mesh="wheel_right_teal" material="teal"/>
+        <geom class="look" mesh="wheel_right_navy" material="navy"/>
+        <geom class="shape" name="tyre_right" type="ellipsoid" size="0.0325 .013 0.0325" pos="0 0 0" mass="0.13" condim="4" friction="1.0 .003 .0001" priority="1"/>
+      </body>
+      <body name="upper_arm_right" pos="0.02 -0.125 0.165">
+        <joint name="shoulder_right" class="arm" range="-1.75 .35"/>
+        <geom class="look" mesh="upper_arm_right_teal" material="teal"/>
+        <geom class="look" mesh="upper_arm_right_navy" material="navy"/>
+        <geom class="shape" name="upper_right" type="capsule" size=".008 0.027" pos="0 0 -0.031" mass="0.09" />
+        <body name="forearm_right" pos="0 0 -0.062" euler="0 -0.087266 0">
+          <joint name="elbow_right" class="arm" range="-1.2 1.7"/>
+          <geom class="look" mesh="forearm_right_navy" material="navy"/>
+          <geom class="look" mesh="forearm_right_white" material="white"/>
+          <geom class="look" mesh="forearm_right_metal" material="metal"/>
+          <geom class="shape" name="fore_right" type="capsule" size=".006 .032" pos=".036 0 -.001" mass="0.055" zaxis="1 0 0"/>
+          <geom class="shape" name="hook_floor_right" type="box" size="0.00750 0.00500 0.00300" pos="0.08400 0 -0.00300" mass="0.0033" friction=".6 .005 .0001"/>
+          <geom class="shape" name="hook_back_right" type="box" size="0.00200 0.00500 0.00700" pos="0.07850 0 0.00100" mass="0.0033" friction=".6 .005 .0001"/>
+          <geom class="shape" name="hook_lip_right" type="box" size="0.00200 0.00500 0.00800" pos="0.08950 0 0.00200" mass="0.0033" friction=".6 .005 .0001"/>
+          <site name="hook_right" pos="0.084 0 0"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="base" body2="wheel_left"/>
+    <exclude body1="base" body2="upper_arm_left"/>
+    <exclude body1="base" body2="forearm_left"/>
+    <exclude body1="wheel_left" body2="forearm_left"/>
+    <exclude body1="base" body2="wheel_right"/>
+    <exclude body1="base" body2="upper_arm_right"/>
+    <exclude body1="base" body2="forearm_right"/>
+    <exclude body1="wheel_right" body2="forearm_right"/>
+  </contact>
+  <actuator>
+    <velocity name="wheel_left" joint="wheel_left" kv=".4" ctrlrange="-20 20" forcerange="-.5 .5"/>
+    <velocity name="wheel_right" joint="wheel_right" kv=".4" ctrlrange="-20 20" forcerange="-.5 .5"/>
+    <position name="shoulder_left" joint="shoulder_left" kp="6" kv=".12" ctrlrange="-1.75 .35" forcerange="-.3 .3"/>
+    <position name="elbow_left" joint="elbow_left" kp="4" kv=".07" ctrlrange="-1.2 1.7" forcerange="-.17 .17"/>
+    <position name="shoulder_right" joint="shoulder_right" kp="6" kv=".12" ctrlrange="-1.75 .35" forcerange="-.3 .3"/>
+    <position name="elbow_right" joint="elbow_right" kp="4" kv=".07" ctrlrange="-1.2 1.7" forcerange="-.17 .17"/>
+  </actuator>
+  <sensor>
+    <gyro name="gyro" site="imu"/>
+    <accelerometer name="accel" site="imu"/>
+    <jointpos name="encoder_left" joint="wheel_left"/>
+    <jointvel name="wheel_speed_left" joint="wheel_left"/>
+    <touch name="bumper_left" site="bump_left"/>
+    <jointpos name="encoder_right" joint="wheel_right"/>
+    <jointvel name="wheel_speed_right" joint="wheel_right"/>
+    <touch name="bumper_right" site="bump_right"/>
+    <rangefinder name="cliff_front_left" site="cliff_front_left" cutoff="0.3"/>
+    <rangefinder name="cliff_front_right" site="cliff_front_right" cutoff="0.3"/>
+    <rangefinder name="cliff_rear" site="cliff_rear" cutoff="0.3"/>
+    <rangefinder name="close_range" site="close_range" cutoff="1.2"/>
+  </sensor>
+</mujoco>

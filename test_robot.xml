@@ -1,0 +1,21 @@
+<!-- One robot on a plain floor, for check_robot.py -->
+<mujoco model="unison_test">
+  <include file="unison_robot.xml"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic"/>
+  <visual>
+    <headlight ambient=".35 .35 .35" diffuse=".25 .25 .25" specular="0 0 0"/>
+    <quality shadowsize="8192" offsamples="8"/>
+    <global offwidth="1600" offheight="1200" fovy="35"/>
+    <map znear=".02"/>
+  </visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1=".93 .95 .95" rgb2=".70 .78 .80" width="256" height="1536"/>
+    <texture name="tile" type="2d" builtin="checker" rgb1=".86 .85 .81" rgb2=".82 .81 .77" width="512" height="512"/>
+    <material name="floor" texture="tile" texrepeat="2 2" texuniform="true" reflectance=".08"/>
+  </asset>
+  <worldbody>
+    <light pos="1.2 -1.0 2.2" dir="-.45 .38 -.8" diffuse=".75 .72 .68" specular=".4 .4 .4" castshadow="true"/>
+    <light pos="1.5 1.8 1.6" dir="-.6 -.7 -.5" diffuse=".25 .28 .30" castshadow="false"/>
+    <geom name="floor" type="plane" size="6 6 .1" material="floor"/>
+  </worldbody>
+</mujoco>

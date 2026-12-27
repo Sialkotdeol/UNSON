@@ -1,0 +1,1351 @@
+{
+ "note": "Made by tools/build_robot.py. Metres, kilograms, x forward, y left, z up.",
+ "total_mass": 3.21,
+ "wheel_radius": 0.0325,
+ "track": 0.2604,
+ "upper_arm": 0.062,
+ "forearm": 0.084,
+ "rest_forearm_deg_from_down": 95,
+ "bodies": {
+  "base": {
+   "parent": null,
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "pitch_deg": 0
+  },
+  "lidar": {
+   "parent": "base",
+   "pos": [
+    -0.03,
+    0,
+    0.34
+   ],
+   "pitch_deg": 0
+  },
+  "wheel_left": {
+   "parent": "base",
+   "pos": [
+    0,
+    0.1302,
+    0.0325
+   ],
+   "pitch_deg": 0
+  },
+  "upper_arm_left": {
+   "parent": "base",
+   "pos": [
+    0.02,
+    0.125,
+    0.165
+   ],
+   "pitch_deg": 0
+  },
+  "forearm_left": {
+   "parent": "upper_arm_left",
+   "pos": [
+    0,
+    0,
+    -0.062
+   ],
+   "pitch_deg": -5
+  },
+  "wheel_right": {
+   "parent": "base",
+   "pos": [
+    0,
+    -0.1302,
+    0.0325
+   ],
+   "pitch_deg": 0
+  },
+  "upper_arm_right": {
+   "parent": "base",
+   "pos": [
+    0.02,
+    -0.125,
+    0.165
+   ],
+   "pitch_deg": 0
+  },
+  "forearm_right": {
+   "parent": "upper_arm_right",
+   "pos": [
+    0,
+    0,
+    -0.062
+   ],
+   "pitch_deg": -5
+  }
+ },
+ "materials": {
+  "white": {
+   "colour": "#F7F5EE",
+   "metallic": 0.0,
+   "roughness": 0.35,
+   "glow": 0
+  },
+  "yellow": {
+   "colour": "#F6A821",
+   "metallic": 0.0,
+   "roughness": 0.38,
+   "glow": 0
+  },
+  "teal": {
+   "colour": "#1F7A7A",
+   "metallic": 0.0,
+   "roughness": 0.42,
+   "glow": 0
+  },
+  "navy": {
+   "colour": "#0E3B43",
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "glow": 0
+  },
+  "black": {
+   "colour": "#16181A",
+   "metallic": 0.0,
+   "roughness": 0.45,
+   "glow": 0
+  },
+  "tyre": {
+   "colour": "#1B1C1E",
+   "metallic": 0.0,
+   "roughness": 0.9,
+   "glow": 0
+  },
+  "glass": {
+   "colour": "#070B10",
+   "metallic": 0.0,
+   "roughness": 0.06,
+   "glow": 0
+  },
+  "metal": {
+   "colour": "#B9BEC2",
+   "metallic": 1.0,
+   "roughness": 0.3,
+   "glow": 0
+  },
+  "red": {
+   "colour": "#C8232C",
+   "metallic": 0.0,
+   "roughness": 0.35,
+   "glow": 0
+  },
+  "amber": {
+   "colour": "#F6A821",
+   "metallic": 0.0,
+   "roughness": 0.3,
+   "glow": 1
+  },
+  "light": {
+   "colour": "#34D3A6",
+   "metallic": 0.0,
+   "roughness": 0.3,
+   "glow": 1
+  },
+  "eyes": {
+   "colour": "#7FF5E0",
+   "metallic": 0.0,
+   "roughness": 0.3,
+   "glow": 1
+  }
+ },
+ "parts": [
+  {
+   "body": "base",
+   "part": "chassis",
+   "material": "teal",
+   "min": [
+    -0.0973,
+    -0.1113,
+    0.018
+   ],
+   "max": [
+    0.0813,
+    0.1113,
+    0.074
+   ]
+  },
+  {
+   "body": "base",
+   "part": "bumper",
+   "material": "navy",
+   "min": [
+    0.0457,
+    -0.1188,
+    0.031
+   ],
+   "max": [
+    0.096,
+    0.1188,
+    0.061
+   ]
+  },
+  {
+   "body": "base",
+   "part": "caster_ball",
+   "material": "metal",
+   "min": [
+    -0.094,
+    -0.014,
+    0.0
+   ],
+   "max": [
+    -0.066,
+    0.014,
+    0.028
+   ]
+  },
+  {
+   "body": "base",
+   "part": "caster_cup",
+   "material": "navy",
+   "min": [
+    -0.098,
+    -0.018,
+    0.014
+   ],
+   "max": [
+    -0.062,
+    0.018,
+    0.024
+   ]
+  },
+  {
+   "body": "base",
+   "part": "cliff_0.076_0.07",
+   "material": "black",
+   "min": [
+    0.069,
+    0.063,
+    0.013
+   ],
+   "max": [
+    0.083,
+    0.077,
+    0.022
+   ]
+  },
+  {
+   "body": "base",
+   "part": "cliff_0.076_-0.07",
+   "material": "black",
+   "min": [
+    0.069,
+    -0.077,
+    0.013
+   ],
+   "max": [
+    0.083,
+    -0.063,
+    0.022
+   ]
+  },
+  {
+   "body": "base",
+   "part": "cliff_-0.092_0",
+   "material": "black",
+   "min": [
+    -0.099,
+    -0.007,
+    0.013
+   ],
+   "max": [
+    -0.085,
+    0.007,
+    0.022
+   ]
+  },
+  {
+   "body": "base",
+   "part": "contact_0.03",
+   "material": "metal",
+   "min": [
+    -0.101,
+    0.021,
+    0.04
+   ],
+   "max": [
+    -0.096,
+    0.039,
+    0.054
+   ]
+  },
+  {
+   "body": "base",
+   "part": "contact_-0.03",
+   "material": "metal",
+   "min": [
+    -0.101,
+    -0.039,
+    0.04
+   ],
+   "max": [
+    -0.096,
+    -0.021,
+    0.054
+   ]
+  },
+  {
+   "body": "base",
+   "part": "body",
+   "material": "yellow",
+   "min": [
+    -0.0943,
+    -0.1028,
+    0.071
+   ],
+   "max": [
+    0.07,
+    0.1028,
+    0.194
+   ]
+  },
+  {
+   "body": "base",
+   "part": "ring_seat",
+   "material": "navy",
+   "min": [
+    0.0484,
+    -0.031,
+    0.1191
+   ],
+   "max": [
+    0.0676,
+    0.031,
+    0.1809
+   ]
+  },
+  {
+   "body": "base",
+   "part": "light_ring",
+   "material": "light",
+   "min": [
+    0.0543,
+    -0.0281,
+    0.1232
+   ],
+   "max": [
+    0.0707,
+    0.0281,
+    0.1784
+   ]
+  },
+  {
+   "body": "base",
+   "part": "speaker",
+   "material": "black",
+   "min": [
+    0.0557,
+    -0.018,
+    0.1327
+   ],
+   "max": [
+    0.0659,
+    0.018,
+    0.1683
+   ]
+  },
+  {
+   "body": "base",
+   "part": "module_bay",
+   "material": "navy",
+   "min": [
+    0.0605,
+    -0.04,
+    0.0868
+   ],
+   "max": [
+    0.0725,
+    0.04,
+    0.1132
+   ]
+  },
+  {
+   "body": "base",
+   "part": "module_pin_0.025",
+   "material": "metal",
+   "min": [
+    0.069,
+    0.0215,
+    0.0971
+   ],
+   "max": [
+    0.076,
+    0.0285,
+    0.1049
+   ]
+  },
+  {
+   "body": "base",
+   "part": "module_pin_-0.025",
+   "material": "metal",
+   "min": [
+    0.069,
+    -0.0285,
+    0.0971
+   ],
+   "max": [
+    0.076,
+    -0.0215,
+    0.1049
+   ]
+  },
+  {
+   "body": "base",
+   "part": "range_sensor",
+   "material": "black",
+   "min": [
+    0.092,
+    -0.012,
+    0.04
+   ],
+   "max": [
+    0.0975,
+    0.012,
+    0.052
+   ]
+  },
+  {
+   "body": "base",
+   "part": "estop_collar",
+   "material": "navy",
+   "min": [
+    -0.0915,
+    -0.016,
+    0.134
+   ],
+   "max": [
+    -0.0805,
+    0.016,
+    0.166
+   ]
+  },
+  {
+   "body": "base",
+   "part": "estop",
+   "material": "red",
+   "min": [
+    -0.1005,
+    -0.012,
+    0.1386
+   ],
+   "max": [
+    -0.0855,
+    0.012,
+    0.1634
+   ]
+  },
+  {
+   "body": "base",
+   "part": "neck",
+   "material": "navy",
+   "min": [
+    -0.072,
+    -0.062,
+    0.19
+   ],
+   "max": [
+    0.028,
+    0.062,
+    0.206
+   ]
+  },
+  {
+   "body": "base",
+   "part": "head",
+   "material": "white",
+   "min": [
+    -0.0976,
+    -0.0876,
+    0.2
+   ],
+   "max": [
+    0.0336,
+    0.0876,
+    0.324
+   ]
+  },
+  {
+   "body": "base",
+   "part": "bezel",
+   "material": "glass",
+   "min": [
+    0.0238,
+    -0.066,
+    0.2095
+   ],
+   "max": [
+    0.0358,
+    0.066,
+    0.3075
+   ]
+  },
+  {
+   "body": "base",
+   "part": "screen",
+   "material": "glass",
+   "min": [
+    0.037,
+    -0.054,
+    0.2185
+   ],
+   "max": [
+    0.037,
+    0.054,
+    0.2835
+   ]
+  },
+  {
+   "body": "base",
+   "part": "eye_0.021",
+   "material": "eyes",
+   "min": [
+    0.0372,
+    0.0135,
+    0.2415
+   ],
+   "max": [
+    0.038,
+    0.0285,
+    0.2665
+   ]
+  },
+  {
+   "body": "base",
+   "part": "eye_-0.021",
+   "material": "eyes",
+   "min": [
+    0.0372,
+    -0.0285,
+    0.2415
+   ],
+   "max": [
+    0.038,
+    -0.0135,
+    0.2665
+   ]
+  },
+  {
+   "body": "base",
+   "part": "camera_rim",
+   "material": "metal",
+   "min": [
+    0.0343,
+    -0.0062,
+    0.2938
+   ],
+   "max": [
+    0.0373,
+    0.0062,
+    0.3062
+   ]
+  },
+  {
+   "body": "base",
+   "part": "camera_lens",
+   "material": "glass",
+   "min": [
+    0.0342,
+    -0.0046,
+    0.2954
+   ],
+   "max": [
+    0.0382,
+    0.0046,
+    0.3046
+   ]
+  },
+  {
+   "body": "base",
+   "part": "mic_0.018",
+   "material": "black",
+   "min": [
+    0.0357,
+    0.0166,
+    0.2986
+   ],
+   "max": [
+    0.0367,
+    0.0194,
+    0.3014
+   ]
+  },
+  {
+   "body": "base",
+   "part": "mic_-0.018",
+   "material": "black",
+   "min": [
+    0.0357,
+    -0.0194,
+    0.2986
+   ],
+   "max": [
+    0.0367,
+    -0.0166,
+    0.3014
+   ]
+  },
+  {
+   "body": "base",
+   "part": "ear_1",
+   "material": "teal",
+   "min": [
+    -0.056,
+    0.084,
+    0.232
+   ],
+   "max": [
+    -0.004,
+    0.098,
+    0.284
+   ]
+  },
+  {
+   "body": "base",
+   "part": "ear_cap_1",
+   "material": "white",
+   "min": [
+    -0.042,
+    0.0965,
+    0.246
+   ],
+   "max": [
+    -0.018,
+    0.1005,
+    0.27
+   ]
+  },
+  {
+   "body": "base",
+   "part": "ear_-1",
+   "material": "teal",
+   "min": [
+    -0.056,
+    -0.098,
+    0.232
+   ],
+   "max": [
+    -0.004,
+    -0.084,
+    0.284
+   ]
+  },
+  {
+   "body": "base",
+   "part": "ear_cap_-1",
+   "material": "white",
+   "min": [
+    -0.042,
+    -0.1005,
+    0.246
+   ],
+   "max": [
+    -0.018,
+    -0.0965,
+    0.27
+   ]
+  },
+  {
+   "body": "base",
+   "part": "mast",
+   "material": "navy",
+   "min": [
+    -0.082,
+    -0.002,
+    0.314
+   ],
+   "max": [
+    -0.078,
+    0.002,
+    0.392
+   ]
+  },
+  {
+   "body": "base",
+   "part": "mast_foot",
+   "material": "navy",
+   "min": [
+    -0.086,
+    -0.006,
+    0.315
+   ],
+   "max": [
+    -0.074,
+    0.006,
+    0.323
+   ]
+  },
+  {
+   "body": "base",
+   "part": "mast_ball",
+   "material": "amber",
+   "min": [
+    -0.088,
+    -0.008,
+    0.384
+   ],
+   "max": [
+    -0.072,
+    0.008,
+    0.4
+   ]
+  },
+  {
+   "body": "base",
+   "part": "lidar_foot",
+   "material": "black",
+   "min": [
+    -0.063,
+    -0.033,
+    0.322
+   ],
+   "max": [
+    0.003,
+    0.033,
+    0.332
+   ]
+  },
+  {
+   "body": "lidar",
+   "part": "cap",
+   "material": "black",
+   "min": [
+    -0.029,
+    -0.029,
+    -0.0075
+   ],
+   "max": [
+    0.029,
+    0.029,
+    0.0205
+   ]
+  },
+  {
+   "body": "lidar",
+   "part": "window",
+   "material": "glass",
+   "min": [
+    0.02,
+    -0.012,
+    -0.005
+   ],
+   "max": [
+    0.0296,
+    0.012,
+    0.005
+   ]
+  },
+  {
+   "body": "lidar",
+   "part": "dot",
+   "material": "teal",
+   "min": [
+    0.013,
+    -0.004,
+    0.0201
+   ],
+   "max": [
+    0.021,
+    0.004,
+    0.0211
+   ]
+  },
+  {
+   "body": "wheel_left",
+   "part": "tyre",
+   "material": "tyre",
+   "min": [
+    -0.0325,
+    -0.013,
+    -0.0325
+   ],
+   "max": [
+    0.0325,
+    0.013,
+    0.0325
+   ]
+  },
+  {
+   "body": "wheel_left",
+   "part": "rim",
+   "material": "white",
+   "min": [
+    -0.0235,
+    -0.0135,
+    -0.0235
+   ],
+   "max": [
+    0.0235,
+    0.0145,
+    0.0235
+   ]
+  },
+  {
+   "body": "wheel_left",
+   "part": "hub",
+   "material": "teal",
+   "min": [
+    -0.008,
+    0.0135,
+    -0.008
+   ],
+   "max": [
+    0.008,
+    0.0175,
+    0.008
+   ]
+  },
+  {
+   "body": "wheel_left",
+   "part": "dot_0",
+   "material": "navy",
+   "min": [
+    0.0123,
+    0.0141,
+    -0.0032
+   ],
+   "max": [
+    0.0187,
+    0.0153,
+    0.0032
+   ]
+  },
+  {
+   "body": "wheel_left",
+   "part": "dot_1",
+   "material": "navy",
+   "min": [
+    0.0016,
+    0.0141,
+    0.0115
+   ],
+   "max": [
+    0.008,
+    0.0153,
+    0.0179
+   ]
+  },
+  {
+   "body": "wheel_left",
+   "part": "dot_2",
+   "material": "navy",
+   "min": [
+    -0.0157,
+    0.0141,
+    0.0059
+   ],
+   "max": [
+    -0.0093,
+    0.0153,
+    0.0123
+   ]
+  },
+  {
+   "body": "wheel_left",
+   "part": "dot_3",
+   "material": "navy",
+   "min": [
+    -0.0157,
+    0.0141,
+    -0.0123
+   ],
+   "max": [
+    -0.0093,
+    0.0153,
+    -0.0059
+   ]
+  },
+  {
+   "body": "wheel_left",
+   "part": "dot_4",
+   "material": "navy",
+   "min": [
+    0.0016,
+    0.0141,
+    -0.0179
+   ],
+   "max": [
+    0.008,
+    0.0153,
+    -0.0115
+   ]
+  },
+  {
+   "body": "base",
+   "part": "shoulder_mount_left",
+   "material": "navy",
+   "min": [
+    0.005,
+    0.088,
+    0.15
+   ],
+   "max": [
+    0.035,
+    0.118,
+    0.18
+   ]
+  },
+  {
+   "body": "upper_arm_left",
+   "part": "link",
+   "material": "teal",
+   "min": [
+    -0.01,
+    -0.006,
+    -0.071
+   ],
+   "max": [
+    0.01,
+    0.006,
+    0.009
+   ]
+  },
+  {
+   "body": "upper_arm_left",
+   "part": "joint",
+   "material": "navy",
+   "min": [
+    -0.012,
+    -0.0075,
+    -0.012
+   ],
+   "max": [
+    0.012,
+    0.0075,
+    0.012
+   ]
+  },
+  {
+   "body": "forearm_left",
+   "part": "joint",
+   "material": "navy",
+   "min": [
+    -0.0115,
+    -0.0075,
+    -0.0115
+   ],
+   "max": [
+    0.0115,
+    0.0075,
+    0.0115
+   ]
+  },
+  {
+   "body": "forearm_left",
+   "part": "link",
+   "material": "white",
+   "min": [
+    0.004,
+    -0.0055,
+    -0.007
+   ],
+   "max": [
+    0.076,
+    0.0055,
+    0.005
+   ]
+  },
+  {
+   "body": "forearm_left",
+   "part": "hook_floor",
+   "material": "metal",
+   "min": [
+    0.0765,
+    -0.005,
+    -0.006
+   ],
+   "max": [
+    0.0915,
+    0.005,
+    0.0
+   ]
+  },
+  {
+   "body": "forearm_left",
+   "part": "hook_back",
+   "material": "metal",
+   "min": [
+    0.0765,
+    -0.005,
+    -0.006
+   ],
+   "max": [
+    0.0805,
+    0.005,
+    0.008
+   ]
+  },
+  {
+   "body": "forearm_left",
+   "part": "hook_lip",
+   "material": "metal",
+   "min": [
+    0.0875,
+    -0.005,
+    -0.006
+   ],
+   "max": [
+    0.0915,
+    0.005,
+    0.01
+   ]
+  },
+  {
+   "body": "wheel_right",
+   "part": "tyre",
+   "material": "tyre",
+   "min": [
+    -0.0325,
+    -0.013,
+    -0.0325
+   ],
+   "max": [
+    0.0325,
+    0.013,
+    0.0325
+   ]
+  },
+  {
+   "body": "wheel_right",
+   "part": "rim",
+   "material": "white",
+   "min": [
+    -0.0235,
+    -0.0145,
+    -0.0235
+   ],
+   "max": [
+    0.0235,
+    0.0135,
+    0.0235
+   ]
+  },
+  {
+   "body": "wheel_right",
+   "part": "hub",
+   "material": "teal",
+   "min": [
+    -0.008,
+    -0.0175,
+    -0.008
+   ],
+   "max": [
+    0.008,
+    -0.0135,
+    0.008
+   ]
+  },
+  {
+   "body": "wheel_right",
+   "part": "dot_0",
+   "material": "navy",
+   "min": [
+    0.0123,
+    -0.0153,
+    -0.0032
+   ],
+   "max": [
+    0.0187,
+    -0.0141,
+    0.0032
+   ]
+  },
+  {
+   "body": "wheel_right",
+   "part": "dot_1",
+   "material": "navy",
+   "min": [
+    0.0016,
+    -0.0153,
+    0.0115
+   ],
+   "max": [
+    0.008,
+    -0.0141,
+    0.0179
+   ]
+  },
+  {
+   "body": "wheel_right",
+   "part": "dot_2",
+   "material": "navy",
+   "min": [
+    -0.0157,
+    -0.0153,
+    0.0059
+   ],
+   "max": [
+    -0.0093,
+    -0.0141,
+    0.0123
+   ]
+  },
+  {
+   "body": "wheel_right",
+   "part": "dot_3",
+   "material": "navy",
+   "min": [
+    -0.0157,
+    -0.0153,
+    -0.0123
+   ],
+   "max": [
+    -0.0093,
+    -0.0141,
+    -0.0059
+   ]
+  },
+  {
+   "body": "wheel_right",
+   "part": "dot_4",
+   "material": "navy",
+   "min": [
+    0.0016,
+    -0.0153,
+    -0.0179
+   ],
+   "max": [
+    0.008,
+    -0.0141,
+    -0.0115
+   ]
+  },
+  {
+   "body": "base",
+   "part": "shoulder_mount_right",
+   "material": "navy",
+   "min": [
+    0.005,
+    -0.118,
+    0.15
+   ],
+   "max": [
+    0.035,
+    -0.088,
+    0.18
+   ]
+  },
+  {
+   "body": "upper_arm_right",
+   "part": "link",
+   "material": "teal",
+   "min": [
+    -0.01,
+    -0.006,
+    -0.071
+   ],
+   "max": [
+    0.01,
+    0.006,
+    0.009
+   ]
+  },
+  {
+   "body": "upper_arm_right",
+   "part": "joint",
+   "material": "navy",
+   "min": [
+    -0.012,
+    -0.0075,
+    -0.012
+   ],
+   "max": [
+    0.012,
+    0.0075,
+    0.012
+   ]
+  },
+  {
+   "body": "forearm_right",
+   "part": "joint",
+   "material": "navy",
+   "min": [
+    -0.0115,
+    -0.0075,
+    -0.0115
+   ],
+   "max": [
+    0.0115,
+    0.0075,
+    0.0115
+   ]
+  },
+  {
+   "body": "forearm_right",
+   "part": "link",
+   "material": "white",
+   "min": [
+    0.004,
+    -0.0055,
+    -0.007
+   ],
+   "max": [
+    0.076,
+    0.0055,
+    0.005
+   ]
+  },
+  {
+   "body": "forearm_right",
+   "part": "hook_floor",
+   "material": "metal",
+   "min": [
+    0.0765,
+    -0.005,
+    -0.006
+   ],
+   "max": [
+    0.0915,
+    0.005,
+    0.0
+   ]
+  },
+  {
+   "body": "forearm_right",
+   "part": "hook_back",
+   "material": "metal",
+   "min": [
+    0.0765,
+    -0.005,
+    -0.006
+   ],
+   "max": [
+    0.0805,
+    0.005,
+    0.008
+   ]
+  },
+  {
+   "body": "forearm_right",
+   "part": "hook_lip",
+   "material": "metal",
+   "min": [
+    0.0875,
+    -0.005,
+    -0.006
+   ],
+   "max": [
+    0.0915,
+    0.005,
+    0.01
+   ]
+  }
+ ],
+ "masses": [
+  {
+   "body": "base",
+   "shape": "chassis",
+   "mass": 0.62
+  },
+  {
+   "body": "base",
+   "shape": "battery",
+   "mass": 0.49
+  },
+  {
+   "body": "base",
+   "shape": "caster",
+   "mass": 0.05
+  },
+  {
+   "body": "base",
+   "shape": "body",
+   "mass": 0.5
+  },
+  {
+   "body": "base",
+   "shape": "head",
+   "mass": 0.72
+  },
+  {
+   "body": "base",
+   "shape": "lidar",
+   "mass": 0.17
+  },
+  {
+   "body": "base",
+   "shape": "mast",
+   "mass": 0.01
+  },
+  {
+   "body": "base",
+   "shape": "bumper_left",
+   "mass": 0.04
+  },
+  {
+   "body": "base",
+   "shape": "bumper_right",
+   "mass": 0.04
+  },
+  {
+   "body": "wheel_left",
+   "shape": "tyre_left",
+   "mass": 0.13
+  },
+  {
+   "body": "upper_arm_left",
+   "shape": "upper_left",
+   "mass": 0.09
+  },
+  {
+   "body": "forearm_left",
+   "shape": "fore_left",
+   "mass": 0.055
+  },
+  {
+   "body": "forearm_left",
+   "shape": "hook_floor_left",
+   "mass": 0.0033
+  },
+  {
+   "body": "forearm_left",
+   "shape": "hook_back_left",
+   "mass": 0.0033
+  },
+  {
+   "body": "forearm_left",
+   "shape": "hook_lip_left",
+   "mass": 0.0033
+  },
+  {
+   "body": "wheel_right",
+   "shape": "tyre_right",
+   "mass": 0.13
+  },
+  {
+   "body": "upper_arm_right",
+   "shape": "upper_right",
+   "mass": 0.09
+  },
+  {
+   "body": "forearm_right",
+   "shape": "fore_right",
+   "mass": 0.055
+  },
+  {
+   "body": "forearm_right",
+   "shape": "hook_floor_right",
+   "mass": 0.0033
+  },
+  {
+   "body": "forearm_right",
+   "shape": "hook_back_right",
+   "mass": 0.0033
+  },
+  {
+   "body": "forearm_right",
+   "shape": "hook_lip_right",
+   "mass": 0.0033
+  },
+  {
+   "body": "base",
+   "shape": "electronics",
+   "mass": 0.0002
+  }
+ ]
+}
