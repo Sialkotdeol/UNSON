@@ -234,11 +234,11 @@ def serve(live, port, pin, public):
         wrong = 0
 
         async def push():
-            serial, last, info = -1, "", ""
+            site, last, info = "", "", ""
             while not sock.closed:
-                if live.serial != serial:
-                    serial = live.serial
-                    await sock.send_str('{"k":"site","d":%s}' % live.site_json)
+                if live.site_json is not site:                # compare the text itself: it is complete, the number changes earlier
+                    site = live.site_json
+                    await sock.send_str('{"k":"site","d":%s}' % site)
                 if live.state != last:
                     last = live.state
                     await sock.send_str(last)
@@ -297,6 +297,7 @@ if __name__ == "__main__":
     a.add_argument("--role")
     a.add_argument("--robots", type=int)
     a.add_argument("--people", type=int)
+    a.add_argument("--port", type=int)
     a.add_argument("--day", action="store_true")
     a.add_argument("--ros", action="store_true")
     a.add_argument("--wifi", action="store_true", help="also let phones on the same Wi-Fi look (controls need the PIN)")
@@ -304,11 +305,11 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.WARNING)
     live = Live(args)
     W = live.cfg["web"]
-    threading.Thread(target=serve, args=(live, W["port"], str(W["pin"]), args.wifi), daemon=True).start()
+    threading.Thread(target=serve, args=(live, args.port or W["port"], str(W["pin"]), args.wifi), daemon=True).start()
     if args.ros:
         from ros.link import RosLink
         live.ros = RosLink(live)
     if args.day:
         live.handle(dict(cmd="day"))
-    print(f"UNISON runs at http://localhost:{W['port']}", flush=True)
+    print(f"UNISON runs at http://localhost:{args.port or W['port']}", flush=True)
     live.loop()

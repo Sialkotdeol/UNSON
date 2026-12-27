@@ -40,13 +40,17 @@ class Day:
         for r in self.team.robots:
             if r.job_name in ("host", "attend", "park", "help", "guide", "goto") and r.job_name != "billboard":
                 r.stop_job()
+        for r in self.team.robots:                                       # the operator lets a bumped robot drive again
+            if r.safety.latched:
+                self.team.alert(f"The operator releases {r.name} ({r.safety.latched})", "green")
+                self.team.do_release(r.i)
 
     def script(self):
         T, S, w = self.team, self.stage, self.live.run.world
         P = w.people
         T.auto, T.clock_rate, T.lang = False, 1, "en"
         P.set_active(16)
-        self.scene("08:45", "Good morning", "All five robots leave their charging bays and spell HELLO at the entrance.", kind="point", at=[2.2, 5.0], dist=6)
+        self.scene("08:45", "Good morning", "All five robots leave their charging bays and spell HELLO at the entrance.", kind="point", at=[1.8, 5.6], dist=5, side=-.6)
         yield from self.wait(1.5)
         T.do_spell("HELLO")
         yield from self.wait(45, lambda: T.word and T.word["ready"])
@@ -77,7 +81,7 @@ class Day:
         T.do_billboard("hall_b")
         yield from self.wait(85, lambda: T.board_at == "hall_b" or not any(r.job_name == "billboard" for r in T.robots))
 
-        self.scene("10:50", "Ten minutes to go", "Every screen announces the next session.", kind="point", at=[13, 6], dist=9)
+        self.scene("10:50", "Ten minutes to go", "Every screen announces the next session.", kind="point", at=[9, 6], dist=8, side=2.9)
         yield from self.wait(7)
         self.scene("11:00", "Covering for each other", "One robot has a low battery. Another one takes over its guest, and it goes to charge.", kind="job", job="guide")
         S.call_guest(np.array([5.5, 3.4]))
@@ -90,7 +94,7 @@ class Day:
         yield from self.wait(28, lambda: old is None or old.job_name == "charge" and not any(r.job_name == "take_over" for r in T.robots))
         yield from self.wait(6)
 
-        self.scene("13:00", "Lunch", "The cameras see a queue at the food court. Two robots go there.", kind="point", at=[10, 11], dist=6)
+        self.scene("13:00", "Lunch", "The cameras see a queue at the food court. Two robots go there.", kind="point", at=[10, 11.2], dist=5.5, side=-1.9)
         P.make_queue(8)
         T.do_queue()
         yield from self.wait(24)
@@ -107,7 +111,7 @@ class Day:
         S.trouble("child", r.i)
         yield from self.wait(18, lambda: r.job is None)
 
-        self.scene("15:30", "Emergency drill", "All robots stand clear of the path and point to the nearest exit, in three languages.", kind="point", at=[9, 5.5], dist=11)
+        self.scene("15:30", "Emergency drill", "All robots stand clear of the path and point to the nearest exit, in three languages.", kind="point", at=[8, 5.5], dist=9, side=-2.4)
         self.clear()
         T.do_emergency(True)
         yield from self.wait(24)
@@ -120,7 +124,7 @@ class Day:
         yield from self.wait(48, lambda: T.word and T.word["ready"])
         yield from self.wait(6)
         T.end_word()
-        self.scene("17:05", "Charging", "Good night!", kind="point", at=[1.2, 9], dist=5)
+        self.scene("17:05", "Charging", "Good night!", kind="point", at=[.8, 8.6], dist=4.5, side=-.5)
         T.do_charge()
         yield from self.wait(45, lambda: all(r.docked for r in T.robots))
         self.text = "The end. These were the real functions, not a recording."

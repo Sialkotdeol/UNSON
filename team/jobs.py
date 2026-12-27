@@ -31,10 +31,11 @@ def spell(r, team, slot, letters, back=.55):
     """slot: where to stand (x, y, facing). letters: one or more letters to show in turn."""
     out = np.array([np.cos(slot[2]), np.sin(slot[2])])
     r.light, r.face = "amber", {"mode": "eyes"}
-    ok = yield from r.goto(slot[:2] - out * back, tol=.08)
-    if ok is False:
-        return False
-    yield from r.slide_in(slot, speed=.4)
+    for _ in range(4):
+        if (yield from r.goto(slot[:2] - out * back, tol=.06)) is False:
+            return False
+        if (yield from r.slide_in(slot, speed=.4)):
+            break
     r.face, r.light = {"mode": "letter", "text": letters[0]}, "green"
     r.job_info["ready"] = r.t
     while True:

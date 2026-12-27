@@ -3,6 +3,9 @@ import cv2
 import mujoco
 import numpy as np
 
+from sim.people import pose
+from sim.world import quat
+
 
 class Cameras:
     def __init__(self, world, width=640, height=360):
@@ -31,6 +34,25 @@ class Cameras:
             self.maps.append(((x / z * f + n / 2).astype(np.float32), (ray[..., 1] / z * f + n / 2).astype(np.float32)))
         self.brightness = 1.0
 
+    def _people(self, scene):
+        """Draw the upper bodies. They are not in the physics model, because nothing can touch them there."""
+        w, P = self.w, self.w.people
+        q, mat = np.zeros(4), np.zeros(9)
+        for i in np.flatnonzero(P.active):
+            J, yaw = pose(P.h[i], P.phase[i], P.speed[i], P.hand[i]), float(P.yaw[i])
+            c, s = np.cos(yaw), np.sin(yaw)
+            for part, mesh, col in w.upper[i]:
+                x, y, z, pitch = J[part]
+                body = np.array(quat(yaw, pitch))
+                mujoco.mju_mulQuat(q, body, w.m.mesh_quat[mesh])
+                mujoco.mju_quat2Mat(mat, q)
+                off = np.zeros(3)
+                mujoco.mju_rotVecQuat(off, w.m.mesh_pos[mesh], body)
+                g = scene.geoms[scene.ngeom]
+                mujoco.mjv_initGeom(g, mujoco.mjtGeom.mjGEOM_MESH, np.ones(3), off + [P.p[i][0] + c * x - s * y, P.p[i][1] + s * x + c * y, z], mat, col)
+                g.dataid = 2 * mesh
+                scene.ngeom += 1
+
     def shot(self, i):
         w = self.w
         cid = self.eye[i]
@@ -43,6 +65,7 @@ class Cameras:
             w.m.cam_quat[cid] = q
             mujoco.mj_camlight(w.m, w.d)
             self.r.update_scene(w.d, cid, self.opt)
+            self._people(self.r.scene)
             img = self.r.render()
             part = cv2.remap(img, *self.maps[k], cv2.INTER_LINEAR)
             if k == 0:

@@ -12,6 +12,7 @@ class Meaning:
         from tokenizers import Tokenizer
         o = ort.SessionOptions()
         o.intra_op_num_threads = 2
+        o.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.net = ort.InferenceSession(str(HERE / "e5.onnx"), o, providers=["CPUExecutionProvider"])
         self.tok = Tokenizer.from_file(str(HERE / "tokenizer.json")).compile()
 

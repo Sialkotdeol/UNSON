@@ -1,11 +1,23 @@
 # Credits
 
+Everything UNISON uses that we did not make ourselves.
+
 | What | Source | Licence |
 |---|---|---|
-| Robot model and meshes | Made for UNISON by `tools/build_robot.py` | Our own |
-| MuJoCo | https://github.com/google-deepmind/mujoco | Apache 2.0 |
-| NumPy | https://numpy.org | BSD 3-Clause |
-| trimesh | https://github.com/mikedh/trimesh | MIT |
+| MuJoCo, MuJoCo Warp | https://github.com/google-deepmind/mujoco, https://github.com/google-deepmind/mujoco_warp | Apache 2.0 |
+| NVIDIA Warp | https://github.com/NVIDIA/warp | Apache 2.0 |
+| three.js r188 (in `web/vendor/three`) | https://threejs.org | MIT |
+| Noto Sans, Noto Sans Devanagari, Noto Sans Gurmukhi (in `web/fonts`) | https://fonts.google.com/noto | SIL Open Font License 1.1 |
+| YOLO26s-pose (in `models/`) | https://github.com/ultralytics/ultralytics | **AGPL-3.0**: a product that uses it must be open source too, or needs a paid licence |
+| Multilingual E5 small (in `voice_app/model`) | https://huggingface.co/intfloat/multilingual-e5-small, ONNX files from Xenova | MIT |
+| ONNX Runtime, ONNX | https://onnxruntime.ai | MIT, Apache 2.0 |
+| tokenizers | https://github.com/huggingface/tokenizers | Apache 2.0 |
+| PyTorch | https://pytorch.org | BSD 3-Clause |
+| NumPy, SciPy | https://numpy.org, https://scipy.org | BSD 3-Clause |
+| OpenCV | https://opencv.org | Apache 2.0 |
+| aiohttp | https://github.com/aio-libs/aiohttp | Apache 2.0 |
+| PyYAML, trimesh | https://pyyaml.org, https://github.com/mikedh/trimesh | MIT |
 | Pillow | https://github.com/python-pillow/Pillow | MIT-CMU |
+| ROS 2 Lyrical, Nav2, SLAM Toolbox (installed on the laptop) | https://ros.org | Apache 2.0, BSD, LGPL 2.1 |
 
-No downloaded models, textures or sounds so far.
+Robot, people, buildings, furniture, posters and surface patterns were made for UNISON by the programs in `tools/` and `web/js/`. No downloaded models, textures or sounds are used, and no real person was copied.

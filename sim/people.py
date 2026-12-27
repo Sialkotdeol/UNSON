@@ -2,6 +2,8 @@
 
 This is part of the simulated world, so it may use true positions. Robot code never sees this file's data.
 """
+import math
+
 import numpy as np
 
 SKIN = ["#F0C8A0", "#D9A47A", "#B97F55", "#8D5A3A", "#6B4229"]
@@ -13,21 +15,22 @@ SIZES = {"child": 1.18, "small": 1.58, "tall": 1.74}
 
 def pose(h, phase, speed, hand):
     """Joint frames of one person, in their own frame: name -> (x, y, z, pitch). Same maths as web/js/people.js."""
+    h, phase, speed = float(h), float(phase), float(speed)
     s = h / 1.75
     A = min(.48, .12 + .27 * speed) if speed > .05 else 0
-    hip = (.90 - .10 * A * abs(np.sin(phase)) ** 2) * s
+    hip = (.90 - .10 * A * abs(math.sin(phase)) ** 2) * s
     out = {"torso": (0, 0, hip, .04 * speed)}
-    for side, sg, ph in (("l", 1, phase), ("r", -1, phase + np.pi)):
-        th = -A * np.sin(ph)                                    # negative pitch swings the leg forward
-        kn = A * 1.5 * max(0, np.cos(ph)) ** 1.5                # bend the knee while the leg moves forward
+    for side, sg, ph in (("l", 1, phase), ("r", -1, phase + math.pi)):
+        th = -A * math.sin(ph)                                    # negative pitch swings the leg forward
+        kn = A * 1.5 * max(0, math.cos(ph)) ** 1.5                # bend the knee while the leg moves forward
         out["thigh_" + side] = (0, sg * .088 * s, hip, th)
-        out["shin_" + side] = (-.44 * s * np.sin(th), sg * .088 * s, hip - .44 * s * np.cos(th), th + kn)
+        out["shin_" + side] = (-.44 * s * math.sin(th), sg * .088 * s, hip - .44 * s * math.cos(th), th + kn)
         up = hand and side == "r"
-        a = np.pi * .95 if up else .75 * A * np.sin(ph)
+        a = math.pi * .95 if up else .75 * A * math.sin(ph)
         sh = (0, sg * .205 * s, hip + .43 * s)
         e = a if up else a - .15 - .5 * A
         out["uarm_" + side] = (*sh, a)
-        out["farm_" + side] = (sh[0] - .28 * s * np.sin(a), sh[1], sh[2] - .28 * s * np.cos(a), e)
+        out["farm_" + side] = (sh[0] - .28 * s * math.sin(a), sh[1], sh[2] - .28 * s * math.cos(a), e)
     return out
 
 
@@ -172,7 +175,7 @@ class People:
                     if k.any() and (moving or r[k].min() < .42):
                         side = np.c_[-d[k][:, 1], d[k][:, 0]] * .5          # step around, always to the same side
                         w = w + (((d[k] + side) / r[k][:, None]) * (gain * (1 - r[k] / reach))[:, None]).sum(0)
-                c = self.grid.cell(self.p[i])
+                c = min(max(round(self.p[i][0] / self.grid.res), 0), self.grid.shape[0] - 1), min(max(round(self.p[i][1] / self.grid.res), 0), self.grid.shape[1] - 1)
                 if self.grid.clear[c] < .3:                                 # keep out of walls
                     x, y = np.clip(c, 1, np.array(self.grid.shape) - 2)
                     g = np.array([self.grid.clear[x + 1, y] - self.grid.clear[x - 1, y], self.grid.clear[x, y + 1] - self.grid.clear[x, y - 1]])

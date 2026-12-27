@@ -20,6 +20,7 @@ OUT = ROOT / "results"
 # name, test function, trials, trials that must pass (goals from the brief), first argument, how to say the numbers
 SUITES = [
     ("One long run of 30 minutes", "soak", 1, 1, (), "distance_m"),
+    ("The day show", "day_show", 3, 3, (), "minutes"),
     ("Full day, 6 simulated hours", "full_day", 1, 1, (), "four_on_duty"),
     ("Form words in 30 s", "words", 20, 20, (), "seconds"),
     ("Guide a guest 10 to 20 m", "guide", 50, 45, (), "seconds"),
@@ -78,7 +79,7 @@ def main(quick, only):
     for lang, name in (("en", "Answer questions"), ("hi", "Answer in Hindi"), ("pa", "Answer in Punjabi")) if not only else ():
         d, _ = S.answers(lang)
         rows.append(dict(name=name, ok=d["ok"], result=f"{d['right']} of {d['asked']} right, slowest {d['slowest_s'] * 1000:.0f} ms", fails=[dict(k=0, why=d["why"])] if d["wrong"] else []))
-    with ProcessPoolExecutor(7) as ex:
+    with ProcessPoolExecutor(int(os.environ.get("PROCS", 6))) as ex:
         for i, f in enumerate(as_completed([ex.submit(job, a) for a in todo])):
             n, d = f.result()
             res.setdefault(n, []).append(d)

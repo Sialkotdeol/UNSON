@@ -2,6 +2,7 @@
 ./unison.sh train crowd 300  train one skill for 300 seconds
 ./unison.sh train compare    only compare"""
 import json
+import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -44,7 +45,7 @@ def compare(names, n=100):
     from train.compare import one, table
     old = json.load(open(OUT / "compare.json")) if (OUT / "compare.json").is_file() else {}
     todo = [(s, k, ai) for s in names for k in range(n) for ai in (False, True)]
-    with ProcessPoolExecutor(7) as ex:
+    with ProcessPoolExecutor(int(os.environ.get("PROCS", 7))) as ex:
         res = list(ex.map(one, todo, chunksize=2))
     for s in names:
         old[s] = {("ai" if ai else "normal"): table([r for t, r in zip(todo, res) if t[0] == s and t[2] == ai]) for ai in (False, True)}

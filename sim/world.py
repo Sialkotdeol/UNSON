@@ -1,4 +1,5 @@
 """The simulated world: MuJoCo physics, people, props and sensors. Only this part knows the true positions."""
+import math
 import os
 
 os.environ.setdefault("MUJOCO_GL", "egl")
@@ -20,13 +21,16 @@ BOARD_Z = .081             # board centre when it rests on a stand
 FLOORS = {"terrazzo": ".84 .82 .77", "wood": ".66 .50 .36", "tile": ".80 .83 .83", "carpet": ".28 .38 .44"}
 
 
+LEGS = ("thigh_l", "thigh_r", "shin_l", "shin_r")
+
+
 def rgb(h):
     return " ".join(f"{int(h[i:i+2], 16) / 255:.3f}" for i in (1, 3, 5)) + " 1"
 
 
 def quat(yaw, pitch=0.0):
-    cy, sy, cp, sp = np.cos(yaw / 2), np.sin(yaw / 2), np.cos(pitch / 2), np.sin(pitch / 2)
-    return np.array([cy * cp, -sy * sp, cy * sp, sy * cp])
+    cy, sy, cp, sp = math.cos(yaw / 2), math.sin(yaw / 2), math.cos(pitch / 2), math.sin(pitch / 2)
+    return cy * cp, -sy * sp, cy * sp, sy * cp
 
 
 def split_floor(size, pits):
@@ -122,13 +126,13 @@ def build_xml(site, n_people):
         L, k, s = P.look[i], P.kind[i], P.h[i] / 1.75
         col = {"torso": L["shirt"], "skin": L["skin"], "eyes": "#1A1A1A", "hair": L["hair"], "upper_arm": L["shirt"], "forearm": L["skin"],
                "thigh": L["trousers"], "shin": L["trousers"], "shoe": "#F2F2F2" if i % 3 else "#2A2A2A"}
-        solid = {"torso": (.13, .30, .22), "thigh": (.062, .19, -.21), "shin": (.046, .17, -.2)}
-        for seg in ("torso", "uarm_l", "uarm_r", "farm_l", "farm_r", "thigh_l", "thigh_r", "shin_l", "shin_r"):
+        solid = {"thigh": (.062, .19, -.21), "shin": (.046, .17, -.2)}
+        for seg in LEGS:                     # physics and LiDAR need only the legs; the camera draws the rest itself
             b = seg.split("_")[0]
             g = "".join(f'<geom type="mesh" mesh="{"hair_" + L["style"] if q == "hair" else q}_{k}" rgba="{rgb(col[q])}" group="2" contype="0" conaffinity="0"/>' for q in SEG[b])
             if b in solid:
                 r, h, z = (v * s for v in solid[b])
-                g += f'<geom type="capsule" size="{r} {h-r if b != "torso" else h-r}" pos="0 0 {z}" group="3" contype="2" conaffinity="0" rgba="1 0 0 0.3"/>'
+                g += f'<geom type="capsule" size="{r} {h-r}" pos="0 0 {z}" group="3" contype="2" conaffinity="0" rgba="1 0 0 0.3"/>'
                 if b == "shin":
                     g += f'<geom type="box" size="{.12*s} {.045*s} {.03*s}" pos="{.045*s} 0 {-.42*s}" group="3" contype="2" conaffinity="0" rgba="1 0 0 0.3"/>'
             W.append(f'<body name="p{i}_{seg}" mocap="true" pos="0 0 -9">{g}</body>')
@@ -179,7 +183,14 @@ class World:
         self.act = [{j: m.actuator(f"r{i}_{j}").id for j in self.jq[i]} for i in range(robots)]
         self.sen = [{s: m.sensor(f"r{i}_{s}").adr[0] for s in ("gyro", "accel", "bumper_left", "bumper_right", "cliff_front_left", "cliff_front_right", "cliff_rear")} for i in range(robots)]
         self.sid = [{s: m.site(f"r{i}_{s}").id for s in ("scan", "close_range", "charge")} for i in range(robots)]
-        self.pm = [[m.body(f"p{i}_{s}").mocapid[0] for s in ("torso", "uarm_l", "uarm_r", "farm_l", "farm_r", "thigh_l", "thigh_r", "shin_l", "shin_r")] for i in range(self.max_people)]
+        self.pm = [[m.body(f"p{i}_{s}").mocapid[0] for s in LEGS] for i in range(self.max_people)]
+        self.upper = []                                              # what the camera adds to each person: (part, mesh, colour)
+        for i in range(self.max_people):
+            L, k = self.people.look[i], self.people.kind[i]
+            col = {"torso": L["shirt"], "skin": L["skin"], "eyes": "#1A1A1A", "hair": L["hair"], "upper_arm": L["shirt"], "forearm": L["skin"]}
+            self.upper.append([(s, m.mesh(f"{'hair_' + L['style'] if q == 'hair' else q}_{k}").id, np.array(rgb(col[q]).split(), float).astype(np.float32))
+                               for s in ("torso", "uarm_l", "uarm_r", "farm_l", "farm_r") for q in SEG[s.split("_")[0]]])
+        self.shown = np.full((self.max_people, 6), np.nan)
         self.prop = {k: m.body(f"prop_{k}").mocapid[0] for k in PROPS}
         self.free = {k: m.joint(k).qposadr[0] for k in ("board", *ITEMS)}
         self.modbody = [m.body(f"r{i}_module").id for i in range(robots)]
@@ -378,19 +389,24 @@ class World:
             if not P.active[i]:
                 if self.d.mocap_pos[ids[0]][2] > -5:
                     self.d.mocap_pos[ids] = [0, 0, -9]
+                    self.shown[i] = np.nan
                 continue
-            R = rot(P.yaw[i])
-            J = pose(P.h[i], P.phase[i], P.speed[i], P.hand[i])
-            for k, s in zip(ids, ("torso", "uarm_l", "uarm_r", "farm_l", "farm_r", "thigh_l", "thigh_r", "shin_l", "shin_r")):
+            now = (P.p[i][0], P.p[i][1], P.yaw[i], P.phase[i], P.speed[i], 1)
+            if np.abs(self.shown[i] - now).max() < 1e-4:              # stands still
+                continue
+            self.shown[i] = now
+            J, x0, y0, yaw = pose(P.h[i], P.phase[i], P.speed[i], P.hand[i]), *map(float, now[:3])
+            c, s_ = math.cos(yaw), math.sin(yaw)
+            for k, s in zip(ids, LEGS):
                 x, y, z, pitch = J[s]
-                self.d.mocap_pos[k, :2] = P.p[i] + R @ (x, y)
-                self.d.mocap_pos[k, 2] = z
-                self.d.mocap_quat[k] = quat(P.yaw[i], pitch)
+                self.d.mocap_pos[k] = x0 + c * x - s_ * y, y0 + s_ * x + c * y, z
+                self.d.mocap_quat[k] = quat(yaw, pitch)
 
     def tick(self):
         """Advance 20 ms."""
-        self.people.step(TICK, np.array([self.truth(i) for i in range(self.n)]))
-        self._pose_people()
+        if self.k % 2 == 0:                                          # people move 25 times a second, robots 50 times
+            self.people.step(2 * TICK, np.array([self.truth(i) for i in range(self.n)]))
+            self._pose_people()
         mujoco.mj_step(self.m, self.d, round(TICK / DT))
         self.t += TICK
         self.k += 1

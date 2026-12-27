@@ -86,6 +86,8 @@ class Stage:
         if self.busy and self.busy.is_alive():
             return
         t = self.w.t
+        if not self.live and t - self.last_shot.max() < .2:             # one laptop looks at about 5 pictures a second, also in the tests
+            return
         due = []
         for i, r in enumerate(self.run.robots):
             gap = .4 if r.look is True else 1.2 if r.look == "slow" else (3.0 if self.live else 1e9)

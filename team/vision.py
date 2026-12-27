@@ -10,12 +10,13 @@ class Vision:
         o = ort.SessionOptions()
         o.intra_op_num_threads = threads
         o.log_severity_level = 3
+        o.add_session_config_entry("session.intra_op.allow_spinning", "0")     # do not keep the processor busy while waiting
         self.net = ort.InferenceSession(str(ROOT / "models/yolo26s-pose.onnx"), o, providers=["CPUExecutionProvider"])
 
     def detect(self, img, conf=.40):
         """img: 640 x 360 RGB. Returns a list of dict(box, score, hand, bearing, height_deg)."""
-        x = np.full((640, 640, 3), 114, np.uint8)
-        x[140:500] = img
+        x = np.full((384, 640, 3), 114, np.uint8)
+        x[12:372] = img
         y = self.net.run(None, {"images": (x.transpose(2, 0, 1)[None] / 255).astype(np.float32)})[0][0].T
         y = y[y[:, 4] > conf]
         out = []
@@ -31,7 +32,7 @@ class Vision:
             k = b[5:].reshape(17, 3)
             top = min(k[0][1], k[5][1] - .12 * h, k[6][1] - .12 * h)       # nose height, or above the shoulders
             hand = any(k[j][2] > .5 and k[j][1] < top for j in (9, 10))
-            out.append(dict(box=[float(v) for v in (cx - w / 2, cy - h / 2 - 140, w, h)], score=float(b[4]), hand=bool(hand),
+            out.append(dict(box=[float(v) for v in (cx - w / 2, cy - h / 2 - 12, w, h)], score=float(b[4]), hand=bool(hand),
                             bearing=float(np.radians((320 - cx) * .25)), height_deg=float(h * .25)))
         return out
 

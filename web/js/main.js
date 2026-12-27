@@ -106,7 +106,7 @@ function cameras(now) {
 const goal = new THREE.Vector3(), look = new THREE.Vector3(); let shotKey = '';
 function cinema(now) {
   const shot = info?.day?.shot ?? null, by = (j) => robots.find((r) => r.info?.job === j); let key, c, d, h = .8, sweep = .05, a0 = 2.5;
-  if (shot?.kind === 'point') { key = 'p' + shot.at; c = shot.at; d = shot.dist ?? 6; h = d * .36; }
+  if (shot?.kind === 'point') { key = 'p' + shot.at; c = shot.at; d = shot.dist ?? 6; h = Math.min(2.6, d * .42); a0 = shot.side ?? a0; }
   else if (shot?.kind === 'word' || (!shot && info?.word)) { key = 'word'; const w = site.stops.welcome; c = [w[0], w[1]]; d = 2.5; h = .62; a0 = w[2]; sweep = .035; }
   else { let r = shot?.kind === 'job' ? by(shot.job) : null; if (!r) { const act = robots.filter((q) => q.info && !['idle', 'charge', 'park'].includes(q.info.job)); r = act.length ? act[Math.floor(now / 11) % act.length] : robots[Math.floor(now / 11) % robots.length]; } key = 'r' + r.i; c = r.xy; d = 2.1; h = .75; a0 = r.yaw + .65; }
   if (key !== shotKey) { shotKey = key; cine.t = 0; cine.a = a0 - .25; }

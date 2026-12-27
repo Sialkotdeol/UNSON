@@ -1,0 +1,47 @@
+# UNISON
+
+Five small indoor robots that work as one team, in a live simulation. Unified Network of Intelligent Service-Oriented Nodes.
+
+![HELLO](results/pictures/hello.jpg)
+
+## Start
+
+| Command | What it does |
+|---|---|
+| `./unison.sh start` | Starts everything and opens the browser at http://localhost:8080 |
+| `./unison.sh day` | Plays one event day by itself, for showing |
+| `./unison.sh stop` | Stops everything |
+| `./unison.sh ros` | Starts it with ROS 2 topics. See [ros/TOPICS.md](ros/TOPICS.md) |
+| `./unison.sh nav2 1` | After `ros`: Nav2 drives robot 1 |
+| `./unison.sh test` | Runs all tests and writes [results/report.md](results/report.md) |
+| `./unison.sh train` | Trains the AI skills and compares them with the normal code |
+| `./unison.sh check` | Quick check of the robot model |
+
+Phones on the same Wi-Fi can look with `./unison.sh start --wifi`. Controls from a phone need the PIN in `config/team.yaml`.
+
+In the 3D view: drag to turn, scroll to zoom, arrow keys to drive the chosen robot, space bar to stop all.
+
+## On a new laptop
+
+1. Install Ubuntu 26.04, ROS 2 Lyrical and `uv`.
+2. `uv venv --system-site-packages .venv`
+3. `uv pip install -r requirements.txt`
+4. `tools/get_model.sh` downloads the language model once (135 MB). After that no internet is needed.
+
+## Folders
+
+| Folder | Job |
+|---|---|
+| `sim/` | MuJoCo physics, sensors, people. The only part that knows the true positions |
+| `robot/` | One robot: safety controller, localisation, driving, docking, arms. Sensor data only |
+| `team/` | Jobs, words, cover swaps, camera detection, the day show |
+| `voice_app/` | Answers from the role's facts file, in English, Hindi and Punjabi |
+| `web/` | Server, 3D view, dashboard, robot faces |
+| `ros/` | ROS 2 bridge, messages, Nav2 and SLAM |
+| `train/` | AI training and the fair comparison |
+| `config/` | Buildings, roles, speeds and limits. Change these without touching code |
+| `tests/` | All automatic tests |
+
+Status and known problems: [PROGRESS.md](PROGRESS.md). Sources and licences: [CREDITS.md](CREDITS.md).
+
+This is a simulation. It cannot show that a real robot is safe near people: a qualified person must check that.

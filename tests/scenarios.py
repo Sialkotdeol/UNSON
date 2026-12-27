@@ -92,9 +92,10 @@ def guide(k, seed=0):
     T.do_guide(b, a)
     length = T.grid.cost(A, B)
     end = []
-    R.hooks.append(lambda: end.extend(e for e in T.events if e[1] == "done"))
+    who = [0]                                                   # the person who really came along (a passer-by may be closer)
+    R.hooks.append(lambda: (end.extend(e for e in T.events if e[1] == "done"), who.__setitem__(0, S.guest.get(0, who[0]))))
     R.until(lambda: bool(end) or r.safety.latched, 60 + length / .35 * 3)
-    P0 = P.p[0]
+    P0 = P.p[who[0]]
     arrived = np.hypot(*(R.world.truth(0)[:2] - B[:2])) < .6
     guest = np.hypot(*(P0 - B[:2])) < 3.2
     ok = bool(end) and end[0][2]["ok"] and arrived and guest
@@ -554,3 +555,28 @@ def soak(k):
                 if r.safety.latched:
                     T.do_release(r.i)
     return dict(ok=True, minutes=30, distance_m=round(sum(r.travelled for r in R.robots)), alerts=len(T.alerts), why=""), R
+
+
+def day_show(k):
+    """The show for the professor, played without a window. Every scene must do what its caption says."""
+    from types import SimpleNamespace
+    from team.day import Day
+    c = load("team")
+    R = Run("event", 5, 40, c["seed"] + k, c)
+    T = Team(R, "event_host")
+    S = Stage(R, T, vision=True)
+    d = Day(SimpleNamespace(team=T, stage=S, run=R))
+    seen, scenes, done, words, W = "", [], [], [], Watch(R)
+    R.hooks.append(lambda: done.extend((d["job"], d["ok"]) for _, x, d in T.events if x == "done"))
+    while d.play is not None and R.t < 900:
+        R.tick()
+        d.step()
+        if T.word and T.word["ready"] and T.word["text"] not in words:
+            words.append(T.word["text"])
+        if d.title != seen:
+            seen = d.title
+            scenes.append((round(R.t), seen))
+    swapped = any("covers for" in a["text"] for a in T.alerts)
+    good = {"HELLO": "HELLO" in words, "guided": ("guide", True) in done, "billboard": ("billboard", True) in done, "cover": swapped, "goodbye": "BYE" in words,
+            "all charging": all(R.world.contact(i) for i in range(5)), "nobody touched": not W.touch}
+    return dict(ok=all(good.values()), minutes=round(R.t / 60, 1), scenes=scenes, why="missing: " + ", ".join(a for a, b in good.items() if not b) + " | " + "; ".join(a["text"] for a in T.alerts[-8:]) if not all(good.values()) else ""), R

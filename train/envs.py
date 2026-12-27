@@ -8,9 +8,10 @@ import mujoco_warp as mjw
 import numpy as np
 import warp as wp
 
+from train.policy import SECTORS, crowd_act, crowd_obs, dock_act, dock_obs, lead_act, lead_obs, sectors
+
 wp.config.quiet = True
 R, L, SUB = .0325, .2604, 20                 # wheel radius, track, physics steps per decision (5 ms each)
-SECTORS, REACH = 48, 3.5
 wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
 
 XML = f"""<mujoco><option timestep=".005" iterations="12" ls_iterations="20" integrator="implicitfast"/><worldbody>
@@ -74,16 +75,6 @@ class Robots:
             for _ in range(SUB // 4):
                 mjw.step(self.m, self.d)
         self.read()
-
-
-def sectors(ranges):
-    """Nearest thing in each of 48 directions, 1 = far. Works for the real scan (0 = nothing seen) and for training."""
-    r = np.atleast_2d(ranges)
-    r = np.where(r > 0, r, REACH)
-    k = r.shape[1] // SECTORS
-    r = np.roll(r, k // 2, 1)[:, :k * SECTORS] if r.shape[1] % SECTORS == 0 else np.stack([q.min(1) for q in np.array_split(np.roll(r, k // 2, 1), SECTORS, 1)], 1)
-    r = r.reshape(len(r), SECTORS, -1).min(2)
-    return np.minimum(r, REACH) / REACH
 
 
 class Crowd:
@@ -150,21 +141,12 @@ class Crowd:
         a = np.arctan2(d[:, 1], d[:, 0]) - self.bots.p[:, 2]
         return np.c_[ahead * np.cos(a), ahead * np.sin(a)], left
 
-    @staticmethod
-    def make_obs(now, prev, target, left, v, w, top):
-        return np.concatenate([now, prev, target, np.stack([np.minimum(left, 4) / 4, v * 2, w / 1.5, top * 2], -1)], -1).astype(np.float32)
-
     def obs(self):
         t, left = self.target()
-        return self.make_obs(self.now, self.prev, t, left, self.bots.vel, self.bots.turn, self.top)
-
-    @staticmethod
-    def decode(a, top):
-        """Network output (-1..1) to speeds."""
-        return (np.clip(a[..., 0], -1, 1) + 1) / 2 * top, np.clip(a[..., 1], -1, 1) * 1.5
+        return crowd_obs(self.now, self.prev, t, left, self.bots.vel, self.bots.turn, self.top)
 
     def step(self, a):
-        v, w = self.decode(a, self.top)
+        v, w = crowd_act(a, self.top)
         x, y = self.r * np.cos(self.a) - .03, self.r * np.sin(self.a)                # what the safety controller does with it
         way = (x > .05) & (np.abs(y) < .2)
         gap = np.where(way, x - .098, 9).min(1)
@@ -221,20 +203,12 @@ class Dock:
         x, y, th = -self.sign * self.bots.p[:, 0], self.bots.p[:, 1], self.bots.p[:, 2]
         return np.abs(y + self.sign * th * np.maximum(x, 0) * .7) + .12 * np.abs(th) + .5 * np.abs(y) + .25 * np.maximum(x, 0)
 
-    @staticmethod
-    def make_obs(x, y, th, v, w):
-        return np.stack([np.asarray(x) * 2, np.asarray(y) * 12, np.asarray(th) * 5, np.asarray(v) * 8, np.asarray(w)], -1).astype(np.float32)
-
     def obs(self):
         s = self.old                                                                 # one step late, like the real sensors
-        return self.make_obs(s[:, 0], s[:, 1], s[:, 2], self.bots.vel, self.bots.turn)
-
-    @staticmethod
-    def decode(a, top=.08):
-        return .012 + (np.clip(a[..., 0], -1, 1) + 1) / 2 * (top - .012), np.clip(a[..., 1], -1, 1) * .7
+        return dock_obs(s[:, 0], s[:, 1], s[:, 2], self.bots.vel, self.bots.turn)
 
     def step(self, a):
-        v, w = self.decode(a)
+        v, w = dock_act(a)
         x_left = self.old[:, 0]
         self.bots.drive(self.sign * np.minimum(v, .012 + np.maximum(x_left, 0) * .9), w)
         self._look()
@@ -267,20 +241,12 @@ class Lead:
         self.pace[ids], self.like[ids] = g.uniform(.25, 1.3, m), g.uniform(.8, 1.4, m)   # own speed, distance the guest likes
         self.gap[ids] = self.old[ids] = -self.g[ids]
 
-    @staticmethod
-    def make_obs(gap, rate, v, waited, straight=1.0):
-        return np.stack([np.asarray(gap) - 1.3, np.asarray(rate), np.asarray(v) * 2, np.asarray(waited) / 3, np.broadcast_to(straight, np.shape(gap))], -1).astype(np.float32)
-
     def obs(self):
-        return self.make_obs(self.gap, (self.gap - self.old) / .1 * .3, self.bots.vel, np.maximum(self.pause, 0) * 0)
-
-    @staticmethod
-    def decode(a, top=1.0):
-        return (np.clip(a[..., 0], -1, 1) + 1) / 2 * top
+        return lead_obs(self.gap, (self.gap - self.old) / .1 * .3, self.bots.vel, np.maximum(self.pause, 0) * 0)
 
     def step(self, a):
         x0 = self.bots.p[:, 0].copy()
-        self.bots.drive(self.decode(a) * .35, -2 * self.bots.p[:, 2])
+        self.bots.drive(lead_act(a) * .35, -2 * self.bots.p[:, 2])
         self.pause = np.where((self.pause <= 0) & (self.rng.random(self.n) < .006), self.rng.uniform(1, 6, self.n), self.pause - .1)
         true = self.bots.p[:, 0] - self.g
         want = np.where(self.pause > 0, 0, np.clip(1.2 * (true - self.like), 0, self.pace))
