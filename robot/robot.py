@@ -8,6 +8,7 @@ from common.site import BAY, NEAR, STAND, rot, NEAR_MAX
 from robot import drive
 from robot.localise import Localiser
 from robot.safety import FRONT, Safety
+from robot.sketch import Sketch
 
 wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
 
@@ -34,6 +35,7 @@ class Robot:
         self.scan_n = 0
         self.stairs = np.array([(x, y) for x0, y0, x1, y1 in site.d["pits"] for x in np.arange(x0, x1 + .01, .1) for y in (y0, y1)]
                                + [(x, y) for x0, y0, x1, y1 in site.d["pits"] for y in np.arange(y0, y1 + .01, .1) for x in (x0, x1)], float).reshape(-1, 2)   # edges on the floor plan
+        self.sketch = None                    # own map, when it works without a floor plan
         self.low = {}                         # low or glass things the front sensor found: cell -> (first, last time seen)
         self.mates = {}                       # what team mates say over the radio
         self.path = np.zeros((0, 2))
@@ -64,6 +66,19 @@ class Robot:
         self.travelled = 0.0
         self.odom = np.zeros(3)               # wheels and gyro only, never corrected by the map
 
+    def forget_plan(self, on):
+        """on: put the floor plan away and draw an own map from here. off: use the floor plan again."""
+        if on == bool(self.sketch):
+            return
+        if on:
+            self.plan = self.site, self.grid, self.stairs
+            self.sketch = self.site = Sketch(self.site.size)
+            self.grid, self.stairs = self.sketch.grid, np.zeros((0, 2))
+        else:
+            self.site, self.grid, self.stairs = self.plan
+            self.sketch = None
+        self.loc.use(self.site)
+
     # ---------- called by the simulator / real robot driver ----------
     def new_scan(self, r):
         a = np.arange(len(r)) * 2 * np.pi / len(r)
@@ -75,6 +90,12 @@ class Robot:
         self.loc.correct(xy)
         self.scan_pose = self.loc.p.copy()
         self.scan_n += 1
+        if self.sketch and abs(self.loc.w) < 1.0:                  # draw the new place, but not from a blurred scan
+            n = self.sketch.grid
+            self.sketch.add(self.scan_pose, r, self.low_points())
+            if self.sketch.grid is not n:
+                self.loc.use(self.sketch)
+                self.grid = self.sketch.grid
 
     def step(self, sen, t, dt):
         """One control step. Returns wheel speeds (rad/s) and arm angles."""

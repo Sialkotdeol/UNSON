@@ -30,6 +30,20 @@ log = logging.getLogger("unison")
 r3 = lambda v: [round(float(x), 4) for x in v]
 
 
+def own_map(r):
+    """Picture of the map that a robot draws itself: north is up."""
+    m, z = r.sketch, 6
+    img = np.full((*m.solid.shape, 3), (95, 82, 60), np.uint8)
+    img[m.known], img[m.edge], img[m.solid] = (253, 255, 253), (33, 168, 246), (40, 30, 10)
+    img = cv2.resize(img.transpose(1, 0, 2), None, fx=z, fy=z, interpolation=cv2.INTER_NEAREST)
+    at = lambda q: tuple(int(v) for v in (np.asarray(q[:2]) / m.nres + .5) * z)
+    if len(r.path):
+        cv2.polylines(img, [np.array([at(q) for q in r.path], np.int32)], False, (122, 122, 31), 3, cv2.LINE_AA)
+    cv2.circle(img, at(r.p), 11, (122, 122, 31), -1, cv2.LINE_AA)
+    cv2.line(img, at(r.p), at(r.p[:2] + .35 * np.array([np.cos(r.p[2]), np.sin(r.p[2])])), (122, 122, 31), 5, cv2.LINE_AA)
+    return img[::-1]
+
+
 class Live:
     def __init__(self, args):
         self.args, self.cfg = args, load("team")
@@ -108,7 +122,7 @@ class Live:
                           face=r.face, caption=r.caption if r.caption_t > w.t - 7 else "", charging=bool(s["charging"]), power=round(s["power"], 1),
                           est=r3(r.p), path=[r3(q) for q in r.path[::3]][:60], module=w.module[r.i], gap=round(r.safety.gap, 2), look=bool(r.look),
                           scan=np.round(r.scan_world()[::2], 2).tolist(), seen=[dict(box=[round(v) for v in f["box"]], xy=r3(f["xy"]), hand=f["hand"], score=round(f["score"], 2)) for f in r.seen] if r.seen_t > w.t - 3 else [],
-                          quiet=r.quiet, ai=list(r.policies), pic=self.pic_seen.get(r.i, 0)))
+                          quiet=r.quiet, ai=list(r.policies), pic=self.pic_seen.get(r.i, 0), own=r.sketch.k // 14 + 1 if r.sketch else 0))
         W = T.word
         return dict(k="i", n=self.serial, clock=T.clock_text(), robots=R, alerts=T.alerts[-25:], crowd=T.crowd(), seen_total=len(T.people_seen), on_duty=T.on_duty(), waiting=len(T.waiting),
                     word=None if not W else dict(text=W["text"], ready=bool(W["ready"]), took=W.get("took")), role=T.role_id, role_name=T.role["name"], quiet=T.quiet,
@@ -234,6 +248,9 @@ class Live:
                     if self.pic_seen.get(i) != round(self.stage.last_shot[i] * 10):
                         self.pic_seen[i] = round(self.stage.last_shot[i] * 10)
                         self.jpeg[i] = cv2.imencode(".jpg", img[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
+                for r in self.run.robots:
+                    if r.sketch and k % 48 == 0:
+                        self.jpeg[f"map{r.i}"] = cv2.imencode(".jpg", own_map(r))[1].tobytes()
                 for n, x in enumerate(self.stage.reports):             # photos of found things stay only in memory
                     if x["lost"] and x["picture"] and f"lost{n}" not in self.jpeg:
                         self.jpeg[f"lost{n}"] = cv2.imencode(".jpg", x["picture"][0][:, :, ::-1])[1].tobytes()
@@ -326,7 +343,7 @@ def serve(live, port, pin, public):
         return res
     app = web.Application(middlewares=[fresh], client_max_size=2 << 20)
     app.add_routes([web.get("/", lambda r: web.FileResponse(ROOT / "web/index.html")), web.get("/ws", ws), web.get("/guest", lambda r: web.FileResponse(ROOT / "web/guest.html")), web.get("/guest.json", lambda r: web.json_response(live.guest())),
-                    web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost)?\d+}.jpg", cam), web.get("/results.json", results), web.post("/hear", hear),
+                    web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost|map)?\d+}.jpg", cam), web.get("/results.json", results), web.post("/hear", hear),
                     web.static("/js", ROOT / "web/js"), web.static("/vendor", ROOT / "web/vendor"), web.static("/fonts", ROOT / "web/fonts"),
                     web.static("/assets", ROOT / "assets/glb"), web.static("/css", ROOT / "web/css")])
     try:

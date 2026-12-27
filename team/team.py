@@ -10,7 +10,7 @@ from scipy.optimize import linear_sum_assignment
 
 from common.site import ROOT
 from robot.robot import FOLD, wrap
-from team import jobs
+from team import explore, jobs
 from team.autopilot import Autopilot
 from voice_app import commands
 from voice_app.brain import Brain, is_health
@@ -75,7 +75,7 @@ class Team:
         out = []
         for r in self.robots:
             busy = r.job is not None and not (r.job_name == "charge" and r.sen["battery"] > .5) and r.job_name not in ("park", "host")
-            if self.ok(r, need) and not busy:
+            if self.ok(r, need) and not busy and not r.sketch:                      # a robot without a floor plan only gets orders of its own
                 out.append(r)
         return out
 
@@ -88,6 +88,8 @@ class Team:
         return min(c, key=lambda r: self.grid.cost(r.p, xy) + .15 * (r.travelled - mean) + (4 if r.job_name == "host" else 0) + 4 * (.5 - min(r.sen["battery"], .5)))
 
     def give(self, r, name, gen, **info):
+        if r.sketch and name != "walk":                        # all other jobs need the floor plan
+            r.forget_plan(False)
         r.start(name, gen, **info)
         self.jobs[r.i] = dict(name=name, info=info, t=self.t)
         r.face = {"mode": "eyes"}
@@ -213,7 +215,7 @@ class Team:
 
     def do_ask(self, text, robot=None):
         """A typed or spoken sentence: one of the fixed commands, or a question that the facts file answers."""
-        c = None if is_health(text) else commands.parse(text, self.site.stops)        # health always gets the first-aid answer
+        c = None if is_health(text) else commands.parse(text, self.robots[robot].site.stops if robot is not None else self.site.stops)        # health always gets the first-aid answer
         if c:
             return self.obey(c, self.robots[robot] if robot is not None else self.pick(self.site.stops["welcome"][:2]) or self.robots[0])
         a = self.answer(text)
@@ -242,6 +244,8 @@ class Team:
         elif k == "charge":
             self.do_charge(r.i)
             say = "I go to my charging bay."
+        elif k == "walk":
+            say = self.do_walk(c["steps"], r.i)
         elif k == "find":
             say = self.do_find(c["thing"], None if r.job is not None and r.job_name != "host" else r.i)
         elif r.job_name in ("guide", "tour", "billboard", "deliver", "take_over"):
@@ -256,6 +260,21 @@ class Team:
         r.say(say, key="will_guide" if k in ("guide", "tour") else "answer")
         return say
 
+    def do_walk(self, steps, robot=None):
+        """Follow directions, for example past the bench and then to the green plant."""
+        if not self.can_find and any(w and w not in self.site.stops for _, w in steps):
+            return "The object finder is not installed. Run tools/get_model.sh"
+        a = self.assign("walk", self.robots[robot].p[:2] if robot is not None else self.site.stops["welcome"][:2], lambda r: explore.walk(r, self, steps), robot)
+        words = ", then ".join(f"{h} {'' if h in ('left', 'right', 'back') else 'the '}{w.replace('_', ' ')}".strip() for h, w in steps)
+        return f"I go {words}." if "takes" in a else a
+
+    def do_unknown(self, robot, on):
+        """Let one robot work without the floor plan: it draws its own map."""
+        r = self.robots[int(robot)]
+        r.stop_job()
+        r.forget_plan(on)
+        self.alert(f"{r.name} " + ("put the floor plan away and draws its own map" if on else "uses the floor plan again"), at=r.p)
+
     def do_find(self, thing, robot=None):
         """Look for one thing by name, for example a blue suitcase."""
         thing = "".join(q for q in str(thing).lower() if q.isalnum() or q in " -").strip()[:40]
@@ -263,6 +282,8 @@ class Team:
             return "Please say what to look for"
         if not self.can_find:
             return "The object finder is not installed. Run tools/get_model.sh"
+        if robot is not None and self.robots[robot].sketch:
+            return self.do_walk([("to", thing)], robot)
         self.assign("find", self.site.stops[self.site.d["rounds"][0]][:2], lambda r: jobs.seek(r, self, thing), robot, thing=thing)
         return f"We look for: {thing}"
 

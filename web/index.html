@@ -33,13 +33,13 @@
       <div class="row"><select id="kind" aria-label="Survey kind"><option value="temperature">Temperature</option><option value="air">Air quality</option><option value="wifi">Wi-Fi strength</option></select><button data-do="survey">Survey room</button></div>
       <form id="findform" class="row"><input id="thing" placeholder="Find a thing, e.g. blue suitcase" maxlength="40"><button>Find</button></form>
       <form id="sayform" class="row"><input id="saytext" placeholder="Announcement"><select id="saywhen" aria-label="When"><option value="0">Now</option><option value="30">In 30 s</option><option value="120">In 2 min</option></select><button>Say</button></form>
-      <div id="chat"></div><form id="ask" class="row"><input id="q" placeholder="Ask a question"><button>Ask</button></form>
+      <div id="chat"></div><form id="ask" class="row"><input id="q" placeholder="Ask, or: go past the bench to the plant"><button>Ask</button></form>
       <div class="row"><button data-do="" id="talk">Hold to talk</button><button data-do="listen" id="listen">Listen for “Hey UNISON”</button></div>
-      <div class="row"><button data-do="quiet">Quiet</button></div>
+      <div class="row"><button data-do="unknown">Work without a floor plan</button><button data-do="quiet">Quiet</button></div>
     </div>
     <div class="pane" id="tab-see" hidden>
       <div class="cam"><img id="cam" alt="Robot camera"><svg viewBox="0 0 640 360" id="boxes"></svg></div><div class="row"><b id="camname"></b><span id="count"></span></div>
-      <canvas id="map"></canvas><small>Click the map to send the chosen robot there. Arrow keys drive it, the space bar stops all.</small><div id="crowd"></div>
+      <figure id="own" hidden><img id="ownmap" alt="The map the robot draws itself"><figcaption>Drawn by the robot itself. White: free. Black: something is there. Amber: here the unknown begins.</figcaption></figure><canvas id="map"></canvas><small>Click the map to send the chosen robot there. Arrow keys drive it, the space bar stops all.</small><div id="crowd"></div>
       <div class="row"><select id="module" aria-label="Module"><option value="">No module</option><option value="tray">Tray</option><option value="sign">Sign</option><option value="survey">Survey box</option></select><button data-do="module">Clip on</button></div><div class="grid"><button data-do="wave">Wave</button><button data-do="charge1">Charge</button><button data-do="cancel">End job</button></div>
     </div>
     <div class="pane" id="tab-world" hidden>

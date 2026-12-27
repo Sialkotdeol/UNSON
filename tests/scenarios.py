@@ -558,6 +558,32 @@ def find(k):
     return dict(ok=bool(ok), answer=said, off_m=round(float(np.hypot(*(L[0] - bag))), 2) if L else None, seconds=round(R.t, 1), why="" if ok else f"bag at {bag.round(1)}, said {[p.round(1).tolist() for p in L]}"), R
 
 
+LANDMARKS = {"green plant": "plant", "trash bin": "bin", "bench": "bench", "round table": "table", "white column": "column"}
+
+
+def directions(plan, k):
+    """A robot follows spoken directions to things it must recognise with its camera. plan False: it has no floor plan either."""
+    text, start = [("Go to the green plant", "lab"), ("Go past the bench and stop at the white column", "help_desk"), ("Please drive to the trash bin", "water"), ("Go to the bench", "welcome"), ("Go past the white column, then go to the round table", "welcome"),
+                   ("Turn around and go to the green plant", "help_desk"), ("Go to the trash bin", "first_aid"), ("Walk to the round table and wait", "water")][k % 8]
+    R, T, S = make(robots=1, people=8, seed=1200 + k, vision=True)
+    r, w = R.robots[0], R.world
+    s = T.site.stops[start]
+    w.place(0, *s)
+    r.loc.p[:], r.docked = s, False
+    W = Watch(R)
+    if not plan:
+        r.forget_plan(True)
+        R.until(lambda: False, 1.5)
+    n = len(T.events)
+    said = T.do_ask(text, 0)
+    ok = _end(R, T, "walk", 420)
+    goal = LANDMARKS[next(v for v in LANDMARKS if text.lower().replace(" and wait", "").endswith(v))]
+    near = min(np.hypot(*(np.array(f["at"][:2]) - w.truth(0)[:2])) for f in T.site.d["furniture"] if f["kind"] == goal)
+    good = bool(ok and near < 2.0 and not W.touch and r.safety.latched is None)
+    return dict(ok=good, order=text, answer=said, from_it_m=round(float(near), 2), own_position_off_m=round(float(np.hypot(*(w.truth(0)[:2] - r.p[:2]))), 2), drove_m=round(r.travelled, 1), seconds=round(R.t, 1),
+                why="" if good else r.safety.latched or ("touched a person" if W.touch else "; ".join(x["text"] for x in T.alerts[-2:]) or f"{near:.1f} m away")), R
+
+
 def spoken(k):
     """A guest says where they want to go. The nearest person comes, and the robot brings them there."""
     text, goal = [("Take me to the auditorium please", "auditorium"), ("Can you guide me to the toilet?", "washrooms"), ("I want to go to the food court", "food_court"), ("Hey UNISON, show me the way to the water", "water")][k % 4]

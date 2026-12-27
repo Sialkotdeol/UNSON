@@ -23,7 +23,7 @@ class Stage:
         self.sought_t = {}
         self.depth, self.depth_t = None, {}              # camera backup for a broken low sensor, loaded when needed
         for r in run.robots:
-            r.seeking = None
+            r.seeking, r.all_things = None, False
         self.reports = []
         self.taps = []                                  # guests about to press a face: (time, robot, happy)
         self.rng = np.random.default_rng(self.w.cfg["seed"])
@@ -162,15 +162,17 @@ class Stage:
         for r in self.run.robots:
             if r.seeking and self.w.t - self.sought_t.get(r.i, -9) > 2.5:
                 self.sought_t[r.i] = t = self.w.t
-                img, p, thing = self.cams.shot(r.i), r.p.copy(), r.seeking
+                img, p, thing, scan = self.cams.shot(r.i), r.p.copy(), r.seeking, r.scan.copy()
 
                 def f():
                     a = self.finder.find(img, thing)
-                    s = r.to_robot(r.strangers()) if len(r.strangers()) else np.zeros((0, 2))      # distance from the LiDAR when it sees something there
+                    s = scan if r.all_things else r.to_robot(r.strangers()) if len(r.strangers()) else np.zeros((0, 2))      # distance from the LiDAR when it sees something there
                     k = np.abs(np.arctan2(s[:, 1], s[:, 0]) - a["bearing"]) < .06
-                    n = float(np.hypot(*s[k].T).min()) + .08 if k.sum() >= 2 else a["distance"]
+                    n = float(np.median(np.hypot(*s[k].T)) if r.all_things else np.hypot(*s[k].T).min()) + .08 if k.sum() >= 2 else a["distance"]
+                    if r.all_things and not .6 < n / a["distance"] < 1.7:      # the LiDAR looks over it, at the wall behind
+                        n = a["distance"]
                     g = p[2] + a["bearing"]
-                    r.sought = dict(**a, t=t, xy=[float(p[0] + n * np.cos(g)), float(p[1] + n * np.sin(g))])
+                    r.sought = {**a, "t": t, "from": p.tolist(), "xy": [float(p[0] + n * np.cos(g)), float(p[1] + n * np.sin(g))]}
                     if a["score"] > finder.SURE:
                         self.pictures[r.i] = (img, [])
                 self._work(f)

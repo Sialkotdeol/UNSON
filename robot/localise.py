@@ -4,15 +4,19 @@ import numpy as np
 
 class Localiser:
     def __init__(self, site, pose, wheel_radius=.0325, track=.2604):
-        self.site, self.p = site, np.array(pose, float)
+        self.p = np.array(pose, float)
         self.R, self.L = wheel_radius, track
         self.enc = None
         self.bias, self.still = 0.0, 0
         self.cov = np.diag([1e-4, 1e-4, 1e-4])
         self.fit = 1.0                       # share of LiDAR points that agree with the plan
-        gx, gy = np.gradient(site.scan_dist, site.res)
-        self.D, self.G = site.scan_dist, (gx, gy)
         self.v = self.w = 0.0
+        self.use(site)
+
+    def use(self, site):
+        """Take this map from now on."""
+        self.site, self.D = site, site.scan_dist
+        self.G = np.gradient(site.scan_dist, site.res)
 
     def predict(self, enc, gyro_z, dt):
         """Dead reckoning. Returns the movement in the robot frame."""

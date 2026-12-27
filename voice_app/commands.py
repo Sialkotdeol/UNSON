@@ -20,6 +20,27 @@ def place(text, stops):
     return max(hit)[1] if hit else None
 
 
+def directions(t, stops):
+    """'go past the bench, turn left and stop at the green plant' -> [("past", "bench"), ("left", ""), ("to", "green plant")]"""
+    if not re.match(r"(please |can you |could you )*(go|drive|move|walk|head|turn)\b", t) or re.search(r"\b(charge|home|your bay)\b", t):
+        return None
+    out = []
+    t = re.sub(r"\buntil (you|we) (see|reach|find)\b", "and to", t)
+    for p in re.split(r"\b(?:and then|then|and)\b|,", t):
+        p = p.strip()
+        m = re.search(r"\bturn (left|right|around|back)\b|\b(?:go|head|drive) (left|right|back)\b", p)
+        if m:
+            w = m[1] or m[2]
+            out.append(("back" if w in ("around", "back") else w, ""))
+        m = re.search(r"\b(past|to|at|towards?|near|next to|by|behind|through|around|find|reach)\s+(?:the |a |an |that |my )?([a-z][a-z \-]{2,40})$", re.sub(r"\bturn (left|right|around|back)( at)?\b", r"at", p) if m else p)
+        if m:
+            name = re.sub(r" (please|now|for me)$", "", m[2]).strip()
+            out.append(("past" if m[1] in ("past", "by", "through", "around") else "to", place(name, stops) or name))
+        elif not out or p and not re.search(r"\b(left|right|back|around|stop|wait)\b", p):
+            return None
+    return out if any(w for _, w in out) else None
+
+
 def parse(text, stops):
     """Returns dict(cmd=...) or None when it is just a question."""
     t = re.sub(r"[^\w' \-]+", " ", WAKE.sub("", text).lower())
@@ -31,6 +52,9 @@ def parse(text, stops):
         return dict(cmd="guide", stop=s) if s else None
     if re.search(r"\b(give (me|us) a tour|start (a |the )?tour|show (me|us) around)\b", t):
         return dict(cmd="tour")
+    s = directions(t, stops)
+    if s:
+        return dict(cmd="walk", steps=s)
     m = re.match(FIND, t)
     if m and not place(m[1], stops) and not re.match(r"(way|out|someone|somebody|information)\b", m[1]):
         return dict(cmd="find", thing=re.sub(r" (please|for me|now)$", "", m[1]).strip())
