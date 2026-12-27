@@ -36,6 +36,8 @@ SUITES = [
     ("See a raised hand or a queue", "seeing", 10, 10, (), "seconds"),
     ("Night rounds", "rounds", 5, 5, (), "seconds"),
     ("Emergency mode", "emergency", 6, 6, (), "arrows_after_s"),
+    ("Lost and found", "lost", 6, 5, (), "seconds"),
+    ("Turn to the person who speaks", "speaker", 20, 18, (), "degrees_off"),
     ("Room survey", "survey", 3, 3, (), "floor_covered"),
     ("Clip-on modules", "modules", 3, 3, (), None),
 ]

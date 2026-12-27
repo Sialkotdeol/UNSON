@@ -2,8 +2,11 @@
 and always wins. It uses only this robot's own sensors."""
 import numpy as np
 
-FRONT, REAR, HALF = .098, .101, .150          # robot outline from the wheel centre
+from common.site import FLOOR, NEAR, NEAR_MAX, rot
+
+FRONT, REAR, HALF = .098, .101, .153          # robot outline from the wheel centre
 HARD_BRAKE = .95                              # m/s2. The robot nods onto its nose at about 1.1
+BEAM = np.hypot(np.hypot(*(FLOOR - [.037, 0]).T), .300)       # beam lengths of the floor-ahead sensor on a flat floor
 STOP_REASONS = ("red button", "bumper", "edge", "tipped or lifted")
 
 
@@ -20,6 +23,8 @@ class Safety:
         self.down = np.array([0, 0, 9.81])
         self.scan_xy = np.zeros((0, 2))
         self.moved = np.zeros(3)              # own movement since the last scan
+        self.pose = np.zeros(3)               # own movement since the start, to remember where a drop was
+        self.drops, self.deep = [], np.zeros(3, int)
         self.gap = 9.0
         self.pressed_t = -9.0
         self.high = 0
@@ -45,10 +50,25 @@ class Safety:
         """Scan points and close-range points in the robot frame, corrected for our own movement."""
         c, s = np.cos(self.moved[2]), np.sin(self.moved[2])
         p = (self.scan_xy - self.moved[:2]) @ np.array([[c, -s], [s, c]])
-        a = np.radians(np.linspace(-32, 32, 9))
-        k = near < 1.19
-        q = np.c_[FRONT + near[k] * np.cos(a[k]), near[k] * np.sin(a[k])]
-        return np.vstack([p, q])
+        k = near < NEAR_MAX - .01
+        q = np.c_[FRONT + near[k] * np.cos(NEAR[k]), near[k] * np.sin(NEAR[k])]
+        return np.vstack([p, q, self.drop_points()])
+
+    def drop_points(self):
+        """Places where the floor ends, in the robot frame. They count as obstacles."""
+        return (np.array(self.drops).reshape(-1, 2) - self.pose[:2]) @ rot(self.pose[2])
+
+    def _look_down(self, floor):
+        """The floor is much further away than it should be: stairs ahead."""
+        deeper = floor - BEAM
+        self.deep = np.where(deeper > .12, self.deep + 1, 0)
+        at = FLOOR @ rot(self.pose[2]).T + self.pose[:2]
+        for k in range(3):
+            if self.deep[k] > 1 and all(np.hypot(*(d - at[k])) > .03 for d in self.drops):
+                self.drops.append(at[k])
+            elif abs(deeper[k]) < .03:                 # there is floor here after all
+                self.drops = [d for d in self.drops if np.hypot(*(d - at[k])) > .06]
+        self.drops = [d for d in self.drops if np.hypot(*(d - self.pose[:2])) < 2]
 
     def update(self, sen, t, dt):
         """Returns the safe speed (v, w). Call it on every control step."""
@@ -90,6 +110,7 @@ class Safety:
         v = np.clip(v, -.15, min(C["limit"], self.cap, .25 if self.gentle else 9))              # slow when reversing: low things behind are not seen
         w = np.clip(w, -C["turn"], C["turn"])
         # 3. things in the way
+        self._look_down(sen["floor"])
         P = self._points(sen["near"])
         self.gap = 9.0
         if len(P):
@@ -130,3 +151,5 @@ class Safety:
     def odometry(self, dx, dy, da):
         c, s = np.cos(self.moved[2]), np.sin(self.moved[2])
         self.moved += [c * dx - s * dy, s * dx + c * dy, da]
+        self.pose[:2] += rot(self.pose[2]) @ [dx, dy]
+        self.pose[2] += da

@@ -17,6 +17,9 @@ class Stage:
         self.last_shot = np.full(self.w.n, -9.0)
         self.busy = None
         self.reports = []
+        self.taps = []                                  # guests about to press a face: (time, robot, happy)
+        self.rng = np.random.default_rng(self.w.cfg["seed"])
+        self.calls = {}                                 # robot -> how often it had to call its guest
         self.wifi_until = {}
         self.pushes = []
         self.interest = 0.0                             # how often guests get distracted
@@ -53,6 +56,7 @@ class Stage:
                 self.guest[d["to"]] = j
                 P.guest(j, d["to"])
             elif k == "say" and d.get("key") == "waiting" and i in self.guest and not P.state[self.guest[i]].get("gone"):
+                self.calls[i] = self.calls.get(i, 0) + 1
                 P.state[self.guest[i]]["pause"] = min(P.state[self.guest[i]].get("pause", 0), t + 1)
             elif k == "say" and d.get("key") == "arrived" or k == "guest_lost" or (k == "done" and d["job"] in ("guide", "tour")):
                 j = self.guest.pop(i, None)
@@ -63,6 +67,9 @@ class Stage:
                     if np.hypot(*(P.p[j] - self.w.truth(i)[:2])) < 7 and P.state[j]["do"] in ("stand", "walk", "queue"):
                         e = min(self.team.open_exits(), key=lambda e: np.hypot(*(e[:2] - P.p[j])))
                         P.state[j] = dict(do="walk", goal=e[:2].copy(), until=P.t + 60)
+            elif k == "say" and d.get("key") == "rate":            # most guests press; those who were called often are less happy
+                if self.rng.random() < .8:
+                    self.taps.append((t + self.rng.uniform(1.5, 5), i, self.rng.random() < .9 - .15 * self.calls.pop(i, 0)))
             elif k == "load":
                 if self.w.module[i] != "tray":
                     self.w.set_module(i, "tray")
@@ -70,7 +77,10 @@ class Stage:
             elif k == "unload":
                 self.w.take_item(self.team.robots[i].job_info.get("item", "parcel"))
             elif k == "report":
-                self.reports.append(dict(t=t, robot=i, what=d["what"], at=d["at"], picture=self.pictures.get(i)))
+                self.reports.append(dict(t=t, robot=i, what=d["what"], at=d["at"], picture=self.pictures.get(i), lost=bool(d.get("lost"))))
+        for q in [q for q in self.taps if t > q[0]]:
+            self.taps.remove(q)
+            self.team.do_rate(q[1], q[2])
         for i, r in enumerate(self.run.robots):
             if r.job_name == "survey" and self.w.module[i] != "survey":
                 self.w.set_module(i, "survey")
@@ -166,6 +176,15 @@ class Stage:
             c = [j for j in range(P.n) if P.active[j] and P.state[j]["do"] in ("stand", "walk")]
             if c:
                 P.raise_hand(min(c, key=lambda j: np.hypot(*(P.p[j] - ahead(3)))))
+        elif kind == "bag":                                                # a forgotten suitcase beside the way
+            w.set_prop("bag", *(np.array(self.team.grid.cell(ahead(2.5, .5))) * self.team.grid.res), np.degrees(a) + 40) if on else w.set_prop("bag")
+        elif kind == "voice":
+            c = [j for j in range(P.n) if P.active[j] and np.hypot(*(P.p[j] - (x, y))) < 4.5]
+            if not c:
+                return "Nobody is near enough to be heard"
+            j = min(c, key=lambda j: np.hypot(*(P.p[j] - (x, y))))
+            P.stand(j, seconds=12)
+            w.voice = (*P.p[j], t + 9)
         elif kind == "queue":
             P.make_queue(8) if on else P.end_queue()
         elif kind == "exit":

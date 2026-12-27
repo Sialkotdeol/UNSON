@@ -5,7 +5,8 @@ r is the robot (sensor data only), team is the team manager.
 import numpy as np
 
 from common.site import rot
-from robot.robot import wrap
+from robot.ears import bearing
+from robot.robot import FOLD, wrap
 
 TEXT = {
     "follow": "Please follow me.",
@@ -16,6 +17,7 @@ TEXT = {
     "delivery": "Your delivery is here. Please take it from the tray.",
     "queue": "Welcome! The queue is moving. Please keep to the left.",
     "exit": "Emergency. Please walk calmly to the exit. Follow the arrows.",
+    "rate": "How was it? Please press a face.",
     "volunteer": "A volunteer is coming.",
 }
 
@@ -163,9 +165,9 @@ def meet(r, team, start, silent):
 def wave(r):
     r.face = {"mode": "happy"}
     for k in range(70):
-        r.arms = np.array([0, 0, -1.65, -.75 + .35 * np.sin(k * .28)]) if k < 60 else np.zeros(4)
+        r.arms = np.array([*FOLD[:2], -1.65, -.75 + .35 * np.sin(k * .28)]) if k < 60 else FOLD.copy()
         yield
-    r.arms = np.zeros(4)
+    r.arms = FOLD.copy()
 
 
 def guide(r, team, start, stop, silent=False, guest=None, stops=None, first=0):
@@ -203,9 +205,17 @@ def guide(r, team, start, stop, silent=False, guest=None, stops=None, first=0):
         r.face = {"mode": "happy"}
         r.job_info["arrived"] = True
         yield from r.wait(2.5)
+        r.face, r.light = {"mode": "rate"}, "amber"                # the guest may press a happy or a sad face
+        speak(r, team, "rate")
+        end = r.t + 8
+        while r.t < end and "rated" not in r.job_info:
+            yield
+        if "rated" in r.job_info:
+            r.face = {"mode": "caption", "text": "Thank you!"}
+            yield from r.wait(1)
         return True
     finally:
-        r.quiet, r.look, r.arms = team.quiet, False, np.zeros(4)
+        r.quiet, r.look, r.arms = team.quiet, False, FOLD.copy()
 
 
 def take_over(r, team, old):
@@ -240,8 +250,31 @@ def host(r, team, stop, until=None):
     r.look = "slow"
     while until is None or r.t < until:
         yield
+        if r.sen["loud"] > .2:                             # someone calls from the side or from behind
+            yield from listen(r, team)
+            yield from r.wait(8)
+            yield from r.turn_to(S[2])
         if r.job_info.get("answer_until", 0) < r.t and r.face["mode"] != "ask":
             r.face, r.light = {"mode": "ask"}, "green"
+
+
+def listen(r, team):
+    """Turn to the person who speaks. Two microphones cannot tell front from back, so: listen, turn a little, listen again."""
+    r.face, r.light = {"mode": "wait"}, "amber"
+    hear = lambda: float(np.median([bearing(r.ears()) for _ in range(5)]))
+    ways = lambda: (lambda a, b: (a + b, a + np.pi - b))(r.p[2], hear())       # the two directions it may come from
+    first = ways()
+    yield from r.turn_to(wrap(r.p[2] + (.6 if np.sin(first[0] - r.p[2]) >= 0 else -.6)), tol=.08, limit=2)
+    yield from r.wait(.2)
+    if r.sen["loud"] > .1:
+        first = [min(ways(), key=lambda b: min(abs(wrap(a - b)) for a in first))]
+    yield from r.turn_to(wrap(first[0]), tol=.05, limit=4)
+    yield from r.wait(.2)
+    if r.sen["loud"] > .1:                                 # it is sharpest straight ahead: correct once more
+        yield from r.turn_to(wrap(r.p[2] + hear()), tol=.05, limit=2)
+    r.job_info["heard"] = r.t
+    r.face, r.light = {"mode": "ask"}, "green"
+    return True
 
 
 def help_person(r, team, xy):
@@ -335,22 +368,65 @@ def survey(r, team, kind, rect):
 
 
 # ---------- rounds and emergencies ----------
-def rounds(r, team, route):
-    """Follow a route at night. Report people and things that block the way, with a picture."""
+def left_alone(r, known, told):
+    """Something the LiDAR sees that is not on the floor plan, not wide, and stays in place. known: place -> first time seen."""
+    P = r.strangers()
+    for c in r.clusters():
+        if np.hypot(*(c - r.p[:2])) > 3 or any(np.hypot(*(c - o)) < 1 for o in told) or np.ptp(P[np.hypot(*(P - c).T) < .6], axis=0).max() > .75:
+            continue
+        old = next((k for k in known if np.hypot(k[0] - c[0], k[1] - c[1]) < .25), None)
+        if old is None:
+            known[tuple(c)] = r.t
+        elif r.t - known[old] > 1.5:
+            return c
+    return None
+
+
+def inspect(r, q):
+    """Go closer, take pictures, and report it if no person stands beside it."""
+    r.light = "amber"
+    d = q - r.p[:2]
+    n = np.hypot(*d)
+    if n > 1.6:
+        yield from r.goto(q - d / n * 1.35, tol=.2, patience=10)
+    d = q - r.p[:2]
+    yield from r.turn_to(np.arctan2(d[1], d[0]), tol=.08, limit=4)
+    r.look, begin, person, looks, last = True, r.t, False, 0, 0
+    while looks < 3 and r.t < begin + 6:
+        if r.seen_t > max(begin + .2, last):
+            looks, last = looks + 1, r.seen_t
+            person |= any(np.hypot(*(np.array(f["xy"]) - q)) < 1.3 for f in r.seen)
+        yield
+    here = np.hypot(*(r.clusters() - q).T)
+    if looks and not person and here.size and here.min() < .3:
+        r.tell("report", what="something was left behind", at=q.tolist(), lost=True)
+        yield from r.wait(1)
+    r.look, r.light = "slow", "green"
+
+
+def rounds(r, team, route, lost=False):
+    """Follow a route. Report people and things that block the way, with a picture. lost: look for forgotten things instead."""
     r.look = "slow"
     r.job_info["rounds"] = True
-    told = []
+    told, known, scan = [], {}, 0
     try:
         for s in route:
             go = r.goto(team.site.stops[s][:2], speed=.4, tol=.4)
             while True:
+                if lost and r.scan_n != scan:
+                    scan = r.scan_n
+                    q = left_alone(r, known, told)
+                    if q is not None:
+                        told.append(q)
+                        yield from inspect(r, q)
+                        go = r.goto(team.site.stops[s][:2], speed=.4, tol=.4)
                 try:
                     next(go)
                 except StopIteration as e:
                     if e.value is False:
                         r.tell("report", what=f"way to {team.stop_name(s)} is blocked", at=r.p[:2].tolist())
                     break
-                for f in r.seen if r.t - r.seen_t < .1 else []:
+                for f in r.seen if r.t - r.seen_t < .1 and not lost else []:
                     q = np.array(f["xy"])
                     if f["score"] > .5 and all(np.hypot(*(q - o)) > 1.5 for o in told):
                         told.append(q)
@@ -361,10 +437,14 @@ def rounds(r, team, route):
         r.look = False
 
 
-def emergency(r, team, spot, facing):
-    """Stand clear of the path and point to the nearest open exit, and repeat the message."""
+def emergency(r, team, spots):
+    """Stand clear of the path and point to the nearest open exit, and repeat the message. If a spot cannot be reached, try the next."""
     r.light = "amber"
-    go, spoken = r.goto(np.array(spot[:2]), tol=.2, yaw=facing), -9
+    def place():
+        for s in spots:                                    # face the people who come
+            if (yield from r.goto(np.array(s[:2]), tol=.2, yaw=wrap(team.exit_direction(s) + np.pi), patience=21)):
+                return
+    go, spoken = place(), -9
     while True:
         try:
             next(go)

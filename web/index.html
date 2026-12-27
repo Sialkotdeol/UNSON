@@ -28,7 +28,8 @@
     <div class="pane" id="tab-jobs">
       <form id="spellform" class="row"><input id="word" maxlength="12" aria-label="Word"><button class="main">Spell</button></form><small id="wordinfo"></small>
       <div class="row"><label>From<select id="start"></select></label><label>To<select id="stop"></select></label></div>
-      <div class="grid"><button data-do="guide" class="main">Guide a guest</button><button data-do="tour">Tour</button><button data-do="deliver">Deliver to</button><button data-do="host">Stand at</button><button data-do="billboard">Move billboard</button><button data-do="rounds">Night rounds</button><button data-do="queue">Help the queue</button><button data-do="charge">All charge</button></div>
+      <div class="grid"><button data-do="guide" class="main">Guide a guest</button><button data-do="tour">Tour</button><button data-do="deliver">Deliver to</button><button data-do="host">Stand at</button><button data-do="billboard">Move billboard</button><button data-do="rounds">Night rounds</button><button data-do="queue">Help the queue</button><button data-do="charge">All charge</button><button data-do="lost">Look for lost things</button><button data-do="qr">Show QR code</button></div>
+      <div id="rate" hidden><small id="ratewho"></small><div class="row"><button data-do="rate" data-h="1">Happy</button><button data-do="rate">Not happy</button></div></div>
       <div class="row"><select id="kind" aria-label="Survey kind"><option value="temperature">Temperature</option><option value="air">Air quality</option><option value="wifi">Wi-Fi strength</option></select><button data-do="survey">Survey room</button></div>
       <form id="sayform" class="row"><input id="saytext" placeholder="Announcement"><select id="saywhen" aria-label="When"><option value="0">Now</option><option value="30">In 30 s</option><option value="120">In 2 min</option></select><button>Say</button></form>
       <div id="chat"></div><form id="ask" class="row"><input id="q" placeholder="Ask a question"><button>Ask</button></form>
@@ -49,7 +50,7 @@
       <div class="row"><button data-do="pause" id="pause">Pause</button><button data-do="auto">Act by themselves</button></div><h2>Trained AI</h2><div id="ai" class="grid"></div>
     </div>
     <div class="pane" id="tab-trouble" hidden><p>These act on the chosen robot. Highlighted ones stay until you press again.</p><div id="trouble" class="grid"></div></div>
-    <div class="pane" id="tab-alerts" hidden><ul id="alerts"></ul><h2>Questions without an answer</h2><ul id="unanswered"></ul><h2>Last tests</h2><ul id="results"></ul></div>
+    <div class="pane" id="tab-alerts" hidden><ul id="alerts"></ul><h2>Lost and found</h2><div id="lost"></div><button data-do="report" class="wide">Open the daily report</button><h2>Questions without an answer</h2><ul id="unanswered"></ul><h2>Last tests</h2><ul id="results"></ul></div>
   </aside>
 </main>
 <script type="module" src="/js/main.js"></script>

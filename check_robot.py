@@ -54,7 +54,7 @@ for g in look:
     k = m.geom_dataid[g]
     v = m.mesh_vert[m.mesh_vertadr[k]:m.mesh_vertadr[k] + m.mesh_vertnum[k]]
     top = max(top, (v @ d.geom_xmat[g].reshape(3, 3).T + d.geom_xpos[g])[:, 2].max())
-report("1 size and weight", abs(mass - 3.21) < .01 and abs(scan - .34) < .003 and abs(top - .40) < .005,
+report("1 size and weight", abs(mass - 3.30) < .01 and abs(scan - .34) < .003 and abs(top - .40) < .005,
        f"{mass:.3f} kg, LiDAR plane {scan:.3f} m, mast tip {top:.3f} m")
 
 # 2. Stands still
@@ -116,6 +116,34 @@ rise, sway = np.ptp(path[:, 2]) * 1000, np.ptp(path[:, 0]) * 1000
 report("5 arm lift path", abs(rise - 55) < 4 and sway < 4 and effort < .9,
        f"hook rises {rise:.1f} mm of 55, sways {sway:.1f} mm, uses {effort*100:.0f}% of motor limit, no load")
 
+# 6. Braking reserve: it must not nod at the hardest stop the safety controller uses (0.95 m/s2), with some room to spare
+FOLD = {"shoulder": .3, "elbow": -1.0}
+
+
+def nod(acc):
+    e = fresh()
+    for j, a in FOLD.items():
+        for s in ("left", "right"):
+            e.actuator(f"{j}_{s}").ctrl = a
+    ramp(e, 0, .5, .5)
+    run(e, .5, .5)
+    return max(ramp(e, .5, 0, acc), run(e, .6))
+
+
+limit = max([a for a in np.arange(.8, 1.7, .1) if nod(a) < 1.5], default=0)
+report("6 braking reserve", limit >= 1.2, f"no nodding up to {limit:.1f} m/s2")
+
+# 7. The mast bends when it is hit, and springs back
+e = fresh()
+for _ in range(100):
+    e.body("mast").xfrc_applied[:3] = [0, .4, 0]
+    mujoco.mj_step(m, e)
+bent = abs(np.degrees(e.joint("mast_roll").qpos[0]))
+e.body("mast").xfrc_applied[:] = 0
+run(e, 2)
+back = abs(np.degrees(e.joint("mast_roll").qpos[0]))
+report("7 mast bends", bent > 15 and back < 1, f"bends {bent:.0f} deg with 40 g of push, {back:.1f} deg after 2 s")
+
 if "--pictures" in sys.argv:
     from PIL import Image
     out = ROOT / "results/phase0"
@@ -138,5 +166,5 @@ if "--pictures" in sys.argv:
     shoot("physics_shapes", rest, 205, -12, .95)
     print("pictures in", out.relative_to(ROOT))
 
-print("\nAll 5 checks passed" if ok_all else "\nSome checks FAILED")
+print("\nAll 7 checks passed" if ok_all else "\nSome checks FAILED")
 sys.exit(not ok_all)

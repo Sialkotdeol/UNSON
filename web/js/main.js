@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildSite } from './building.js';
-import { RobotView, loadRobot } from './robots.js';
+import { RobotView, loadRobot, setQR } from './robots.js';
 import { People, loadPeople } from './people.js';
 import { Effects } from './effects.js';
 import { makeFree, makeProps, Overlays } from './things.js';
@@ -51,6 +51,7 @@ function roomLight(L, name) {
 let site = null, built = null, robots = [], people = null, free = [], props = [], over = null, info = null;
 const buf = []; let offset = null;
 function setSite(d) {
+  setQR(d.qr);
   if (built) world.clear();
   site = d; looks = ''; buf.length = 0; offset = null; built = buildSite(d); world.add(built.root);
   robots = d.robots.map((n, i) => { const r = new RobotView(i, n); world.add(r.root); return r; });

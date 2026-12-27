@@ -2,7 +2,7 @@
 import { C } from './textures.js';
 const $ = (s, r = document) => r.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nice = (s) => { const t = String(s).replace(/_/g, ' '); return t[0].toUpperCase() + t.slice(1); };
-const TROUBLE = [['wifi', 'Cut the Wi-Fi (5 s)'], ['battery', 'Low battery'], ['child', 'Child runs across'], ['push', 'Push the robot'], ['hand', 'Someone raises a hand'], ['block', 'Block the corridor', 1], ['low_box', 'Low box', 1], ['glass', 'Glass door', 1], ['wet', 'Wet patch', 1], ['sensor', 'LiDAR fault', 1], ['estop', 'Red button', 1], ['queue', 'Food court queue', 1], ['exit', 'Block an exit', 1]];
+const TROUBLE = [['wifi', 'Cut the Wi-Fi (5 s)'], ['battery', 'Low battery'], ['child', 'Child runs across'], ['push', 'Push the robot'], ['hand', 'Someone raises a hand'], ['block', 'Block the corridor', 1], ['low_box', 'Low box', 1], ['glass', 'Glass door', 1], ['wet', 'Wet patch', 1], ['sensor', 'LiDAR fault', 1], ['estop', 'Red button', 1], ['bag', 'Forgotten suitcase', 1], ['voice', 'Someone calls out'], ['queue', 'Food court queue', 1], ['exit', 'Block an exit', 1]];
 
 export class UI {
   constructor(app) {
@@ -31,7 +31,7 @@ export class UI {
     ({
       stopall: () => { s('stop'); this.toast('All robots stop'); }, release: () => s('release', d.r ? { robot: +d.r } : {}), emergency: () => s('emergency', { on: !i?.emergency }), stop1: () => s(i.robots[+d.r].latched ? 'release' : 'stop', { robot: +d.r }),
       pick: () => { this.sel = +d.r; this.app.cam.robot = this.sel; this.update(i); }, guide: () => s('guest', { stop, start }), tour: () => s('guest', { tour: 1, start: 'welcome' }), deliver: () => s('deliver', { stop }), rounds: () => { s('daylight', { mode: 'night' }); s('rounds'); }, survey: () => s('survey', { kind: $('#kind').value }), billboard: () => s('billboard'),
-      charge: () => s('charge'), charge1: () => s('charge', { robot: this.sel }), wave: () => s('wave', { robot: this.sel }), host: () => s('host', { stop }), queue: () => s('queue'), cancel: () => s('cancel', { robot: this.sel }), module: () => s('module', { robot: this.sel, kind: $('#module').value }),
+      charge: () => s('charge'), lost: () => s('lost'), qr: () => s('qr', { robot: this.sel }), rate: () => s('rate', { robot: this.rater, happy: !!d.h }), report: () => open('/report'), charge1: () => s('charge', { robot: this.sel }), wave: () => s('wave', { robot: this.sel }), host: () => s('host', { stop }), queue: () => s('queue'), cancel: () => s('cancel', { robot: this.sel }), module: () => s('module', { robot: this.sel, kind: $('#module').value }),
       trouble: () => { let on = true; if (d.s) { on = !this.on[d.k]; this.on[d.k] = on; b.classList.toggle('on', on); } s('trouble', { kind: d.k, robot: this.sel, on }); }, quiet: () => s('quiet', { on: !i.quiet }), auto: () => s('auto', { on: !i.auto }), pause: () => s('pause', { on: !i.paused }),
       day: () => { s('day', { action: 'start' }); this.cinema(); }, daypause: () => s('day', { action: i.day?.paused ? 'go' : 'pause' }), daystop: () => s('day', { action: 'stop' }), policy: () => s('policy', { name: d.k, on: !b.classList.contains('on') }), photo: () => this.app.photo(), record: () => { const on = this.app.record(); b.classList.toggle('on', on); b.textContent = on ? 'Stop video' : 'Video'; },
       sound: () => { this.prefs.sound = !this.prefs.sound; this.store(); b.classList.toggle('on', this.prefs.sound); }, panel: () => document.body.classList.toggle('nopanel'), pin: () => { this.pin = prompt('PIN for controls') ?? ''; sessionStorage.pin = this.pin; },
@@ -63,6 +63,8 @@ export class UI {
     $('#crowd').innerHTML = Object.entries(i.crowd).map(([k, n]) => `<span class="${n >= 5 ? 'busy' : n >= 3 ? 'some' : ''}">${nice(k)} <b>${n}</b></span>`).join(''); $('#wordinfo').textContent = i.word ? (i.word.ready ? `${i.word.text} formed in ${i.word.took.toFixed(1)} s` : `Forming ${i.word.text}…`) : '';
     const d = i.day; $('#show').hidden = !d; if (d) { $('#showt').textContent = d.title; $('#showx').textContent = d.text; $('#daypause').textContent = d.paused ? 'Carry on' : 'Pause show'; if (!this.wasDay) this.cinema(); } this.wasDay = !!d; const cap = i.robots.filter((q) => q.caption).map((q) => `<p><b>${esc(q.name)}</b> ${esc(q.caption)}</p>`); $('#captions').innerHTML = [...new Set(cap)].slice(0, 2).join('');
     if (this.prefs.sound && this.local) for (const q of i.robots) if (q.caption && !q.quiet && q.caption !== this.spoken) { this.spoken = q.caption; const u = new SpeechSynthesisUtterance(q.caption); u.lang = 'en-IN'; speechSynthesis.cancel(); speechSynthesis.speak(u); break; }
+    this.rater = i.robots.findIndex((q) => q.face.mode === 'rate'); $('#rate').hidden = this.rater < 0; if (this.rater >= 0) $('#ratewho').textContent = `${i.robots[this.rater].name} asks the guest: how was it?`;
+    const L = i.reports.filter((q) => q.lost), key = L.map((q) => q.n).join(); if (key !== this.lostKey) { this.lostKey = key; $('#lost').innerHTML = L.reverse().map((q) => `<figure><img src="/cam/lost${q.n}.jpg?${i.n}" alt="Photo of the thing"><figcaption>Seen at x ${q.at[0].toFixed(1)} m, y ${q.at[1].toFixed(1)} m</figcaption></figure>`).join('') || '<small>Nothing found</small>'; }
     this.drawMap(i, s);
   }
   drawPlan(d) {

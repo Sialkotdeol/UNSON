@@ -4,12 +4,15 @@ Jobs are written as Python generators: each `yield` means "wait for the next con
 """
 import numpy as np
 
-from common.site import BAY, STAND, rot
+from common.site import BAY, NEAR, STAND, rot
 from robot import drive
 from robot.localise import Localiser
 from robot.safety import FRONT, Safety
 
 wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
+
+
+FOLD = np.array([.3, -1.0, .3, -1.0])          # arms folded against the body: the robot turns inside the width of its wheels
 
 
 def lift_pose(u, a_extra=0.0):
@@ -25,7 +28,7 @@ class Robot:
         self.loc = Localiser(site, start)
         self.safety = Safety(cfg)
         self.want = (0.0, 0.0)
-        self.arms = np.zeros(4)
+        self.arms = FOLD.copy()
         self.scan = np.zeros((0, 2))          # last scan, robot frame at that time
         self.scan_pose = self.loc.p.copy()
         self.scan_n = 0
@@ -53,6 +56,7 @@ class Robot:
         self.manual = None                    # (v, w, time) from the operator or from ROS
         self.policies = {}                    # trained AI, if switched on
         self.guest = None
+        self.ears = None                      # function that gives a short piece of sound from both microphones
         self.travelled = 0.0
         self.odom = np.zeros(3)               # wheels and gyro only, never corrected by the map
 
@@ -95,13 +99,13 @@ class Robot:
     def _remember_low(self, near):
         if self.safety.close:
             return
-        a = np.radians(np.linspace(-32, 32, 9))
+        a = NEAR
         k = near < .9
         if self.low:                                               # forget what is gone: old, or we now look past it
             c = np.array(list(self.low))
             q = self.to_robot(c * .05) - [FRONT, 0]
             r, b = np.hypot(*q.T), np.arctan2(q[:, 1], q[:, 0])
-            past = (np.abs(b) < .5) & (r < near[np.clip(np.round((b / .5585 + 1) * 4).astype(int), 0, 8)] - .12)
+            past = (np.abs(b) < 1.25) & (r < near[np.clip(np.round((b / a[-1] + 1) * (len(a) - 1) / 2).astype(int), 0, len(a) - 1)] - .12)
             for z, gone in zip(map(tuple, c), past):
                 if gone or self.t - self.low[z][1] > 12:
                     del self.low[z]
@@ -119,7 +123,8 @@ class Robot:
     def low_points(self):
         """Low things that stayed in place for half a second (so not feet)."""
         z = [c for c, (a, b) in self.low.items() if b - a > .5]
-        return np.array(z, float).reshape(-1, 2) * .05
+        drops = self.safety.drop_points() @ rot(self.p[2]).T + self.p[:2]          # stairs that are not on the floor plan
+        return np.vstack([np.array(z, float).reshape(-1, 2) * .05, drops])
 
     # ---------- jobs ----------
     def start(self, name, gen, **info):
@@ -271,7 +276,9 @@ class Robot:
                     j += 1
                 target = self.to_robot(self.path[j] if j < len(self.path) - 1 or left > .3 else goal[:2])[0]
                 top = min(cruise, np.sqrt(2 * .5 * max(left - tol * .5, .01)) + .05) * f
-                obs = self._without_mates(self.scan)
+                near = self.sen["near"]                            # feet and other low things right now
+                near = np.c_[FRONT + near * np.cos(NEAR), near * np.sin(NEAR)][near < .9]
+                obs = np.vstack([self._without_mates(self.scan), self._without_mates(near, .25)])
                 L = np.vstack([self.low_points(), self.stairs])
                 if len(L):
                     obs = np.vstack([obs, self.to_robot(L)])
@@ -297,10 +304,10 @@ class Robot:
             yield from self.turn_to(yaw)
         return True
 
-    def _without_mates(self, pts):
+    def _without_mates(self, pts, r=.16):
         for m in self.mates.values():
             if len(pts):
-                pts = pts[np.hypot(*(pts - self.to_robot(m["p"][:2])[0]).T) > .16]
+                pts = pts[np.hypot(*(pts - self.to_robot(m["p"][:2])[0]).T) > r]
         return pts
 
     def _mates(self, goal):
@@ -312,7 +319,7 @@ class Robot:
                 continue
             x, y = c * d[0] + s * d[1], -s * d[0] + c * d[1]
             vx, vy = m["v"] * np.cos(m["p"][2] - self.p[2]), m["v"] * np.sin(m["p"][2] - self.p[2])
-            gap = (.32 if m["v"] < .03 else .375) + (0 if self.job_name == "spell" else .03)     # two hooks reach .345; tighter only when lining up
+            gap = (.32 if m["v"] < .03 else .375) + (0 if self.job_name == "spell" else .03)     # folded arms turn within .31; tighter only when lining up
             if m["rank"] < self.i and m["v"] > .03:               # give way to lower numbers
                 gap += .06
             out.append((x, y, vx, vy, gap))
@@ -501,7 +508,7 @@ class Robot:
             yield from self._back(.45)
             self.safety.close = False
             return True
-        self.arms = np.zeros(4)
+        self.arms = FOLD.copy()
         return False
 
     def place_board(self, stand):
@@ -521,7 +528,7 @@ class Robot:
             yield from self._move_arms(52, -3, 2.4)
             yield from self.wait(.6)
             yield from self._back(.30)
-            self.arms = np.zeros(4)
+            self.arms = FOLD.copy()
             yield from self.wait(.5)
             return True
         return False

@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import queue
+import socket
 import threading
 import time
 import urllib.request
@@ -21,6 +22,7 @@ from sim.run import Run
 from sim.stage import Stage
 from sim.world import ITEMS, PROPS
 from team.day import Day
+from team.report import page as report_page
 from team.team import Team
 
 log = logging.getLogger("unison")
@@ -52,6 +54,7 @@ class Live:
         self.serial += 1
         self.site_json = json.dumps(self.describe())
         self.pic_seen = {}
+        self.jpeg = {}
 
     # ---------- what the browser needs ----------
     def describe(self):
@@ -63,7 +66,23 @@ class Live:
                     exits=d["exits"], exit_signs=d["exit_signs"], bays=[r3(b) for b in s.bays], stands={k: r3(v) for k, v in s.stands.items()}, zones=d["zones"],
                     robots=[r.name for r in self.run.robots], people=[dict(h=float(P.h[i]), **{k: str(v) for k, v in P.look[i].items()}) for i in range(P.n)],
                     roles=self.team.roles(), role=self.team.role_id, role_name=self.team.role["name"], tour=list(self.team.role["tour"]), word=self.team.role["word"],
-                    props=PROPS, items=ITEMS, policies=[p.stem for p in (ROOT / "models").glob("policy_*.onnx")])
+                    props=PROPS, items=ITEMS, qr=self.qr(), policies=[p.stem for p in (ROOT / "models").glob("policy_*.onnx")])
+
+    def qr(self):
+        """The code for the guests' page. Phones reach it only when the program was started with --wifi."""
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            try:
+                s.connect(("10.255.255.255", 1))               # sends nothing; it only tells which address this laptop has
+                ip = s.getsockname()[0]
+            except OSError:
+                ip = "127.0.0.1"
+        url = f"http://{ip}:{self.args.port or self.cfg['web']['port']}/guest"
+        return dict(url=url, rows=["".join("1" if v < 128 else "0" for v in row) for row in cv2.QRCodeEncoder.create().encode(url)])
+
+    def guest(self):
+        s, T = self.run.world.site, self.team
+        return dict(name=s.d["name"], size=s.d["size"], walls=[w[:4] for w in s.d["walls"]], clock=T.clock_text(),
+                    places=[(T.stop_name(k), *r3(v[:2])) for k, v in s.stops.items()], schedule=[dict(time=e["time"], title=e["title"], stop=T.stop_name(e["stop"])) for e in T.role["schedule"]])
 
     def fast(self):
         w, P = self.run.world, self.run.world.people
@@ -71,7 +90,7 @@ class Live:
         R = []
         for i in range(w.n):
             q, j = w.rq[i], w.jq[i]
-            R.append(r3(d.qpos[q:q + 7]) + r3([d.qpos[j[k]] for k in ("wheel_left", "wheel_right", "shoulder_left", "elbow_left", "shoulder_right", "elbow_right")]))
+            R.append(r3(d.qpos[q:q + 7]) + r3([d.qpos[j[k]] for k in ("wheel_left", "wheel_right", "shoulder_left", "elbow_left", "shoulder_right", "elbow_right")] + [d.qpos[a] for a in w.mast[i]]))
         return dict(k="s", n=self.serial, t=round(w.t, 3), clock=round(self.team.clock, 1), r=R,
                     p=[[*r3(P.p[i]), round(float(P.yaw[i]), 3), round(float(P.phase[i]) % (2 * np.pi), 3), round(float(P.speed[i]), 3), int(P.hand[i])] if P.active[i] else 0 for i in range(P.n)],
                     f=[r3(d.qpos[w.free[k]:w.free[k] + 7]) for k in ("board", *ITEMS)],
@@ -95,7 +114,7 @@ class Live:
                     auto=T.auto, voice=T.voice_on, emergency=T.emergency_on, blocked_exits=list(T.blocked_exits), unanswered=T.unanswered[-8:], survey=T.survey_data,
                     daylight=self.light_now(), speed=self.speed, paused=self.paused, clock_rate=T.clock_rate, ff=self.cfg["battery"]["fast_forward"], lag=round(self.lag, 2),
                     people=int(w.people.active.sum()), board=T.board_at, day=self.day.info() if self.day else None, ros=bool(self.ros and self.ros.clients), error=self.error,
-                    faults=[list(f) for f in w.fault], reports=[dict(t=round(x["t"]), what=x["what"], at=r3(x["at"])) for x in self.stage.reports[-8:]])
+                    faults=[list(f) for f in w.fault], reports=[dict(t=round(x["t"]), what=x["what"], at=r3(x["at"]), lost=x["lost"], n=n) for n, x in list(enumerate(self.stage.reports))[-8:]])
 
     def light_now(self):
         if self.daylight != "auto":
@@ -116,6 +135,9 @@ class Live:
             s = self.team.site.stops[c.get("start", "welcome")]
             self.stage.call_guest(s[:2] + 1.1 * np.array([np.cos(s[2]), np.sin(s[2])]))
             return self.team.command(dict(cmd="tour" if c.get("tour") else "guide", **{a: b for a, b in c.items() if a != "tour"}))
+        if k == "qr" and not self.args.wifi:
+            self.team.command(dict(cmd=k, **c))
+            return "The code is on the screen. Phones can open it only after ./unison.sh start --wifi"
         if k == "drive":                                          # arrow keys; still goes through the safety controller
             r = self.run.robots[int(c["robot"])]
             r.manual = (float(c["v"]), float(c["w"]), self.run.t)
@@ -211,6 +233,9 @@ class Live:
                     if self.pic_seen.get(i) != round(self.stage.last_shot[i] * 10):
                         self.pic_seen[i] = round(self.stage.last_shot[i] * 10)
                         self.jpeg[i] = cv2.imencode(".jpg", img[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
+                for n, x in enumerate(self.stage.reports):             # photos of found things stay only in memory
+                    if x["lost"] and x["picture"] and f"lost{n}" not in self.jpeg:
+                        self.jpeg[f"lost{n}"] = cv2.imencode(".jpg", x["picture"][0][:, :, ::-1])[1].tobytes()
                 self.info = json.dumps(self.slow(), separators=(",", ":"), default=float)
             if k % 500 == 0:
                 threading.Thread(target=self._voice, daemon=True).start()
@@ -270,7 +295,7 @@ def serve(live, port, pin, public):
         return sock
 
     async def cam(req):
-        b = live.jpeg.get(int(req.match_info["i"]))
+        b = live.jpeg.get(int(req.match_info["i"]) if req.match_info["i"].isdigit() else req.match_info["i"])
         return web.Response(body=b, content_type="image/jpeg", headers={"Cache-Control": "no-store"}) if b else web.Response(status=404)
 
     async def results(req):
@@ -284,7 +309,8 @@ def serve(live, port, pin, public):
             res.headers.setdefault("Cache-Control", "no-cache")
         return res
     app = web.Application(middlewares=[fresh])
-    app.add_routes([web.get("/", lambda r: web.FileResponse(ROOT / "web/index.html")), web.get("/ws", ws), web.get(r"/cam/{i:\d+}.jpg", cam), web.get("/results.json", results),
+    app.add_routes([web.get("/", lambda r: web.FileResponse(ROOT / "web/index.html")), web.get("/ws", ws), web.get("/guest", lambda r: web.FileResponse(ROOT / "web/guest.html")), web.get("/guest.json", lambda r: web.json_response(live.guest())),
+                    web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost)?\d+}.jpg", cam), web.get("/results.json", results),
                     web.static("/js", ROOT / "web/js"), web.static("/vendor", ROOT / "web/vendor"), web.static("/fonts", ROOT / "web/fonts"),
                     web.static("/assets", ROOT / "assets/glb"), web.static("/css", ROOT / "web/css")])
     try:

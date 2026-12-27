@@ -7,14 +7,15 @@ import mujoco
 import numpy as np
 
 from common.grid import Grid
-from common.site import BAY, ROOT, STAND, Site, furniture_shapes, load, rot
+from common.site import BAY, FLOOR, furniture_shapes, load, NEAR, NEAR_MAX, ROOT, rot, Site, STAND
+from robot.ears import GAP, RATE, SOUND
 from sim.people import People, pose
 
 DT = 0.002                 # physics step
 TICK = 0.02                # one control step: 50 Hz
 RAYS = 360
 SEG = {"torso": ["torso", "skin", "eyes", "hair"], "uarm": ["upper_arm"], "farm": ["forearm"], "thigh": ["thigh"], "shin": ["shin", "shoe"]}
-PROPS = ["low_box", "chair", "barrier", "glass", "wet", "box_b"]
+PROPS = ["low_box", "chair", "barrier", "glass", "wet", "box_b", "bag"]
 ITEMS = ["parcel", "bottle"]
 MODULES = {"tray": .09, "sign": .06, "survey": .15}
 BOARD_Z = .081             # board centre when it rests on a stand
@@ -120,6 +121,10 @@ def build_xml(site, n_people):
         "chair": chair + '<geom type="box" size=".21 .21 .015" pos="0 0 .45" rgba=".85 .45 .2 1"/><geom type="box" size=".015 .2 .2" pos="-.2 0 .7" rgba=".85 .45 .2 1"/>',
         "barrier": '<geom type="box" size=".05 1.45 .28" pos="0 0 .36" rgba=".9 .3 .2 1"/><geom type="box" size=".2 .04 .05" pos="0 1.2 .05"/><geom type="box" size=".2 .04 .05" pos="0 -1.2 .05"/>',
         "glass": '<geom type="box" size=".01 .6 1.05" pos="0 0 1.05" group="1" rgba=".7 .85 .9 .18"/>',
+        "bag": '<geom type="box" size=".10 .16 .235" pos="0 0 .29" rgba=".13 .30 .62 1"/><geom type="cylinder" size=".10 .16" pos="0 0 .525" euler="1.5708 0 0" rgba=".13 .30 .62 1"/>'       # a forgotten suitcase
+               + "".join(f'<geom type="box" size=".004 .012 .21" pos="{x} {y} .30" rgba=".09 .21 .45 1"/>' for x in (.102, -.102) for y in (-.11, -.055, 0, .055, .11))
+               + "".join(f'<geom type="cylinder" size=".03 .015" pos="0 {y} .03" euler="1.5708 0 0" rgba=".1 .1 .1 1"/><geom type="cylinder" size=".007 .12" pos="0 {.7 * y} .74" rgba=".75 .75 .78 1"/>' for y in (.12, -.12))
+               + '<geom type="capsule" size=".014 .085" pos="0 0 .86" euler="1.5708 0 0" rgba=".1 .1 .1 1"/>',
         "wet": '<geom type="cylinder" size=".7 .0004" pos="0 0 .0004" rgba=".55 .75 .9 .5" friction=".12 .001 .0001" priority="3"/>'}
     W += [f'<body name="prop_{k}" mocap="true" pos="0 0 -9">{shapes[k]}</body>' for k in PROPS]
     for i in range(n_people):
@@ -182,7 +187,7 @@ class World:
         self.jv = [{j: jn(i, j).dofadr[0] for j in self.jq[i]} for i in range(robots)]
         self.act = [{j: m.actuator(f"r{i}_{j}").id for j in self.jq[i]} for i in range(robots)]
         self.sen = [{s: m.sensor(f"r{i}_{s}").adr[0] for s in ("gyro", "accel", "bumper_left", "bumper_right", "cliff_front_left", "cliff_front_right", "cliff_rear")} for i in range(robots)]
-        self.sid = [{s: m.site(f"r{i}_{s}").id for s in ("scan", "close_range", "charge")} for i in range(robots)]
+        self.sid = [{s: m.site(f"r{i}_{s}").id for s in ("scan", "close_range", "charge", "floor_ahead")} for i in range(robots)]
         self.pm = [[m.body(f"p{i}_{s}").mocapid[0] for s in LEGS] for i in range(self.max_people)]
         self.upper = []                                              # what the camera adds to each person: (part, mesh, colour)
         for i in range(self.max_people):
@@ -197,8 +202,10 @@ class World:
         self.modgeoms = [{k: [g for g in range(m.ngeom) if m.geom_bodyid[g] == self.modbody[i] and m.geom(g).name.split("_", 1)[1].startswith(k)] for k in MODULES} for i in range(robots)]
         a = np.arange(RAYS) * 2 * np.pi / RAYS
         self.ray_local = np.c_[np.cos(a), np.sin(a), np.zeros(RAYS)]
-        b = np.radians(np.linspace(-32, 32, 9))
-        self.near_local = np.c_[np.cos(b), np.sin(b), np.zeros(9)]
+        self.near_local = np.c_[np.cos(NEAR), np.sin(NEAR), np.zeros(len(NEAR))]
+        b = np.c_[FLOOR - [.037, 0], np.full(3, -.300)]
+        self.floor_local = b / np.linalg.norm(b, axis=1)[:, None]
+        self.mast = [[jn(i, f"mast_{a}").qposadr[0] for a in ("roll", "pitch")] for i in range(robots)]
         r = self.rng
         self.wheel_scale = 1 + r.normal(0, .004, (robots, 2))        # each wheel is a little different
         self.gyro_bias = r.normal(0, .004, robots)
@@ -208,6 +215,7 @@ class World:
         self.estop = np.zeros(robots, bool)
         self.fault = [set() for _ in range(robots)]                  # broken sensors, for the trouble maker
         self.module = [None] * robots
+        self.voice = None                                            # (x, y, until): someone who calls out
         self.t, self.k = 0.0, 0
         for i in range(robots):
             self.place(i, *self.dock_pose(i))
@@ -253,6 +261,9 @@ class World:
         for j in self.jq[i]:
             self.d.qpos[self.jq[i][j]] = 0
             self.d.qvel[self.jv[i][j]] = 0
+        for a in ("roll", "pitch"):
+            j = self.m.joint(f"r{i}_mast_{a}")
+            self.d.qpos[j.qposadr[0]] = self.d.qvel[j.dofadr[0]] = 0
         mujoco.mj_kinematics(self.m, self.d)
 
     def set_module(self, i, kind):
@@ -327,14 +338,21 @@ class World:
         return out.astype(np.float32)
 
     def close_range(self, i):
-        """Front sensor, 9 directions over 64 degrees, up to 1.2 m. We assume a type that also sees glass."""
-        s = self.sid[i]["close_range"]
+        """Low front depth sensor, 4.6 cm above the floor: 31 directions over 150 degrees, up to 2 m. We assume a type that also sees glass."""
+        return self._rays(i, "close_range", self.near_local, NEAR_MAX)
+
+    def floor_ahead(self, i):
+        """Three beams from the forehead to the floor 0.4 m in front of the bumper. A long reading means: no floor."""
+        return self._rays(i, "floor_ahead", self.floor_local, 1.5)
+
+    def _rays(self, i, name, local, far):
+        n, s = len(local), self.sid[i][name]
         M = self.d.xmat[self.base[i]].reshape(3, 3)
-        dist, gid = np.zeros(9), np.zeros(9, np.int32)
+        dist, gid = np.zeros(n), np.zeros(n, np.int32)
         groups = np.array([1, 1, 0, 1, 0, 0], np.uint8)
-        mujoco.mj_multiRay(self.m, self.d, self.d.site_xpos[s], (self.near_local @ M.T).ravel(), groups, 1, self.base[i], gid, dist, None, 9, 1.2)
-        out = np.where((dist > 0) & (dist < 1.2), dist + self.rng.normal(0, .004, 9), 1.2)
-        return np.full(9, 1.2) if "close_range" in self.fault[i] else out
+        mujoco.mj_multiRay(self.m, self.d, self.d.site_xpos[s], (local @ M.T).ravel(), groups, 1, self.base[i], gid, dist, None, n, far)
+        out = np.where((dist > 0) & (dist < far), dist + self.rng.normal(0, .004, n), far)
+        return np.full(n, far) if name in self.fault[i] else out
 
     def fast_sensors(self, i):
         """What the robot reads 50 times a second."""
@@ -347,10 +365,28 @@ class World:
             gyro=sd[s["gyro"]:s["gyro"] + 3] + r.normal(0, .004, 3) + [0, 0, self.gyro_bias[i]],
             accel=sd[s["accel"]:s["accel"] + 3] + r.normal(0, .05, 3),
             cliff=np.full(3, .3) if "cliff" in self.fault[i] else cliff,
-            near=self.close_range(i),
+            near=self.close_range(i), floor=self.floor_ahead(i),
             bumper=np.array([sd[s["bumper_left"]] > .5, sd[s["bumper_right"]] > .5]),
             estop=bool(self.estop[i]), battery=float(self.battery[i]), power=float(self.power[i]), charging=self.contact(i),
-            arms=np.array([self.d.qpos[q[j]] for j in ("shoulder_left", "elbow_left", "shoulder_right", "elbow_right")]))
+            loud=self.loud(i), arms=np.array([self.d.qpos[q[j]] for j in ("shoulder_left", "elbow_left", "shoulder_right", "elbow_right")]))
+
+    def loud(self, i):
+        """How loud a voice is at the robot. 1 = someone speaking one metre away."""
+        return 0.0 if self.voice is None or self.t > self.voice[2] else float(1 / max(np.hypot(*(self.truth(i)[:2] - self.voice[:2])), .5))
+
+    def hear(self, i, n=4800):
+        """0.1 s of sound from both microphones, with room noise and two echoes from other directions."""
+        r, x, y, a = self.rng, *self.truth(i)
+        out = r.normal(0, .06, (2, n))
+        if self.loud(i):
+            f = np.fft.rfftfreq(n, 1 / RATE)
+            S = np.fft.rfft(np.convolve(r.normal(0, 1, n), np.ones(6) / 6, "same"))       # voice-like: more low tones
+            b = np.arctan2(self.voice[1] - y, self.voice[0] - x) - a
+            for ang, gain in ((b, 1), (r.uniform(-np.pi, np.pi), .25), (r.uniform(-np.pi, np.pi), .25)):
+                late = r.uniform(.004, .02) * (gain < 1)
+                for k, side in enumerate((1, -1)):
+                    out[k] += np.fft.irfft(S * np.exp(-2j * np.pi * f * (late - side * GAP / 2 * np.sin(ang) / SOUND)), n) * gain * self.loud(i)
+        return out
 
     def contact(self, i):
         """True when both charging contacts really touch a bay."""

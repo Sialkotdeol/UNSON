@@ -123,5 +123,7 @@ class Site:
 
 # Charging bay and billboard stand, in their own frame: x points out towards the robot.
 # Tall posts are there so the LiDAR (0.34 m up) can line up with them.
+NEAR, NEAR_MAX = np.radians(np.linspace(-75, 75, 31)), 2.0      # low front sensor: directions and range (m)
+FLOOR = np.array([[.48, 0], [.46, .15], [.46, -.15]])            # floor-ahead sensor: where its three beams meet the floor
 BAY = {"post_x": .06, "post_y": .215, "post_r": .025, "plate_x": 0.0}
 STAND = {"post_x": 0.0, "post_y": .215, "post_r": .02, "plate_x": -.05}

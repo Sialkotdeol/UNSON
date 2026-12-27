@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { C, FONT, canvas, texture, label } from './textures.js';
 
 const LIGHT = { green: C.green, amber: C.amber, red: C.red, blue: '#4aa3ff' };
-let model = null;
+let model = null, QR = null;                  // QR: the code for the guests' page
+export const setQR = (q) => { QR = q; };
 export async function loadRobot() { model = (await new GLTFLoader().loadAsync('/assets/unison_robot.glb')).scene; }
 
 const glowTex = texture(canvas(128, 128, (g) => { const q = g.createRadialGradient(64, 64, 4, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(.4, 'rgba(255,255,255,.28)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }));
@@ -22,7 +23,7 @@ export class RobotView {
       if (o.isMesh) { o.castShadow = !/light_ring|screen|dot/.test(o.name); o.receiveShadow = true; }
     });
     const find = (n) => { let r = null; base.traverse((o) => { if (o.name.replace(/[._]/g, '') === n.replace(/[._]/g, '')) r = o; }); return r; };
-    this.lidar = find('lidar'); this.wl = find('wheel_left'); this.wr = find('wheel_right');
+    this.lidar = find('lidar'); this.mast = find('mast'); this.wl = find('wheel_left'); this.wr = find('wheel_right');
     this.arm = ['upper_arm_left', 'forearm_left', 'upper_arm_right', 'forearm_right'].map(find);
     this.rest = this.arm.map((a) => a.quaternion.clone());
     for (const [n, o] of [['base.white', { roughness: .28, clearcoat: .5, clearcoatRoughness: .25 }], ['base.yellow', { roughness: .36, clearcoat: .35, clearcoatRoughness: .3 }], ['base.glass', { roughness: .05, clearcoat: 1, envMapIntensity: 1.6 }]]) {
@@ -33,7 +34,7 @@ export class RobotView {
     this.screen = find('base.screen');
     this.screen.material = new THREE.MeshPhysicalMaterial({ color: '#000', emissive: '#fff', emissiveMap: this.tex, emissiveIntensity: 1.15, roughness: .08, clearcoat: 1, clearcoatRoughness: .04 });
     this.ring = find('base.light_ring'); this.ring.material = new THREE.MeshStandardMaterial({ color: '#111', emissive: C.green, emissiveIntensity: 2.4 });
-    this.ball = find('base.mast_ball'); this.ball.material = new THREE.MeshStandardMaterial({ color: C.amber, emissive: C.amber, emissiveIntensity: 1.3 });
+    this.ball = find('mast.mast_ball'); this.ball.material = new THREE.MeshStandardMaterial({ color: C.amber, emissive: C.amber, emissiveIntensity: 1.3 });
     this.glow = new THREE.Mesh(new THREE.PlaneGeometry(.75, .75), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.glow.position.set(.24, 0, .004); this.glow.renderOrder = 2; this.shade = blob(.2, .8); this.shade.position.set(-.01, 0, .003);
     this.floor = new THREE.Group(); this.floor.add(this.glow, this.shade); this.root.add(this.floor);
@@ -65,7 +66,7 @@ export class RobotView {
     this.floor.position.set(a[0], a[1], 0); this.floor.rotation.z = yaw; this.floor.visible = Math.abs(a[2]) < .05;
     this.wl.rotation.set(0, a[7], 0); this.wr.rotation.set(0, a[8], 0);
     this.arm.forEach((n, k) => { n.quaternion.copy(this.rest[k]).multiply(Q.setFromAxisAngle(Y, a[9 + k])); });
-    this.spin += dt * 44; this.lidar.rotation.z = this.spin;
+    this.mast.rotation.set(a[13], a[14], 0); this.spin += dt * 44; this.lidar.rotation.z = this.spin;
     this.tag.position.set(a[0], a[1], .46);
   }
 
@@ -105,13 +106,15 @@ export class RobotView {
       case 'wait': eyes(190, .9, Math.sin(t * 2) * 40); g.fillStyle = C.amber; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(340 + i * 60, 370, Math.floor(t * 3) % 3 === i ? 17 : 10, 0, 7); g.fill(); } break;
       case 'busy': eyes(180, .85); g.strokeStyle = C.amber; g.lineWidth = 14; g.beginPath(); g.arc(400, 370, 38, t * 4, t * 4 + 4.4); g.stroke(); break;
       case 'ask': eyes(150, .8); mouth(270, 46); g.fillStyle = C.teal; g.beginPath(); g.roundRect(220, 335, 360, 92, 28); g.fill(); g.fillStyle = '#fffdf7'; g.font = `700 48px ${FONT}`; g.fillText('Ask me', 400, 383); break;
+      case 'rate': g.fillStyle = '#fffdf7'; g.font = `700 60px ${FONT}`; g.fillText('How was it?', 400, 82); for (const [x, c, up] of [[230, '#34d3a6', 1], [570, C.amber, 0]]) { g.fillStyle = c; g.beginPath(); g.arc(x, 250, 105, 0, 7); g.fill(); g.fillStyle = g.strokeStyle = '#0e3b43'; g.lineWidth = 13; for (const k of [-1, 1]) { g.beginPath(); g.arc(x + k * 38, 222, 13, 0, 7); g.fill(); } g.beginPath(); up ? g.arc(x, 258, 52, .15 * Math.PI, .85 * Math.PI) : g.arc(x, 322, 48, 1.2 * Math.PI, 1.8 * Math.PI); g.stroke(); } break;
+      case 'qr': if (QR) { const k = Math.floor(400 / QR.rows.length), w = k * QR.rows.length; g.fillStyle = '#fff'; g.fillRect(40, 240 - w / 2 - 14, w + 28, w + 28); g.fillStyle = '#000'; QR.rows.forEach((r, y) => [...r].forEach((q, x) => q === '1' && g.fillRect(54 + x * k, 240 - w / 2 + y * k, k, k))); g.fillStyle = '#fffdf7'; g.textAlign = 'left'; g.font = `700 50px ${FONT}`; ['Scan me', 'for the map', 'and the', 'schedule'].forEach((q, i) => g.fillText(q, 490, 150 + i * 62)); g.textAlign = 'center'; } break;
       case 'battery': { const b = n.battery; g.strokeStyle = '#bfe0ff'; g.lineWidth = 12; g.beginPath(); g.roundRect(240, 130, 300, 150, 26); g.stroke(); g.fillStyle = '#bfe0ff'; g.fillRect(552, 178, 20, 54); g.fillStyle = b < .2 ? C.red : '#4aa3ff'; g.beginPath(); g.roundRect(256, 146, Math.max(14, 268 * b), 118, 16); g.fill(); g.fillStyle = '#fffdf7'; g.font = `800 74px ${FONT}`; g.fillText(`${Math.round(b * 100)}%`, 400, 360); break; }
       default: eyes(); mouth(355, 52);
     }
     g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'middle';
-    if (n && f.mode !== 'letter') {
+    if (n && !['letter', 'qr'].includes(f.mode)) {
       g.textAlign = 'right'; g.font = `700 25px ${FONT}`; g.fillStyle = n.battery < .2 ? '#ff8a80' : '#7fb8b0'; g.fillText(`${n.charging ? '⚡' : ''}${Math.round(n.battery * 100)}%`, 780, 26); g.textAlign = 'left'; g.fillStyle = '#7fb8b0'; g.fillText(n.name, 20, 26);
-      if (n.caption && !['caption', 'arrow'].includes(f.mode)) { g.fillStyle = 'rgba(6,21,26,.92)'; g.fillRect(0, 398, 800, 82); g.textAlign = 'center'; g.fillStyle = '#ffe9bf'; wrap(n.caption, 440, 74, 34, 770); }
+      if (n.caption && !['caption', 'arrow', 'rate'].includes(f.mode)) { g.fillStyle = 'rgba(6,21,26,.92)'; g.fillRect(0, 398, 800, 82); g.textAlign = 'center'; g.fillStyle = '#ffe9bf'; wrap(n.caption, 440, 74, 34, 770); }
     }
     if (n?.latched) { g.fillStyle = C.red; g.fillRect(0, 418, 800, 62); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 36px ${FONT}`; g.fillText('STOPPED: ' + n.state, 400, 450); }
     g.restore(); this.tex.needsUpdate = true;

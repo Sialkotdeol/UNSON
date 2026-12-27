@@ -1,6 +1,6 @@
 {
  "note": "Made by tools/build_robot.py. Metres, kilograms, x forward, y left, z up.",
- "total_mass": 3.21,
+ "total_mass": 3.3,
  "wheel_radius": 0.0325,
  "track": 0.2604,
  "upper_arm": 0.062,
@@ -22,6 +22,15 @@
     -0.03,
     0,
     0.34
+   ],
+   "pitch_deg": 0
+  },
+  "mast": {
+   "parent": "base",
+   "pos": [
+    -0.08,
+    0,
+    0.323
    ],
    "pitch_deg": 0
   },
@@ -401,13 +410,73 @@
    "material": "black",
    "min": [
     0.092,
-    -0.012,
+    -0.022,
     0.04
    ],
    "max": [
     0.0975,
-    0.012,
+    0.022,
     0.052
+   ]
+  },
+  {
+   "body": "base",
+   "part": "floor_sensor_0.038",
+   "material": "metal",
+   "min": [
+    0.0343,
+    0.033,
+    0.295
+   ],
+   "max": [
+    0.0373,
+    0.043,
+    0.305
+   ]
+  },
+  {
+   "body": "base",
+   "part": "floor_lens_0.038",
+   "material": "red",
+   "min": [
+    0.0342,
+    0.0346,
+    0.2966
+   ],
+   "max": [
+    0.0382,
+    0.0414,
+    0.3034
+   ]
+  },
+  {
+   "body": "base",
+   "part": "floor_sensor_-0.038",
+   "material": "metal",
+   "min": [
+    0.0343,
+    -0.043,
+    0.295
+   ],
+   "max": [
+    0.0373,
+    -0.033,
+    0.305
+   ]
+  },
+  {
+   "body": "base",
+   "part": "floor_lens_-0.038",
+   "material": "red",
+   "min": [
+    0.0342,
+    -0.0414,
+    0.2966
+   ],
+   "max": [
+    0.0382,
+    -0.0346,
+    0.3034
    ]
   },
   {
@@ -651,18 +720,18 @@
    ]
   },
   {
-   "body": "base",
+   "body": "mast",
    "part": "mast",
    "material": "navy",
    "min": [
-    -0.082,
     -0.002,
-    0.314
+    -0.002,
+    -0.009
    ],
    "max": [
-    -0.078,
     0.002,
-    0.392
+    0.002,
+    0.069
    ]
   },
   {
@@ -681,18 +750,18 @@
    ]
   },
   {
-   "body": "base",
+   "body": "mast",
    "part": "mast_ball",
    "material": "amber",
    "min": [
-    -0.088,
     -0.008,
-    0.384
+    -0.008,
+    0.061
    ],
    "max": [
-    -0.072,
     0.008,
-    0.4
+    0.008,
+    0.077
    ]
   },
   {
@@ -873,6 +942,36 @@
     0.008,
     0.0153,
     -0.0115
+   ]
+  },
+  {
+   "body": "base",
+   "part": "cover_arch_left",
+   "material": "teal",
+   "min": [
+    -0.0385,
+    0.112,
+    0.0121
+   ],
+   "max": [
+    0.0385,
+    0.15,
+    0.0709
+   ]
+  },
+  {
+   "body": "base",
+   "part": "cover_plate_left",
+   "material": "teal",
+   "min": [
+    -0.0385,
+    0.1475,
+    0.0121
+   ],
+   "max": [
+    0.0385,
+    0.15,
+    0.0709
    ]
   },
   {
@@ -1117,6 +1216,36 @@
   },
   {
    "body": "base",
+   "part": "cover_arch_right",
+   "material": "teal",
+   "min": [
+    -0.0385,
+    -0.15,
+    0.0121
+   ],
+   "max": [
+    0.0385,
+    -0.112,
+    0.0709
+   ]
+  },
+  {
+   "body": "base",
+   "part": "cover_plate_right",
+   "material": "teal",
+   "min": [
+    -0.0385,
+    -0.15,
+    0.0121
+   ],
+   "max": [
+    0.0385,
+    -0.1475,
+    0.0709
+   ]
+  },
+  {
+   "body": "base",
    "part": "shoulder_mount_right",
    "material": "navy",
    "min": [
@@ -1268,7 +1397,7 @@
    "mass": 0.17
   },
   {
-   "body": "base",
+   "body": "mast",
    "shape": "mast",
    "mass": 0.01
   },
@@ -1286,6 +1415,11 @@
    "body": "wheel_left",
    "shape": "tyre_left",
    "mass": 0.13
+  },
+  {
+   "body": "base",
+   "shape": "cover_left",
+   "mass": 0.035
   },
   {
    "body": "upper_arm_left",
@@ -1318,6 +1452,11 @@
    "mass": 0.13
   },
   {
+   "body": "base",
+   "shape": "cover_right",
+   "mass": 0.035
+  },
+  {
    "body": "upper_arm_right",
    "shape": "upper_right",
    "mass": 0.09
@@ -1345,7 +1484,7 @@
   {
    "body": "base",
    "shape": "electronics",
-   "mass": 0.0002
+   "mass": 0.0202
   }
  ]
 }

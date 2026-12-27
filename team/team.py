@@ -2,13 +2,14 @@
 It only knows what the robots tell it. It never sees true positions."""
 import json
 import urllib.request
+from collections import Counter
 
 import numpy as np
 import yaml
 from scipy.optimize import linear_sum_assignment
 
 from common.site import ROOT
-from robot.robot import wrap
+from robot.robot import FOLD, wrap
 from team import jobs
 from voice_app.brain import Brain
 
@@ -35,6 +36,7 @@ class Team:
         self.survey_data = {}
         self.events = []                       # what the robots said and did, for the view and the simulated people
         self.queue_sent = -999
+        self.stats, self.busy = Counter(), Counter()      # for the daily report
         self.voice_on = False
         self.on_duty_low = 0.0
         self.set_role(role or self.cfg["role"])
@@ -109,7 +111,7 @@ class Team:
         S = self.site.stops["welcome"].copy()
         face = np.array([np.cos(S[2]), np.sin(S[2])])
         if any(r.safety.latched and np.hypot(*(r.p[:2] - S[:2])) < 1.3 for r in self.robots):
-            S[:2] += .65 * face                                           # a stopped robot stands in the line: form the word in front of it
+            S[:2] += 1.2 * face                                           # a stopped robot stands in the line: form the word in front of it
         side = np.array([np.sin(S[2]), -np.cos(S[2])])                    # from the first letter to the last, as the guests see it
         slots = [np.array([*(S[:2] - side * (k - (n - 1) / 2) * .33), S[2]]) for k in range(n)]
         letters = [[text[p * n + k] if p * n + k < len(text) else " " for p in range(pages)] for k in range(n)]
@@ -166,6 +168,25 @@ class Team:
         route = self.site.d["rounds"]
         return self.assign("rounds", self.site.stops[route[0]][:2], lambda r: jobs.rounds(r, self, route), robot, stop=route[-1])
 
+    def do_lost(self, robot=None):
+        """Walk the route and look for forgotten things."""
+        route = self.site.d["rounds"]
+        return self.assign("lost", self.site.stops[route[0]][:2], lambda r: jobs.rounds(r, self, route, lost=True), robot, stop=route[-1])
+
+    def do_qr(self, robot, seconds=30):
+        """Show a code that guests scan to get the map and the schedule on their phone."""
+        r = self.robots[robot]
+        r.face_until = (self.t + seconds, r.face, r.light)
+        r.face = {"mode": "qr"}
+
+    def do_rate(self, robot, happy):
+        """The guest pressed a face."""
+        r = self.robots[robot]
+        if r.face.get("mode") != "rate" or "rated" in r.job_info:
+            return "This robot does not ask for a rating now"
+        r.job_info["rated"] = bool(happy)
+        self.stats["happy" if happy else "sad"] += 1
+
     def do_survey(self, kind="temperature", robot=None):
         self.survey_data = {"kind": kind, "points": []}
         rect = self.site.d["survey"]["rect"]
@@ -189,6 +210,8 @@ class Team:
     def do_ask(self, text, robot=None):
         """A typed or spoken question. The answer comes from the facts file."""
         a = self.answer(text)
+        self.stats["question"] += 1
+        self.stats["unknown"] += a["kind"] == "unknown"
         r = self.robots[robot] if robot is not None else self.pick(self.site.stops["welcome"][:2]) or self.robots[0]
         r.say(a["text"], key="answer")
         r.face_until = (self.t + 8, r.face, r.light)
@@ -288,13 +311,14 @@ class Team:
                     r.face = {"mode": "eyes"}
             return "Emergency mode is off"
         self.alert("Emergency mode: robots point to the exits", "red")
-        spots = self.exit_spots(len(self.robots))
+        spots = self.exit_spots(len(self.robots) + 3)                 # three more, for when somebody stands in the way
         team = [r for r in self.robots if self.ok(r, -.15)]
-        cost = np.array([[self.grid.cost(r.p, s) for s in spots] for r in team])
+        cost = np.array([[self.grid.cost(r.p, s) for s in spots[:len(self.robots)]] for r in team])
         for i, k in zip(*linear_sum_assignment(np.nan_to_num(cost, posinf=1e4))):
             r, s = team[i], spots[k]
-            r.arms = np.zeros(4)
-            self.give(r, "emergency", jobs.emergency(r, self, s, wrap(self.exit_direction(s) + np.pi)))      # face the people who come
+            r.arms = FOLD.copy()
+            spare = sorted((q for j, q in enumerate(spots) if j >= len(self.robots)), key=lambda q: np.hypot(*(q - s)))
+            self.give(r, "emergency", jobs.emergency(r, self, [s, *spare]))
 
     def open_exits(self):
         return [self.site.stops[e] for e in self.site.d["exits"] if e not in self.blocked_exits]
@@ -390,7 +414,7 @@ class Team:
                     self._heard(r, k, d)
             u = getattr(r, "face_until", None)
             if u and self.t > u[0]:
-                if r.face.get("mode") == "caption":
+                if r.face.get("mode") in ("caption", "qr"):
                     r.face, r.light = u[1], u[2]
                 r.face_until = None
         if self.word:
@@ -399,6 +423,7 @@ class Team:
             if w["ready"] is None and all("ready" in r.job_info for r in R if r.job_name == "spell") and any(r.job_name == "spell" for r in R):
                 w["ready"] = self.word_t = self.t
                 w["took"] = self.t - w["start"]
+                self.stats["word"] += 1
             lost = [r for r in R if r.job_name != "spell" or not self.ok(r, -.1)]
             if len(lost) == len(R):                                       # everybody got another job: the word is over
                 self.word = None
@@ -428,6 +453,7 @@ class Team:
         elif k == "done":
             self.jobs.pop(r.i, None)
             r.face = {"mode": "eyes"}
+            self.stats[d["job"]] += bool(d["ok"])
             for n in self.robots:                                         # it arrived before the helper came: no swap needed
                 if n.job_name == "take_over" and n.job_info["old"] == r.i:
                     n.stop_job()
@@ -437,7 +463,11 @@ class Team:
             elif d["job"] == "billboard" and d["ok"]:
                 self.board_at = d["info"]["to"]
         elif k == "report":
-            self.alert(f"Rounds: {d['what']}", at=d["at"])
+            z = self.site.room_at(d["at"][:2])
+            self.alert(f"{r.name}: {d['what']}" + (f" in the {self.stop_name(z).lower()}" if z else ""), at=d["at"])
+            self.stats["lost"] += bool(d.get("lost"))
+        elif k == "guest_lost":
+            self.stats["guest_lost"] += 1
 
     board_at = property(lambda self: self.__dict__.get("_board", self.site.d["board_on"]), lambda self, v: self.__dict__.__setitem__("_board", v))
 
@@ -485,6 +515,7 @@ class Team:
                 del self.blocks[k]
             self._paint_blocks()
         self.hands = {k: v for k, v in self.hands.items() if self.t % 40 > 1}
+        self.busy.update({z: n for z, n in self.crowd().items() if n})
         # charge one robot early, so that they do not all run low together
         R = [r for r in self.robots if r.sen is not None]
         early = None
@@ -495,7 +526,7 @@ class Team:
             if r.job_info.get("sampling") and r.job_name == "survey":
                 self.survey_data["points"].append((round(float(r.p[0]), 2), round(float(r.p[1]), 2), self.run.world.env_at(r.i, r.job_info["sampling"])))
             low = r.sen["battery"] < self.cfg["battery"]["low"] or r is early
-            if (low or r.safety.latched in ("red button",)) and r.job is not None and r.job_name not in ("charge", "billboard", "deliver", "emergency", "park"):
+            if (low or r.safety.latched in ("red button",)) and r.job is not None and r.job_name not in ("charge", "billboard", "deliver", "emergency", "park") and not r.job_info.get("arrived"):
                 if any(j["name"] == "take_over" and j["info"]["old"] == r.i for j in self.jobs.values()):
                     continue
                 handing = self.cover(r, r is early)
@@ -504,7 +535,9 @@ class Team:
             if low and r.job is None and not r.safety.latched and not r.sen["charging"]:
                 self.give(r, "charge", r.charge(r.i))
                 self.alert(f"{r.name} is low on battery and goes to charge", "amber")
-            if self.auto and r.job is None and not r.docked and not self.emergency_on and self.ok(r):
+            if self.auto and r.job is None and not r.docked and r.sen["loud"] > .2 and self.ok(r):
+                self.give(r, "listen", jobs.listen(r, self))
+            elif self.auto and r.job is None and not r.docked and not self.emergency_on and self.ok(r):
                 t0 = self.idle_since.setdefault(r.i, self.t)
                 if self.t - t0 > 12:
                     self.give(r, "park", r.dock(r.i))

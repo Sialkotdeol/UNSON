@@ -14,6 +14,8 @@ class Run:
                            c["seed"] if seed is None else seed, c)
         w = self.world
         self.robots = [Robot(i, c["names"][i], w.site, w.grid_for_robots(), c, w.dock_pose(i)) for i in range(w.n)]
+        for i, r in enumerate(self.robots):
+            r.ears = lambda i=i: w.hear(i)
         self.scan_k = [i * 1.4 for i in range(w.n)]
         self.hooks = []                       # called every step: team, tests, recorder
 

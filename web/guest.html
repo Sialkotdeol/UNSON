@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Map and schedule</title>
+<style>body{font:18px/1.5 "Noto Sans",sans-serif;color:#0E3B43;background:#FFFDF7;max-width:720px;margin:0 auto;padding:18px}h1{margin:0;font-size:28px}svg{width:100%;height:auto;background:#fff;border:2px solid #0E3B43;border-radius:8px;touch-action:pinch-zoom}ul li{padding:10px 0;border-bottom:1px solid #d9e4e1;list-style:none}ul{padding:0;margin:0}ol{columns:2;padding-left:28px}b{display:inline-block;width:70px}</style></head>
+<body><h1 id="n"></h1><p id="t"></p><h2>Schedule</h2><ul id="s"></ul><h2>Map</h2><svg id="m"></svg><ol id="p"></ol>
+<script>
+fetch('/guest.json').then((r) => r.json()).then((d) => {
+  const $ = (i) => document.getElementById(i), [W, D] = d.size, el = (n, a, t) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in a) e.setAttribute(k, a[k]); if (t) e.textContent = t; $('m').append(e); };
+  $('n').textContent = d.name; $('t').textContent = `It is ${d.clock}.`; $('m').setAttribute('viewBox', `-.2 -.2 ${W + .4} ${D + .4}`);
+  for (const s of d.schedule) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = s.time; li.append(b, `${s.title}, ${s.stop}`); $('s').append(li); }
+  if (!d.schedule.length) $('s').textContent = 'Nothing planned today';
+  for (const [a, b, e, f] of d.walls) el('line', { x1: a, y1: D - b, x2: e, y2: D - f, stroke: '#0E3B43', 'stroke-width': .12 });
+  d.places.forEach(([t, x, y], i) => { el('circle', { cx: x, cy: D - y, r: .55, fill: '#F6A821' }); el('text', { x, y: D - y + .27, 'font-size': .75, 'font-weight': 700, 'text-anchor': 'middle', fill: '#0E3B43' }, i + 1); const li = document.createElement('li'); li.textContent = t; $('p').append(li); });
+});
+</script></body></html>

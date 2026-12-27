@@ -16,7 +16,8 @@ R_WHEEL, TRACK = 0.0325, 0.2604
 UPPER, FOREARM = 0.062, 0.084          # shoulder-elbow, elbow-hook slot
 SHOULDER = (0.020, 0.125, 0.165)       # y is mirrored for the right arm
 REST_FOREARM_DEG = 95                  # forearm angle from straight down when the elbow reads 0
-TOTAL_MASS = 3.21
+TOTAL_MASS = 3.30                      # 3.21 in the first design + wheel covers 0.07 + new sensors 0.02
+MAST = (-0.080, 0, 0.323)              # foot of the mast, where it bends
 
 # name: (colour, metallic, roughness, glow)
 MATERIALS = {
@@ -117,6 +118,22 @@ def bumper():
     return m
 
 
+def sector(r0, r1, y0, y1, a0, a1, seg=40):
+    """Part of a ring round the y axis, between two angles (degrees, 90 = up)."""
+    a = np.radians(np.linspace(a0, a1, seg))
+    v = np.array([[r * np.cos(q), y, r * np.sin(q)] for q in a for r, y in ((r0, y0), (r1, y0), (r1, y1), (r0, y1))])
+    f = []
+    for i in range(seg - 1):
+        for j in range(4):
+            q, w = 4 * i + j, 4 * i + (j + 1) % 4
+            f += [[q, w, w + 4], [q, w + 4, q + 4]]
+    e = 4 * (seg - 1)
+    f += [[0, 2, 1], [0, 3, 2], [e, e + 1, e + 2], [e, e + 2, e + 3]]
+    m = trimesh.Trimesh(v, f, process=False)
+    m.fix_normals()
+    return m
+
+
 # ---------- the parts: (body, part, material, mesh in the body's own frame) ----------
 def parts():
     P = []
@@ -142,7 +159,10 @@ def parts():
     add("base", "module_bay", "navy", place(slab(0.040, 0.013, 0.008, 0.002), (0.0665, 0, 0.100), "x", tilt))
     for y in (0.025, -0.025):
         add("base", f"module_pin_{y}", "metal", place(disc(0.0035, 0.006, 0.0008), (0.0725, y, 0.101), "x", tilt))
-    add("base", "range_sensor", "black", box(0.092, 0.0975, -0.012, 0.012, 0.040, 0.052))
+    add("base", "range_sensor", "black", box(0.092, 0.0975, -0.022, 0.022, 0.040, 0.052))
+    for y in (0.038, -0.038):          # looks down at the floor ahead, to see stairs early
+        add("base", f"floor_sensor_{y}", "metal", place(disc(0.0050, 0.003, 0.0006), (0.0358, y, 0.300), "x"))
+        add("base", f"floor_lens_{y}", "red", place(disc(0.0034, 0.004, 0.0012), (0.0362, y, 0.300), "x"))
     add("base", "estop_collar", "navy", place(disc(0.016, 0.006), (-0.0860, 0, 0.150), "x", 10))
     add("base", "estop", "red", place(disc(0.012, 0.012, 0.003), (-0.0930, 0, 0.151), "x", 10))
     add("base", "neck", "navy", place(slab(0.050, 0.062, 0.016, 0.003), (-0.022, 0, 0.198)))
@@ -164,9 +184,9 @@ def parts():
         add("base", f"ear_{s}", "teal", place(disc(0.026, 0.014, 0.004), (-0.030, s * 0.091, 0.258), "y"))
         add("base", f"ear_cap_{s}", "white", place(disc(0.012, 0.004, 0.001), (-0.030, s * 0.0985, 0.258), "y"))
     # mast sits behind the LiDAR, so it hides a thin slice of the scan (a known weak point)
-    add("base", "mast", "navy", place(disc(0.002, 0.078, 0.0005, 24), (-0.080, 0, 0.353)))
+    add("mast", "mast", "navy", place(disc(0.002, 0.078, 0.0005, 24), (0, 0, 0.030)))
     add("base", "mast_foot", "navy", place(disc(0.006, 0.008), (-0.080, 0, 0.319)))
-    add("base", "mast_ball", "amber", place(trimesh.creation.icosphere(3, 0.008), (-0.080, 0, 0.392)))
+    add("mast", "mast_ball", "amber", place(trimesh.creation.icosphere(3, 0.008), (0, 0, 0.069)))
     add("base", "lidar_foot", "black", place(disc(0.033, 0.010), (-0.030, 0, 0.327)))
 
     # spinning LiDAR, frame at the scan plane
@@ -184,6 +204,9 @@ def parts():
             a = 2 * np.pi * k / 5
             add(b, f"dot_{k}", "navy", place(disc(0.0032, 0.0012, 0.0004, 24),
                                            (0.0155 * np.cos(a), s * 0.0147, 0.0155 * np.sin(a)), "y"))
+        for n, q in (("arch", (.0355, .0385, .112, .150)), ("plate", (.0200, .0385, .1475, .150))):      # wheel cover, open at the hub
+            y = sorted((s * q[2], s * q[3]))
+            add("base", f"cover_{n}_{side}", "teal", place(sector(q[0], q[1], *y, -32, 212), (0, 0, R_WHEEL)))
         # arms: upper arm hangs down from the shoulder, forearm runs along its own +x
         u, f = f"upper_arm_{side}", f"forearm_{side}"
         add("base", f"shoulder_mount_{side}", "navy", place(disc(0.015, 0.030, 0.002), (SHOULDER[0], s * 0.103, SHOULDER[2]), "y"))
@@ -207,12 +230,12 @@ HOOK = {
 def colliders():
     C = [
         ("base", "chassis", "box", ".082 .106 .024", "-.010 0 .048", 0.62, ""),
-        ("base", "battery", "box", ".035 .055 .020", "-.055 0 .055", 0.49, 'contype="0" conaffinity="0"'),
+        ("base", "battery", "box", ".0225 .070 .0135", "-.070 0 .046", 0.49, 'contype="0" conaffinity="0"'),
         ("base", "caster", "sphere", ".014", "-.080 0 .014", 0.05, 'friction=".03 .001 .0001" priority="1"'),
         ("base", "body", "box", ".070 .094 .059", "-.013 0 .133", 0.50, ""),
         ("base", "head", "box", ".062 .084 .058", "-.031 0 .262", 0.72, ""),
         ("base", "lidar", "cylinder", ".033 .018", "-.030 0 .340", 0.17, ""),
-        ("base", "mast", "capsule", ".004 .034", "-.080 0 .358", 0.01, ""),
+        ("mast", "mast", "capsule", ".004 .034", "0 0 .035", 0.01, ""),
         ("base", "bumper_left", "box", ".006 .054 .015", ".090 .054 .046", 0.04, ""),
         ("base", "bumper_right", "box", ".006 .054 .015", ".090 -.054 .046", 0.04, ""),
     ]
@@ -221,6 +244,7 @@ def colliders():
         # condim 4 = sliding friction plus a little turning friction of the contact patch
         C.append((f"wheel_{side}", f"tyre_{side}", "ellipsoid", f"{R_WHEEL} .013 {R_WHEEL}", "0 0 0", 0.13,
                   'condim="4" friction="1.0 .003 .0001" priority="1"'))
+        C.append(("base", f"cover_{side}", "cylinder", ".034 .002", f"0 {'' if side == 'left' else '-'}.148 .048", 0.035, 'zaxis="0 1 0" friction=".3 .005 .0001"'))
         C.append((f"upper_arm_{side}", f"upper_{side}", "capsule", f".008 {UPPER/2-.004}", f"0 0 {-UPPER/2}", 0.090, ""))
         C.append((f"forearm_{side}", f"fore_{side}", "capsule", ".006 .032", ".036 0 -.001", 0.055, 'zaxis="1 0 0"'))
         for n, (x0, x1, y0, y1, z0, z1) in HOOK.items():
@@ -229,13 +253,13 @@ def colliders():
                       f"{(x0+x1)/2:.5f} 0 {(z0+z1)/2:.5f}", 0.0033, 'friction=".6 .005 .0001"'))
     left = TOTAL_MASS - sum(c[5] for c in C)
     assert 0 < left < 0.2, left
-    C.append(("base", "electronics", "box", ".05 .06 .02", "-.030 0 .120", round(left, 4), 'contype="0" conaffinity="0"'))
+    C.append(("base", "electronics", "box", ".04 .06 .02", "-.050 0 .120", round(left, 4), 'contype="0" conaffinity="0"'))
     return C
 
 
 def bodies():
     """name: (parent, position, extra rotation about y in degrees)"""
-    B = {"base": (None, (0, 0, 0), 0), "lidar": ("base", (-0.030, 0, 0.340), 0)}
+    B = {"base": (None, (0, 0, 0), 0), "lidar": ("base", (-0.030, 0, 0.340), 0), "mast": ("base", MAST, 0)}
     for side, s in (("left", 1), ("right", -1)):
         B[f"wheel_{side}"] = ("base", (0, s * TRACK / 2, R_WHEEL), 0)
         B[f"upper_arm_{side}"] = ("base", (SHOULDER[0], s * SHOULDER[1], SHOULDER[2]), 0)
@@ -255,6 +279,7 @@ SITES = """
       <site name="cliff_front_right" pos=".076 -.070 .013" zaxis="0 0 -1"/>
       <site name="cliff_rear" pos="-.092 0 .013" zaxis="0 0 -1"/>
       <site name="close_range" pos=".0985 0 .046" zaxis="1 0 0"/>
+      <site name="floor_ahead" pos=".037 0 .300"/>
       <site name="bump_left" type="box" size=".012 .056 .018" pos=".092 .055 .046"/>
       <site name="bump_right" type="box" size=".012 .056 .018" pos=".092 -.055 .046"/>
       <camera name="eye" pos=".0385 0 .300" xyaxes="0 -1 0 0 0 1" fovy="100"/>"""
@@ -286,6 +311,8 @@ def write_xml(groups):
             L.append(p + '<freejoint name="root"/>')
         elif name.startswith("wheel"):
             L.append(p + f'<joint name="{name}" axis="0 1 0" damping=".002" armature=".0006" frictionloss=".01"/>')
+        elif name == "mast":               # bends when something pushes it, and springs back
+            L.extend(p + f'<joint name="mast_{a}" axis="{x}" stiffness=".03" damping=".0004" armature=".00001" range="-1.4 1.4"/>' for a, x in (("roll", "1 0 0"), ("pitch", "0 1 0")))
         elif name.startswith("upper"):
             L.append(p + f'<joint name="shoulder{name[9:]}" class="arm" range="-1.75 .35"/>')
         elif name.startswith("fore"):
@@ -305,6 +332,7 @@ def write_xml(groups):
 
     emit("base", "    ")
     L += ['  </worldbody>', '  <contact>']
+    L.append('    <exclude body1="base" body2="mast"/>')
     for s in ("left", "right"):
         L += [f'    <exclude body1="base" body2="{b}_{s}"/>' for b in ("wheel", "upper_arm", "forearm")]
         L.append(f'    <exclude body1="wheel_{s}" body2="forearm_{s}"/>')

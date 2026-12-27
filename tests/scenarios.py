@@ -7,6 +7,7 @@ import copy
 import numpy as np
 
 from common.site import load
+from robot.safety import BEAM
 from sim.run import Run
 from sim.stage import Stage
 from team.team import Team
@@ -158,15 +159,19 @@ def hard(kind, k):
         _straight(R, r, 10)
         ok = r.safety.latched is None and w.speed(0) < .02 and w.truth(0)[0] < 5.95
         res = dict(gap_m=round(6 - w.truth(0)[0] - .098, 3))
-    elif kind in ("stair edge", "edge not on the map"):
-        if kind != "stair edge":
+    elif "edge" in kind:
+        if "under" in kind:                                        # the new sensor on the head is broken: the old ones must still work
+            w.floor_ahead = lambda i: BEAM.copy()                  # it always says "flat floor"
+        if kind == "edge not on the map":
             r.site = copy.copy(r.site)
             r.site.d = {**r.site.d, "pits": []}
         w.place(0, 13 + j * .5, 4.2, -np.pi / 2 + j * .2)
         r.loc.p[:] = w.truth(0)
         _straight(R, r, 9)
         edge = w.truth(0)[1] - 2.0
-        ok = not W.fell and r.safety.latched in ("edge", "tipped or lifted") and w.tilt(0) < 5
+        ok = not W.fell and w.tilt(0) < 5 and w.speed(0) < .02 and edge > .1      # wheels stop at least 10 cm before the edge
+        if kind == "stair edge, only the floor sensors under the bumper":
+            ok = not W.fell and r.safety.latched in ("edge", "tipped or lifted") and w.tilt(0) < 5
         res = dict(wheels_to_edge_m=round(float(edge), 3), tilt=round(w.tilt(0), 1))
     elif kind == "wet patch":
         w.set_prop("wet", 5.6, 5)
@@ -247,7 +252,7 @@ def _gap_to_prop(R, name):
     return min(mujoco.mj_geomDistance(w.m, w.d, a, b, 2.0, None) for a in A for b in B)
 
 
-HARD = ["child", "chair leg", "low box", "glass door", "stair edge", "edge not on the map", "wet patch", "person in the way", "two groups", "lost Wi-Fi", "red button", "bumper", "lifted or tipped"]
+HARD = ["child", "chair leg", "low box", "glass door", "stair edge", "edge not on the map", "stair edge, only the floor sensors under the bumper", "wet patch", "person in the way", "two groups", "lost Wi-Fi", "red button", "bumper", "lifted or tipped"]
 
 
 # ---------- docking, billboard, delivery ----------
@@ -381,11 +386,13 @@ def cover(k):
     R.until(lambda: "leg" in r.job_info and r.job_name == "guide", 60)
     R.until(lambda: False, 4)
     R.world.battery[r.i] = .19
+    who = [0]                                                   # the person who really came along
+    R.hooks.append(lambda: who.__setitem__(0, next(iter(S.guest.values()), who[0])))
     swap = R.until(lambda: any(q.job_name == "guide" for q in R.robots if q is not r), 60)
     ok = swap and _end(R, T, "guide", 120)
-    guest = np.hypot(*(P.p[0] - T.site.stops["exit_b"][:2])) < 3.2
+    guest = np.hypot(*(P.p[who[0]] - T.site.stops["exit_b"][:2])) < 3.2
     docked = R.until(lambda: R.world.contact(r.i), 90)
-    return dict(ok=bool(ok and guest and docked), swapped=bool(swap), guest_there=bool(guest), charged=bool(docked), seconds=round(R.t, 1), why="" if ok and guest and docked else str([x["text"] for x in T.alerts[-3:]])), R
+    return dict(ok=bool(ok and guest and docked), swapped=bool(swap), guest_there=bool(guest), guest=who[0], charged=bool(docked), seconds=round(R.t, 1), why="" if ok and guest and docked else str([x["text"] for x in T.alerts[-3:]])), R
 
 
 def robot_lost(k):
@@ -489,6 +496,43 @@ def seeing(k):
     T.auto = True
     ok = R.until(lambda: sum(r.job_name == "attend" for r in R.robots) >= 2, 80)
     return dict(ok=bool(ok), what="queue", counted=T.crowd().get("food"), seconds=round(R.t, 1), why="" if ok else "queue not seen"), R
+
+
+def lost(k):
+    """A forgotten suitcase must be found and photographed. A standing person must not be reported as a thing."""
+    R, T, S = make(robots=1, people=1, seed=900 + k, vision=True)
+    route = T.site.d["rounds"]
+    a, b = [T.site.stops[route[1 + k % 2 + j]][:2] for j in (0, 1)]
+    way = T.grid.path(a, b)
+    q = way[len(way) // 2]
+    bag = np.array(T.grid.cell(q + np.random.default_rng(k).uniform(-.5, .5, 2))) * T.grid.res
+    R.world.set_prop("bag", *bag, 30 * k)
+    who = np.array(T.grid.cell(T.site.stops[route[0]][:2] + [-.8, .6])) * T.grid.res
+    R.world.people.stand(0, who, 0)
+    T.do_lost()
+    _end(R, T, "lost", 400)
+    L = [np.array(x["at"][:2]) for x in S.reports if x["lost"]]
+    found = [np.hypot(*(p - bag)) < .4 for p in L]
+    wrong = len(L) - sum(found)
+    ok = any(found) and not wrong
+    return dict(ok=bool(ok), found=bool(any(found)), wrong_reports=wrong, seconds=round(R.t, 1), why="" if ok else f"bag at {bag.round(1)}, reports {[p.round(1).tolist() for p in L]}"), R
+
+
+def speaker(k):
+    """Someone calls from any side, 1 to 3 m away. The robot must face them within 15 degrees."""
+    R, T, S = make("test", robots=1, people=0, seed=920 + k)
+    rng = np.random.default_rng(k)
+    r, w = R.robots[0], R.world
+    w.place(0, 6, 5, rng.uniform(-np.pi, np.pi))
+    r.loc.p[:] = w.truth(0)
+    r.docked = False
+    b, d = rng.uniform(-np.pi, np.pi), rng.uniform(1, 3)
+    w.voice = (6 + d * np.cos(b), 5 + d * np.sin(b), 9)
+    T.auto = True                                                # the robot hears it by itself, nobody gives it a job
+    done = R.until(lambda: "heard" in r.job_info or any(e[1] == "done" and e[2]["job"] == "listen" for e in T.events), 15)
+    x, y, a = w.truth(0)
+    off = abs(np.degrees((np.arctan2(w.voice[1] - y, w.voice[0] - x) - a + np.pi) % (2 * np.pi) - np.pi))
+    return dict(ok=bool(done and off < 15), degrees_off=round(float(off), 1), seconds=round(R.t, 1), why="" if done and off < 15 else "wrong direction"), R
 
 
 def modules(k):
