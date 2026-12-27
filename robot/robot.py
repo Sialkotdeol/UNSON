@@ -56,6 +56,9 @@ class Robot:
         self.manual = None                    # (v, w, time) from the operator or from ROS
         self.policies = {}                    # trained AI, if switched on
         self.guest = None
+        self.guest_v = np.zeros(2)            # how the guest moves
+        self.guest_look = None                # colours of the guest's clothes, only during the trip
+        self.sought = None                    # last answer of the object finder
         self.ears = None                      # function that gives a short piece of sound from both microphones
         self.travelled = 0.0
         self.odom = np.zeros(3)               # wheels and gyro only, never corrected by the map

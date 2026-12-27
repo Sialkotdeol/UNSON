@@ -24,6 +24,7 @@ from sim.world import ITEMS, PROPS
 from team.day import Day
 from team.report import page as report_page
 from team.team import Team
+from voice_app.commands import awake
 
 log = logging.getLogger("unison")
 r3 = lambda v: [round(float(x), 4) for x in v]
@@ -39,7 +40,7 @@ class Live:
         self.speed, self.paused, self.daylight = 1.0, False, "auto"
         self.lag, self.serial, self.error = 0.0, 0, ""
         self.jpeg = {}
-        self.day = None
+        self.day, self.speech = None, False
         self.ros = None
         self.build()
 
@@ -49,7 +50,7 @@ class Live:
         self.run = Run(o["site"], o["robots"], 40, None, c)
         self.run.world.people.set_active(o["people"])
         self.team = Team(self.run, o["role"])
-        self.team.voice_on = voice_alive()
+        self.team.voice_on, self.team.autopilot = voice_alive(), bool(self.cfg.get("autopilot"))
         self.stage = Stage(self.run, self.team, live=True)
         self.serial += 1
         self.site_json = json.dumps(self.describe())
@@ -111,7 +112,7 @@ class Live:
         W = T.word
         return dict(k="i", n=self.serial, clock=T.clock_text(), robots=R, alerts=T.alerts[-25:], crowd=T.crowd(), seen_total=len(T.people_seen), on_duty=T.on_duty(), waiting=len(T.waiting),
                     word=None if not W else dict(text=W["text"], ready=bool(W["ready"]), took=W.get("took")), role=T.role_id, role_name=T.role["name"], quiet=T.quiet,
-                    auto=T.auto, voice=T.voice_on, emergency=T.emergency_on, blocked_exits=list(T.blocked_exits), unanswered=T.unanswered[-8:], survey=T.survey_data,
+                    auto=T.auto, autopilot=T.autopilot, speech=self.speech, voice=T.voice_on, emergency=T.emergency_on, blocked_exits=list(T.blocked_exits), unanswered=T.unanswered[-8:], survey=T.survey_data,
                     daylight=self.light_now(), speed=self.speed, paused=self.paused, clock_rate=T.clock_rate, ff=self.cfg["battery"]["fast_forward"], lag=round(self.lag, 2),
                     people=int(w.people.active.sum()), board=T.board_at, day=self.day.info() if self.day else None, ros=bool(self.ros and self.ros.clients), error=self.error,
                     faults=[list(f) for f in w.fault], reports=[dict(t=round(x["t"]), what=x["what"], at=r3(x["at"]), lost=x["lost"], n=n) for n, x in list(enumerate(self.stage.reports))[-8:]])
@@ -241,12 +242,12 @@ class Live:
                 threading.Thread(target=self._voice, daemon=True).start()
 
     def _voice(self):
-        self.team.voice_on = voice_alive()
+        self.team.voice_on, self.speech = voice_alive(), voice_alive(8001)
 
 
-def voice_alive():
+def voice_alive(port=8000):
     try:
-        urllib.request.urlopen("http://127.0.0.1:8000/", timeout=.4)
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=.4)
         return True
     except OSError:
         return False
@@ -298,6 +299,21 @@ def serve(live, port, pin, public):
         b = live.jpeg.get(int(req.match_info["i"]) if req.match_info["i"].isdigit() else req.match_info["i"])
         return web.Response(body=b, content_type="image/jpeg", headers={"Cache-Control": "no-store"}) if b else web.Response(status=404)
 
+    async def hear(req):
+        """Sound from this laptop's microphone (16 kHz, float32) to text. Nothing is stored. Other devices cannot use it."""
+        if req.remote not in ("127.0.0.1", "::1") or "application/octet-stream" not in req.headers.get("Content-Type", ""):
+            return web.json_response(dict(error="only on this laptop"), status=403)
+        body = await req.read()
+
+        def ask():
+            q = urllib.request.Request("http://127.0.0.1:8001/hear", body)
+            return json.load(urllib.request.urlopen(q, timeout=25))["text"]
+        try:
+            text = await asyncio.get_running_loop().run_in_executor(None, ask)
+        except OSError:
+            return web.json_response(dict(error="Speech is off"), status=503)
+        return web.json_response(dict(text=text, awake=awake(text)))
+
     async def results(req):
         p = ROOT / "results/summary.json"
         return web.Response(text=p.read_text() if p.is_file() else "{}", content_type="application/json")
@@ -308,9 +324,9 @@ def serve(live, port, pin, public):
         if not isinstance(res, web.WebSocketResponse):
             res.headers.setdefault("Cache-Control", "no-cache")
         return res
-    app = web.Application(middlewares=[fresh])
+    app = web.Application(middlewares=[fresh], client_max_size=2 << 20)
     app.add_routes([web.get("/", lambda r: web.FileResponse(ROOT / "web/index.html")), web.get("/ws", ws), web.get("/guest", lambda r: web.FileResponse(ROOT / "web/guest.html")), web.get("/guest.json", lambda r: web.json_response(live.guest())),
-                    web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost)?\d+}.jpg", cam), web.get("/results.json", results),
+                    web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost)?\d+}.jpg", cam), web.get("/results.json", results), web.post("/hear", hear),
                     web.static("/js", ROOT / "web/js"), web.static("/vendor", ROOT / "web/vendor"), web.static("/fonts", ROOT / "web/fonts"),
                     web.static("/assets", ROOT / "assets/glb"), web.static("/css", ROOT / "web/css")])
     try:

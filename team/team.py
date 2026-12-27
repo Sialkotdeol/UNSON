@@ -11,7 +11,9 @@ from scipy.optimize import linear_sum_assignment
 from common.site import ROOT
 from robot.robot import FOLD, wrap
 from team import jobs
-from voice_app.brain import Brain
+from team.autopilot import Autopilot
+from voice_app import commands
+from voice_app.brain import Brain, is_health
 
 
 
@@ -33,11 +35,13 @@ class Team:
         self.people_seen = []                  # (x, y, time) from the cameras
         self.hands = {}
         self.auto = True                       # react by itself to hands, queues, low batteries, idle robots
+        self.autopilot, self.pilot = False, Autopilot(self)       # finds work for idle robots
         self.survey_data = {}
         self.events = []                       # what the robots said and did, for the view and the simulated people
         self.queue_sent = -999
         self.stats, self.busy = Counter(), Counter()      # for the daily report
         self.voice_on = False
+        self.can_find = False                  # is the object finder there?
         self.on_duty_low = 0.0
         self.set_role(role or self.cfg["role"])
         run.hooks.append(self.step)
@@ -208,7 +212,10 @@ class Team:
             r.face, r.light = {"mode": "caption", "text": text}, "amber"
 
     def do_ask(self, text, robot=None):
-        """A typed or spoken question. The answer comes from the facts file."""
+        """A typed or spoken sentence: one of the fixed commands, or a question that the facts file answers."""
+        c = None if is_health(text) else commands.parse(text, self.site.stops)        # health always gets the first-aid answer
+        if c:
+            return self.obey(c, self.robots[robot] if robot is not None else self.pick(self.site.stops["welcome"][:2]) or self.robots[0])
         a = self.answer(text)
         self.stats["question"] += 1
         self.stats["unknown"] += a["kind"] == "unknown"
@@ -222,6 +229,45 @@ class Team:
             self.unanswered.append(dict(t=self.t, text=text, robot=r.name))
             self.alert(f"{r.name} needs a volunteer: “{text}”", "amber", r.p)
         return a["text"]
+
+    def obey(self, c, r):
+        """A guest's spoken wish. Only these fixed commands exist; the safety controller still checks every movement."""
+        k, say = c["cmd"], None
+        if k == "stop":
+            self.do_stop(r.i)
+            return f"{r.name} stops. The operator must release it."
+        if k == "volunteer":
+            self.alert(f"{r.name}: a guest asks for a volunteer", "amber", r.p)
+            say = jobs.TEXT["volunteer"]
+        elif k == "charge":
+            self.do_charge(r.i)
+            say = "I go to my charging bay."
+        elif k == "find":
+            say = self.do_find(c["thing"], None if r.job is not None and r.job_name != "host" else r.i)
+        elif r.job_name in ("guide", "tour", "billboard", "deliver", "take_over"):
+            say = "I am busy with somebody else. Please ask the robot next to me."
+        elif k == "tour":
+            self.do_tour(robot=r.i)
+            say = "Let us start the tour at the welcome spot."
+        else:
+            here = not r.docked                                       # a robot in its bay meets the guest at the welcome spot
+            self.do_guide(c["stop"], robot=r.i, xy=r.p.tolist() if here else None)
+            say = f"I will take you to the {self.stop_name(c['stop']).lower()}. " + ("Please stand in front of me." if here else "Please wait at the welcome spot.")
+        r.say(say, key="will_guide" if k in ("guide", "tour") else "answer")
+        return say
+
+    def do_find(self, thing, robot=None):
+        """Look for one thing by name, for example a blue suitcase."""
+        thing = "".join(q for q in str(thing).lower() if q.isalnum() or q in " -").strip()[:40]
+        if not thing:
+            return "Please say what to look for"
+        if not self.can_find:
+            return "The object finder is not installed. Run tools/get_model.sh"
+        self.assign("find", self.site.stops[self.site.d["rounds"][0]][:2], lambda r: jobs.seek(r, self, thing), robot, thing=thing)
+        return f"We look for: {thing}"
+
+    def do_autopilot(self, on):
+        self.autopilot = bool(on)
 
     def answer(self, text):
         """Ask the voice app; if it is off, use the same facts with simple matching here."""
@@ -384,13 +430,13 @@ class Team:
 
     def _handover(self, n, info):
         r = self.robots[info["old"]]
-        guest = None if r.guest is None else r.guest.copy()
+        guest, look = None if r.guest is None else r.guest.copy(), r.guest_look
         jobs.speak(r, self, "handover", to=n.i)
         r.stop_job()
         r.face = {"mode": "eyes"}
         self.alert(f"{n.name} covers for {r.name} and takes the guest", "green")
         stops = info.get("stops")
-        self.give(n, info["job"], jobs.guide(n, self, None, info["stop"], self.quiet, guest=guest, stops=stops, first=info.get("leg", 0) if stops else 0),
+        self.give(n, info["job"], jobs.guide(n, self, None, info["stop"], self.quiet, guest=guest, look=look, stops=stops, first=info.get("leg", 0) if stops else 0),
                   stop=info["stop"], stops=stops, start="welcome")
         jobs.speak(n, self, "follow")
 
@@ -509,6 +555,7 @@ class Team:
 
     def _slow(self):
         """Twice a second: batteries, waiting jobs, reminders, idle robots."""
+        self.pilot.step()
         old = [k for k, v in self.blocks.items() if v < self.t]
         if old:
             for k in old:

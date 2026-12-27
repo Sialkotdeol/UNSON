@@ -9,6 +9,7 @@ safety: {slow: 0.6, stop: 0.3, command_timeout: 0.3, link_stable: 2.0, tilt_deg:
 battery: {capacity_wh: 83, low: 0.20, full: 0.95, charger_w: 60, base_w: 13, fast_forward: 1}
 guest: {lost_seconds: 30, behind: 2.2}
 min_on_duty: 4
+autopilot: true      # idle robots find their own work: stand at busy places, look for lost things, do night rounds
 web: {port: 8080, pin: "2468"}
 # Design option, not in the 3D design: two small glides under the front, 2 mm above the floor, so the robot cannot nod forward
 design: {front_glides: false}

@@ -4,6 +4,7 @@ import threading
 import numpy as np
 
 from sim.cameras import Cameras
+from team import finder
 from team.vision import Vision
 
 
@@ -16,6 +17,11 @@ class Stage:
         self.pictures = {}                              # robot -> last camera picture with boxes
         self.last_shot = np.full(self.w.n, -9.0)
         self.busy = None
+        self.finder, self.finding = None, None          # object finder, loaded when it is needed first
+        team.can_find = vision and all(f.is_file() for f in finder.FILES)
+        self.sought_t = {}
+        for r in run.robots:
+            r.seeking = None
         self.reports = []
         self.taps = []                                  # guests about to press a face: (time, robot, happy)
         self.rng = np.random.default_rng(self.w.cfg["seed"])
@@ -51,6 +57,10 @@ class Stage:
                 if dist[j] < 3.0:
                     self.guest[i] = j
                     P.guest(j, i, loses_interest=self.interest)
+            elif k == "say" and d.get("key") == "will_guide":       # the person who spoke comes closer
+                r = self.run.robots[i]
+                s = self.team.site.stops["welcome"] if r.docked else r.p
+                self.call_guest(s[:2] + 1.1 * np.array([np.cos(s[2]), np.sin(s[2])]))
             elif k == "say" and d.get("key") == "handover" and i in self.guest:
                 j = self.guest.pop(i)
                 self.guest[d["to"]] = j
@@ -78,6 +88,8 @@ class Stage:
                 self.w.take_item(self.team.robots[i].job_info.get("item", "parcel"))
             elif k == "report":
                 self.reports.append(dict(t=t, robot=i, what=d["what"], at=d["at"], picture=self.pictures.get(i), lost=bool(d.get("lost"))))
+                if d.get("lost") and self.pictures.get(i) and "found" not in d["what"]:
+                    self._name(self.reports[-1], self.run.robots[i])
         for q in [q for q in self.taps if t > q[0]]:
             self.taps.remove(q)
             self.team.do_rate(q[1], q[2])
@@ -90,6 +102,53 @@ class Stage:
         self.pushes = [p for p in self.pushes if t < p[1] or self.w.push(p[0], 0, 0)]
         if self.vision:
             self._look()
+            self._seek()
+
+    # ---------- finding things by name ----------
+    def _work(self, f):
+        """Slow picture work: beside the simulation when live, in step with it in the tests."""
+        def go():
+            self.finder = self.finder or finder.Finder(5 if self.live else 2)
+            f()
+        if self.live:
+            self.finding = threading.Thread(target=go, daemon=True)
+            self.finding.start()
+        else:
+            go()
+
+    def _name(self, report, r):
+        if not self.team.can_find:
+            return
+        img, d = report["picture"][0], np.array(report["at"][:2]) - r.p[:2]
+        b = float((np.arctan2(d[1], d[0]) - r.p[2] + np.pi) % (2 * np.pi) - np.pi)
+
+        def f():
+            n = self.finder.name(img, b)
+            if n:
+                report["what"] = n
+                self.team.alert(f"The thing that {r.name} found looks like this: {n}", at=report["at"])
+        self._work(f)
+
+    def _seek(self):
+        """Robots that look for something: search their newest picture every 2.5 s."""
+        if self.finding and self.finding.is_alive():
+            return
+        for r in self.run.robots:
+            if r.seeking and self.w.t - self.sought_t.get(r.i, -9) > 2.5:
+                self.sought_t[r.i] = t = self.w.t
+                img, p, thing = self.cams.shot(r.i), r.p.copy(), r.seeking
+
+                def f():
+                    a = self.finder.find(img, thing)
+                    s = r.to_robot(r.strangers()) if len(r.strangers()) else np.zeros((0, 2))      # distance from the LiDAR when it sees something there
+                    k = np.abs(np.arctan2(s[:, 1], s[:, 0]) - a["bearing"]) < .06
+                    n = float(np.hypot(*s[k].T).min()) + .08 if k.sum() >= 2 else a["distance"]
+                    g = p[2] + a["bearing"]
+                    r.sought = dict(**a, t=t, xy=[float(p[0] + n * np.cos(g)), float(p[1] + n * np.sin(g))])
+                    if a["score"] > finder.SURE:
+                        self.pictures[r.i] = (img, [])
+                self._work(f)
+                return
 
     # ---------- cameras ----------
     def _look(self):

@@ -1,8 +1,24 @@
 """Finds people in a robot's camera picture with YOLO pose. No faces are recognised and nothing is stored."""
+import cv2
 import numpy as np
 import onnxruntime as ort
 
 from common.site import ROOT
+
+
+def clothes(img, box):
+    """Colours of someone's clothes as a short list of numbers. No face, and it is forgotten after the trip."""
+    x, y, w, h = box
+    a = img[int(max(y + .22 * h, 0)):int(max(y + .85 * h, 0)), int(max(x + .3 * w, 0)):int(max(x + .7 * w, 0))]
+    if a.size < 60:
+        return None
+    H = cv2.calcHist([cv2.cvtColor(a, cv2.COLOR_RGB2HSV)], [0, 1, 2], None, [12, 3, 3], [0, 180, 0, 256, 0, 256]).ravel()
+    return np.sqrt(H / H.sum())
+
+
+def alike(a, b):
+    """0 = other clothes, 1 = the same."""
+    return 1.0 if a is None or b is None else float(a @ b)
 
 
 class Vision:
@@ -32,7 +48,7 @@ class Vision:
             k = b[5:].reshape(17, 3)
             # raised hand: the wrist is above the shoulder and the forearm points up (joints: 5-6 shoulders, 7-8 elbows, 9-10 wrists)
             hand = any(k[j][2] > .5 and k[j][1] < min(k[j - 4][1] - .05 * h, k[j - 2][1] - .08 * h) for j in (9, 10))
-            out.append(dict(box=[float(v) for v in (cx - w / 2, cy - h / 2 - 12, w, h)], score=float(b[4]), hand=bool(hand),
+            out.append(dict(box=[float(v) for v in (cx - w / 2, cy - h / 2 - 12, w, h)], score=float(b[4]), hand=bool(hand), look=clothes(img, (cx - w / 2, cy - h / 2 - 12, w, h)),
                             bearing=float(np.radians((320 - cx) * .25)), height_deg=float(h * .25)))
         return out
 
