@@ -10,6 +10,11 @@ Everything UNISON uses that we did not make ourselves.
 | Noto Sans (in `web/fonts`) | https://fonts.google.com/noto | SIL Open Font License 1.1 |
 | YOLO26s-pose (in `models/`) | https://github.com/ultralytics/ultralytics | **AGPL-3.0**: a product that uses it must be open source too, or needs a paid licence |
 | Multilingual E5 small (in `voice_app/model`) | https://huggingface.co/intfloat/multilingual-e5-small, ONNX files from Xenova | MIT |
+| Qwen3-ASR-0.6B, speech to text (in `voice_app/model/speech`) | https://huggingface.co/Qwen/Qwen3-ASR-0.6B | Apache 2.0 |
+| Silero VAD, notices speech (in `models/ai`) | https://github.com/snakers4/silero-vad, ONNX file from onnx-community | MIT |
+| Grounding DINO tiny, finds things by name (in `models/ai`) | https://huggingface.co/IDEA-Research/grounding-dino-tiny, ONNX file from onnx-community | Apache 2.0 |
+| Depth Anything V2 small, metric indoor (in `models/ai`) | https://huggingface.co/depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf | Apache 2.0 |
+| qwen-asr, Transformers | https://github.com/QwenLM/Qwen3-ASR, https://github.com/huggingface/transformers | Apache 2.0 |
 | ONNX Runtime, ONNX | https://onnxruntime.ai | MIT, Apache 2.0 |
 | tokenizers | https://github.com/huggingface/tokenizers | Apache 2.0 |
 | PyTorch | https://pytorch.org | BSD 3-Clause |

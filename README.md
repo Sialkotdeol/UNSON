@@ -17,6 +17,10 @@ Five small indoor robots that work as one team, in a live simulation. Unified Ne
 | `./unison.sh train` | Trains AI skills (paused: see [train/README.md](train/README.md)) |
 | `./unison.sh check` | Quick check of the robot model |
 
+## Talking to the robots
+
+Hold **Hold to talk**, or switch on **Listen for "Hey UNISON"**. Examples: "Hey UNISON, take me to the auditorium", "find my blue suitcase", "give us a tour", "stop". Spoken orders become one of a few fixed commands. No AI model steers a robot, and no sound is stored.
+
 Phones on the same Wi-Fi can look with `./unison.sh start --wifi`. Controls from a phone need the PIN in `config/team.yaml`.
 
 In the 3D view: drag to turn, scroll to zoom, arrow keys to drive the chosen robot, space bar to stop all.
@@ -26,7 +30,7 @@ In the 3D view: drag to turn, scroll to zoom, arrow keys to drive the chosen rob
 1. Install Ubuntu 26.04, ROS 2 Lyrical and `uv`.
 2. `uv venv --system-site-packages .venv`
 3. `uv pip install -r requirements.txt`
-4. `tools/get_model.sh` downloads the language model once (135 MB). After that no internet is needed.
+4. `tools/get_model.sh` downloads the smaller AI models once (345 MB). `tools/get_model.sh all` also gets speech to text and the camera backup (about 4 GB). After that no internet is needed.
 
 ## Folders
 
@@ -35,7 +39,7 @@ In the 3D view: drag to turn, scroll to zoom, arrow keys to drive the chosen rob
 | `sim/` | MuJoCo physics, sensors, people. The only part that knows the true positions |
 | `robot/` | One robot: safety controller, localisation, driving, docking, arms. Sensor data only |
 | `team/` | Jobs, words, cover swaps, camera detection, the day show |
-| `voice_app/` | Answers from the role's facts file, in English |
+| `voice_app/` | Answers from the role's facts file, speech to text, and spoken orders, in English |
 | `web/` | Server, 3D view, dashboard, robot faces |
 | `ros/` | ROS 2 bridge, messages, Nav2 and SLAM |
 | `train/` | AI training and the fair comparison |
