@@ -1,4 +1,4 @@
-"""Voice app: answers questions over HTTP on port 8000 (this laptop only). POST /ask {text, role, lang}."""
+"""Voice app: answers questions over HTTP on port 8000 (this laptop only). POST /ask {text, role}."""
 from functools import lru_cache
 
 from aiohttp import web
@@ -15,7 +15,7 @@ async def ask(req):
     role = d.get("role", "event_host")
     if not (ROLES / f"{role}.yaml").is_file() or not role.replace("_", "").isalnum():
         return web.json_response({"error": "unknown role"}, status=404)
-    return web.json_response(brain(role).answer(str(d["text"])[:400], d.get("lang")))
+    return web.json_response(brain(role).answer(str(d["text"])[:400]))
 
 
 if __name__ == "__main__":

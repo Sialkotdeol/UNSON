@@ -545,21 +545,19 @@ class Robot:
         """Straight, exact last stretch into a line of robots. pose: x, y, facing."""
         end = self.t + limit
         self.safety.narrow = True
-        again, tries, waited = False, 0, 0
+        again, tries, held = False, 0, 0
         while self.t < end:
             c, s = np.cos(pose[2]), np.sin(pose[2])
             local = lambda q: (c * (q[0] - pose[0]) + s * (q[1] - pose[1]), -s * (q[0] - pose[0]) + c * (q[1] - pose[1]))
             (x, y), th = local(self.p), wrap(self.p[2] - pose[2])
             if x > -.004:
                 break
-            if not again and abs(y) > .035 and x > -.28 and tries < 2:              # too far to the side: back up and try again
+            held = held + 1 if self.safety.reason == "something in the way" and not again else 0
+            if held > 60 or not again and abs(y) > .035 and x > -.28 and tries < 2:              # too far to the side: back up and try again
                 again, tries, since = True, tries + 1, self.t
-            elif again and (x < -.50 or self.t - since > 3):
+            elif again and (x < -.55 or self.t - since > 3):
                 again = False
-            beside = [m for m in self.mates.values() for a, b in [local(m["p"])] if .02 < a - x < .40 and a < -.06 and abs(b - y) < .285]
             v = min(speed, .03 + 1.1 * -x) * float(np.clip(1.25 - 9 * abs(y), .15, 1))
-            if beside and waited < 150:                                            # a team mate ahead is still driving in: wait (3 s at most), or our arm hooks it
-                v, waited = 0.0, waited + 1
             aim = np.clip(-5 * y, -.9, .9)
             if again:
                 v, aim = -.13, np.clip(4 * y, -.4, .4)

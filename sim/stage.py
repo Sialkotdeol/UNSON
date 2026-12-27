@@ -145,7 +145,10 @@ class Stage:
         elif kind == "child":
             i = next((j for j in range(P.n) if P.kind[j] == "child"), 0)
             lead = max(w.speed(robot), .1) * 1.0 + .55
-            P.script(i, [ahead(lead, -2.2), ahead(lead, 2.2)], 2.0, hold=6)
+            a, b = sorted([ahead(lead, -2.2), ahead(lead, 2.2)], key=lambda q: np.hypot(*(P.p[i] - q)))
+            if np.hypot(*(P.p[i] - a)) > 2:                            # too far away to be there in time
+                P.p[i] = a
+            P.script(i, [b], 2.0, hold=6)
         elif kind == "glass":
             w.set_prop("glass", *ahead(1.6), np.degrees(a)) if on else w.set_prop("glass")
         elif kind == "low_box":

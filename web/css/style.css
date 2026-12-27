@@ -1,12 +1,8 @@
 @font-face{font-family:"Noto Sans";src:url(/fonts/NotoSans-Regular.ttf);font-weight:400}
 @font-face{font-family:"Noto Sans";src:url(/fonts/NotoSans-Bold.ttf);font-weight:600 800}
-@font-face{font-family:"Noto Sans Devanagari";src:url(/fonts/NotoSansDevanagari-Regular.ttf);font-weight:400;unicode-range:U+900-97F,U+200C-200D}
-@font-face{font-family:"Noto Sans Devanagari";src:url(/fonts/NotoSansDevanagari-Bold.ttf);font-weight:600 800;unicode-range:U+900-97F,U+200C-200D}
-@font-face{font-family:"Noto Sans Gurmukhi";src:url(/fonts/NotoSansGurmukhi-Regular.ttf);font-weight:400;unicode-range:U+A00-A7F,U+964-965,U+200C-200D}
-@font-face{font-family:"Noto Sans Gurmukhi";src:url(/fonts/NotoSansGurmukhi-Bold.ttf);font-weight:600 800;unicode-range:U+A00-A7F,U+964-965,U+200C-200D}
 :root{--navy:#0E3B43;--deep:#0a2c33;--teal:#1F7A7A;--amber:#F6A821;--green:#34D3A6;--white:#FFFDF7;--red:#C8232C;--line:rgba(255,253,247,.14);--soft:#a9c9c4}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--deep);color:var(--white);font:15px/1.4 "Noto Sans","Noto Sans Devanagari","Noto Sans Gurmukhi",sans-serif}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--deep);color:var(--white);font:15px/1.4 "Noto Sans",sans-serif}
 header{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--navy);flex-wrap:wrap}h1{font-size:21px;margin:0;letter-spacing:.06em}#clock{font-size:21px;font-weight:700;color:var(--amber);font-variant-numeric:tabular-nums}.space{flex:1}
 .pill{padding:3px 11px;border-radius:99px;background:rgba(52,211,166,.16);color:#a5f0dc;font-size:13px}.pill.warn{background:rgba(246,168,33,.2);color:#ffd48a}
 button,select,input{font:inherit;color:inherit;border:1px solid var(--line);background:rgba(255,253,247,.07);border-radius:9px;padding:8px 11px;min-width:0}button{cursor:pointer;font-weight:600}button:hover{background:rgba(255,253,247,.15)}:focus-visible{outline:2px solid var(--amber);outline-offset:2px}select option{color:#0a2c33;background:#fff}input::placeholder{color:#8fb0ab}

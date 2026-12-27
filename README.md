@@ -35,7 +35,7 @@ In the 3D view: drag to turn, scroll to zoom, arrow keys to drive the chosen rob
 | `sim/` | MuJoCo physics, sensors, people. The only part that knows the true positions |
 | `robot/` | One robot: safety controller, localisation, driving, docking, arms. Sensor data only |
 | `team/` | Jobs, words, cover swaps, camera detection, the day show |
-| `voice_app/` | Answers from the role's facts file, in English, Hindi and Punjabi |
+| `voice_app/` | Answers from the role's facts file, in English |
 | `web/` | Server, 3D view, dashboard, robot faces |
 | `ros/` | ROS 2 bridge, messages, Nav2 and SLAM |
 | `train/` | AI training and the fair comparison |

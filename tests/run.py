@@ -76,8 +76,8 @@ def main(quick, only):
     suites = [s for s in SUITES if not only or any(o in s[1] or o in s[0].lower() for o in only)]
     todo = [(n, f, e, k) for n, f, c, _, e, _ in suites for k in range(min(c, 2) if quick else c) if not (quick and f in ("soak", "full_day"))]
     rows = []
-    for lang, name in (("en", "Answer questions"), ("hi", "Answer in Hindi"), ("pa", "Answer in Punjabi")) if not only else ():
-        d, _ = S.answers(lang)
+    for name in ("Answer questions",) if not only else ():
+        d, _ = S.answers()
         rows.append(dict(name=name, ok=d["ok"], result=f"{d['right']} of {d['asked']} right, slowest {d['slowest_s'] * 1000:.0f} ms", fails=[dict(k=0, why=d["why"])] if d["wrong"] else []))
     with ProcessPoolExecutor(int(os.environ.get("PROCS", 6))) as ex:
         for i, f in enumerate(as_completed([ex.submit(job, a) for a in todo])):

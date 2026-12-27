@@ -1,4 +1,4 @@
-"""Compares sentences by meaning with a small language model (multilingual E5), on this laptop. English, Hindi and Punjabi."""
+"""Compares sentences by meaning with a small language model (multilingual E5), on this laptop."""
 from pathlib import Path
 
 import numpy as np

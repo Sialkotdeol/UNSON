@@ -104,7 +104,7 @@ export class RobotView {
       case 'happy': eyes(200, 1, 0, true); mouth(340, 70); break;
       case 'wait': eyes(190, .9, Math.sin(t * 2) * 40); g.fillStyle = C.amber; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(340 + i * 60, 370, Math.floor(t * 3) % 3 === i ? 17 : 10, 0, 7); g.fill(); } break;
       case 'busy': eyes(180, .85); g.strokeStyle = C.amber; g.lineWidth = 14; g.beginPath(); g.arc(400, 370, 38, t * 4, t * 4 + 4.4); g.stroke(); break;
-      case 'ask': eyes(150, .8); mouth(270, 46); [['English', C.teal], ['हिन्दी', '#a86f12'], ['ਪੰਜਾਬੀ', '#2f6690']].forEach(([w, c], i) => { g.fillStyle = c; g.beginPath(); g.roundRect(40 + i * 245, 335, 230, 92, 28); g.fill(); g.fillStyle = '#fffdf7'; g.font = `700 44px ${FONT}`; g.fillText(w, 155 + i * 245, 383); }); break;
+      case 'ask': eyes(150, .8); mouth(270, 46); g.fillStyle = C.teal; g.beginPath(); g.roundRect(220, 335, 360, 92, 28); g.fill(); g.fillStyle = '#fffdf7'; g.font = `700 48px ${FONT}`; g.fillText('Ask me', 400, 383); break;
       case 'battery': { const b = n.battery; g.strokeStyle = '#bfe0ff'; g.lineWidth = 12; g.beginPath(); g.roundRect(240, 130, 300, 150, 26); g.stroke(); g.fillStyle = '#bfe0ff'; g.fillRect(552, 178, 20, 54); g.fillStyle = b < .2 ? C.red : '#4aa3ff'; g.beginPath(); g.roundRect(256, 146, Math.max(14, 268 * b), 118, 16); g.fill(); g.fillStyle = '#fffdf7'; g.font = `800 74px ${FONT}`; g.fillText(`${Math.round(b * 100)}%`, 400, 360); break; }
       default: eyes(); mouth(355, 52);
     }

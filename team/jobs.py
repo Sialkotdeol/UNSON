@@ -8,33 +8,36 @@ from common.site import rot
 from robot.robot import wrap
 
 TEXT = {
-    "follow": {"en": "Please follow me.", "hi": "कृपया मेरे साथ आइए।", "pa": "ਕਿਰਪਾ ਕਰਕੇ ਮੇਰੇ ਨਾਲ ਆਓ।"},
-    "waiting": {"en": "I am waiting for you. Please come with me.", "hi": "मैं आपका इंतज़ार कर रहा हूँ। कृपया मेरे साथ आइए।", "pa": "ਮੈਂ ਤੁਹਾਡੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹਾਂ। ਕਿਰਪਾ ਕਰਕੇ ਮੇਰੇ ਨਾਲ ਆਓ।"},
-    "arrived": {"en": "We have arrived. Thank you!", "hi": "हम पहुँच गए हैं। धन्यवाद!", "pa": "ਅਸੀਂ ਪਹੁੰਚ ਗਏ ਹਾਂ। ਧੰਨਵਾਦ!"},
-    "handover": {"en": "My battery is low. Please go on with my friend.", "hi": "मेरी बैटरी कम है। कृपया मेरे साथी के साथ जाइए।", "pa": "ਮੇਰੀ ਬੈਟਰੀ ਘੱਟ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਮੇਰੇ ਸਾਥੀ ਨਾਲ ਜਾਓ।"},
-    "coming": {"en": "Hello, you raised your hand. How can I help?", "hi": "नमस्ते, आपने हाथ उठाया। मैं क्या मदद करूँ?", "pa": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਤੁਸੀਂ ਹੱਥ ਚੁੱਕਿਆ। ਮੈਂ ਕੀ ਮਦਦ ਕਰਾਂ?"},
-    "delivery": {"en": "Your delivery is here. Please take it from the tray.", "hi": "आपका सामान आ गया है। कृपया ट्रे से ले लीजिए।", "pa": "ਤੁਹਾਡਾ ਸਮਾਨ ਆ ਗਿਆ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਟਰੇ ਤੋਂ ਲੈ ਲਓ।"},
-    "queue": {"en": "Welcome! The queue is moving. Please keep to the left.", "hi": "स्वागत है! कतार चल रही है। कृपया बाईं ओर रहें।", "pa": "ਜੀ ਆਇਆਂ ਨੂੰ! ਕਤਾਰ ਚੱਲ ਰਹੀ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਖੱਬੇ ਪਾਸੇ ਰਹੋ।"},
-    "exit": {"en": "Emergency. Please walk calmly to the exit. Follow the arrows.", "hi": "आपातकाल। कृपया शांति से निकास की ओर चलें। तीरों का पालन करें।", "pa": "ਐਮਰਜੈਂਸੀ। ਕਿਰਪਾ ਕਰਕੇ ਸ਼ਾਂਤੀ ਨਾਲ ਨਿਕਾਸ ਵੱਲ ਚੱਲੋ। ਤੀਰਾਂ ਦੇ ਪਿੱਛੇ ਜਾਓ।"},
-    "volunteer": {"en": "A volunteer is coming.", "hi": "स्वयंसेवक आ रहे हैं।", "pa": "ਵਲੰਟੀਅਰ ਆ ਰਿਹਾ ਹੈ।"},
+    "follow": "Please follow me.",
+    "waiting": "I am waiting for you. Please come with me.",
+    "arrived": "We have arrived. Thank you!",
+    "handover": "My battery is low. Please go on with my friend.",
+    "coming": "Hello, you raised your hand. How can I help?",
+    "delivery": "Your delivery is here. Please take it from the tray.",
+    "queue": "Welcome! The queue is moving. Please keep to the left.",
+    "exit": "Emergency. Please walk calmly to the exit. Follow the arrows.",
+    "volunteer": "A volunteer is coming.",
 }
 
 
-def speak(r, team, key, lang=None, **extra):
-    lang = lang or r.job_info.get("lang") or team.lang
-    r.say(TEXT[key][lang], lang, key)
+def speak(r, team, key, **extra):
+    r.say(TEXT[key], key=key)
     r.out[-1][1].update(extra)
 
 
 # ---------- words ----------
-def spell(r, team, slot, letters, back=.55):
-    """slot: where to stand (x, y, facing). letters: one or more letters to show in turn."""
+def spell(r, team, slot, letters, back=.55, beside=()):
+    """slot: where to stand (x, y, facing). letters: one or more letters to show in turn.
+    beside: places of the neighbours that must be almost there first."""
     out = np.array([np.cos(slot[2]), np.sin(slot[2])])
     r.light, r.face = "amber", {"mode": "eyes"}
     r.in_line = None
     for _ in range(4):
         if (yield from r.goto(slot[:2] - out * back, tol=.06)) is False:
             return False
+        end = r.t + 9
+        while r.t < end and not all(any(np.hypot(*(m["p"][:2] - q[:2])) < .32 for m in r.mates.values()) for q in beside):
+            yield
         if (yield from r.slide_in(slot, speed=.4)):
             break
     r.face, r.light = {"mode": "letter", "text": letters[0]}, "green"
@@ -187,9 +190,8 @@ def guide(r, team, start, stop, silent=False, guest=None, stops=None, first=0):
             if stops:
                 d = r.guest - r.p[:2]
                 yield from r.turn_to(np.arctan2(d[1], d[0]), tol=.1, limit=3)
-                lang = r.job_info.get("lang") or team.lang
-                text = team.role["tour"].get(s, {}).get(lang, team.stop_name(s))
-                r.say(text, lang)
+                text = team.role["tour"].get(s, {}).get("en", team.stop_name(s))
+                r.say(text)
                 r.face = {"mode": "caption", "text": text}
                 yield from r.wait(min(3 + len(text) * .045, 8))
                 if k < len(stops) - 1:
@@ -267,7 +269,7 @@ def attend(r, team, stop, offset, key, seconds):
     end = r.t + seconds
     while r.t < end:
         speak(r, team, key)
-        r.face = {"mode": "caption", "text": TEXT[key][team.lang]}
+        r.face = {"mode": "caption", "text": TEXT[key]}
         r.look = "slow"
         yield from r.wait(10)
     return True
@@ -360,9 +362,9 @@ def rounds(r, team, route):
 
 
 def emergency(r, team, spot, facing):
-    """Stand clear of the path and point to the nearest open exit, in three languages."""
+    """Stand clear of the path and point to the nearest open exit, and repeat the message."""
     r.light = "amber"
-    go, k, spoken = r.goto(np.array(spot[:2]), tol=.2, yaw=facing), 0, -9
+    go, spoken = r.goto(np.array(spot[:2]), tol=.2, yaw=facing), -9
     while True:
         try:
             next(go)
@@ -373,10 +375,8 @@ def emergency(r, team, spot, facing):
             continue
         spoken = r.t                                       # the arrow shows from the first second, also while driving
         d = team.exit_direction(r.p[:2])
-        r.face = {"mode": "arrow", "angle": float(wrap(d - r.p[2])), "text": TEXT["exit"][("en", "hi", "pa")[k % 3]]}
-        lang = ("en", "hi", "pa")[k % 3]
-        speak(r, team, "exit", lang)
-        k += 1
+        r.face = {"mode": "arrow", "angle": float(wrap(d - r.p[2])), "text": TEXT["exit"]}
+        speak(r, team, "exit")
 
 
 def go_to(r, team, xy, yaw=None):

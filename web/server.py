@@ -91,7 +91,7 @@ class Live:
                           quiet=r.quiet, ai=list(r.policies), pic=self.pic_seen.get(r.i, 0)))
         W = T.word
         return dict(k="i", n=self.serial, clock=T.clock_text(), robots=R, alerts=T.alerts[-25:], crowd=T.crowd(), seen_total=len(T.people_seen), on_duty=T.on_duty(), waiting=len(T.waiting),
-                    word=None if not W else dict(text=W["text"], ready=bool(W["ready"]), took=W.get("took")), role=T.role_id, role_name=T.role["name"], lang=T.lang, quiet=T.quiet,
+                    word=None if not W else dict(text=W["text"], ready=bool(W["ready"]), took=W.get("took")), role=T.role_id, role_name=T.role["name"], quiet=T.quiet,
                     auto=T.auto, voice=T.voice_on, emergency=T.emergency_on, blocked_exits=list(T.blocked_exits), unanswered=T.unanswered[-8:], survey=T.survey_data,
                     daylight=self.light_now(), speed=self.speed, paused=self.paused, clock_rate=T.clock_rate, ff=self.cfg["battery"]["fast_forward"], lag=round(self.lag, 2),
                     people=int(w.people.active.sum()), board=T.board_at, day=self.day.info() if self.day else None, ros=bool(self.ros and self.ros.clients), error=self.error,

@@ -49,7 +49,7 @@ class Day:
     def script(self):
         T, S, w = self.team, self.stage, self.live.run.world
         P = w.people
-        T.auto, T.clock_rate, T.lang = False, 1, "en"
+        T.auto, T.clock_rate = False, 1
         P.set_active(16)
         self.scene("08:45", "Good morning", "All five robots leave their charging bays and spell HELLO at the entrance.", kind="point", at=[1.8, 5.6], dist=5, side=-.6)
         yield from self.wait(1.5)
@@ -63,8 +63,8 @@ class Day:
 
         self.scene("09:15", "Guests arrive", "Two robots guide guests. The other three answer questions.", kind="job", job="guide")
         free = sorted(T.robots, key=lambda r: r.p[1])
-        T.do_guide("food_court", "welcome", "en", free[0].i)
-        T.do_guide("water", "help_desk", "en", free[1].i)
+        T.do_guide("food_court", "welcome", free[0].i)
+        T.do_guide("water", "help_desk", free[1].i)
         S.call_guest(np.array([1.1, 4.5]))
         S.call_guest(np.array([6.6, 3.2]))
         for r, s in zip(free[2:], ("lab", "exit_a", "workshop")):
@@ -72,9 +72,9 @@ class Day:
         yield from self.wait(17)
         T.do_ask("Where is the robotics lab?", free[2].i)
         yield from self.wait(6)
-        T.do_ask("पीने का पानी कहाँ है?", free[3].i)
+        T.do_ask("Where can I drink water?", free[3].i)
         yield from self.wait(6)
-        T.do_ask("ਵਾਸ਼ਰੂਮ ਕਿੱਥੇ ਹੈ?", free[2].i)
+        T.do_ask("Where is the washroom?", free[2].i)
         yield from self.wait(30, lambda: not any(r.job_name == "guide" for r in T.robots))
 
         self.scene("10:30", "The billboard moves", "One robot lifts the HALL B billboard with its two hooks and carries it to the right door.", kind="job", job="billboard")
@@ -86,7 +86,7 @@ class Day:
         yield from self.wait(7)
         self.scene("11:00", "Covering for each other", "One robot has a low battery. Another one takes over its guest, and it goes to charge.", kind="job", job="guide")
         S.call_guest(np.array([5.5, 3.4]))
-        T.do_guide("workshop", "help_desk", "en")
+        T.do_guide("workshop", "help_desk")
         old = next((r for r in T.robots if r.job_name == "guide"), None)
         yield from self.wait(40, lambda: old is None or "leg" in old.job_info)
         yield from self.wait(5)
@@ -112,7 +112,7 @@ class Day:
         S.trouble("child", r.i)
         yield from self.wait(18, lambda: r.job is None)
 
-        self.scene("15:30", "Emergency drill", "All robots stand clear of the path and point to the nearest exit, in three languages.", kind="point", at=[8, 5.5], dist=9, side=-2.4)
+        self.scene("15:30", "Emergency drill", "All robots stand clear of the path and point to the nearest exit.", kind="point", at=[8, 5.5], dist=9, side=-2.4)
         self.clear()
         T.do_emergency(True)
         yield from self.wait(24)

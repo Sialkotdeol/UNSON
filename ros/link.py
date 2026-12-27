@@ -92,7 +92,7 @@ class RosLink:
         elif k == "light" and a in ("green", "amber", "blue"):   # red belongs to the safety controller
             r.light = a
         elif k == "say":
-            r.say(a["text"], a["lang"] or "en")
+            r.say(a["text"], "en")
         elif k == "arms":
             r.arms = np.clip(np.array(a, float), -2.6, 2.6)
         elif k == "command":

@@ -6,8 +6,6 @@ posts:
 - welcome
 greeting:
   en: Hello! How can I help you?
-  hi: "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?"
-  pa: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?"
 name: Classroom helper
 site: library
 word: LEARN
@@ -17,34 +15,18 @@ facts:
     - who are you
     - what is your name
     - what can you do robot
-    - तुम कौन हो
-    - आपका नाम क्या है रोबोट
-    - ਤੁਸੀਂ ਕੌਣ ਹੋ
-    - ਤੁਹਾਡਾ ਨਾਮ ਕੀ ਹੈ ਰੋਬੋਟ
     a:
       en: "We are UNISON, a team of five robots. We guide guests, answer questions and carry small things."
-      hi: "हम यूनिसन हैं, पाँच रोबोटों की टीम। हम रास्ता दिखाते हैं, सवालों के जवाब देते हैं और छोटी चीज़ें ले जाते हैं।"
-      pa: "ਅਸੀਂ ਯੂਨੀਸਨ ਹਾਂ, ਪੰਜ ਰੋਬੋਟਾਂ ਦੀ ਟੀਮ। ਅਸੀਂ ਰਸਤਾ ਦਿਖਾਉਂਦੇ ਹਾਂ, ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦਿੰਦੇ ਹਾਂ ਅਤੇ ਛੋਟੀਆਂ ਚੀਜ਼ਾਂ ਲਿਜਾਂਦੇ ਹਾਂ।"
   makers:
     q:
     - who made you
     - who built these robots
     - "which university students created you"
-    - तुम्हें किसने बनाया
-    - रोबोट किसने बनाए
-    - ਤੁਹਾਨੂੰ ਕਿਸਨੇ ਬਣਾਇਆ
-    - ਰੋਬੋਟ ਕਿਸਨੇ ਬਣਾਏ
     a:
       en: "Ishminder Singh and Angadveer Singh Deol of Chandigarh University designed us."
-      hi: "हमें चंडीगढ़ विश्वविद्यालय के इशमिंदर सिंह और अंगदवीर सिंह देओल ने डिज़ाइन किया है।"
-      pa: "ਸਾਨੂੰ ਚੰਡੀਗੜ੍ਹ ਯੂਨੀਵਰਸਿਟੀ ਦੇ ਇਸ਼ਮਿੰਦਰ ਸਿੰਘ ਅਤੇ ਅੰਗਦਵੀਰ ਸਿੰਘ ਦਿਓਲ ਨੇ ਡਿਜ਼ਾਈਨ ਕੀਤਾ ਹੈ।"
   break:
     q:
     - when is the break
     - recess time
-    - छुट्टी कब होगी
-    - ਛੁੱਟੀ ਕਦੋਂ ਹੋਵੇਗੀ
     a:
       en: "Please ask your teacher when the break is."
-      hi: "ब्रेक कब है, यह कृपया अपने शिक्षक से पूछें।"
-      pa: "ਬ੍ਰੇਕ ਕਦੋਂ ਹੈ, ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਅਧਿਆਪਕ ਨੂੰ ਪੁੱਛੋ।"

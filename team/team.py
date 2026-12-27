@@ -12,14 +12,13 @@ from robot.robot import wrap
 from team import jobs
 from voice_app.brain import Brain
 
-LANG_NAMES = {"en": "English", "hi": "Hindi", "pa": "Punjabi"}
 
 
 class Team:
     def __init__(self, run, role=None):
         self.run, self.site, self.robots, self.cfg = run, run.world.site, run.robots, run.cfg
         self.grid = run.robots[0].grid
-        self.lang, self.quiet = "en", False
+        self.quiet = False
         self.alerts, self.unanswered, self.log = [], [], []
         self.jobs = {}                         # robot -> job record, so that it can be handed over
         self.waiting = []                      # jobs with no free robot yet
@@ -37,7 +36,6 @@ class Team:
         self.events = []                       # what the robots said and did, for the view and the simulated people
         self.queue_sent = -999
         self.voice_on = False
-        self.lang_job = None
         self.on_duty_low = 0.0
         self.set_role(role or self.cfg["role"])
         run.hooks.append(self.step)
@@ -121,7 +119,8 @@ class Team:
         a, b = linear_sum_assignment(cost + 1e-3 * cost ** 2)             # shortest total way; the small extra keeps paths from crossing
         self.word, self.word_t = dict(text=text, pages=pages, robots=[team[i].i for i in a], start=self.t, ready=None, hold=hold), self.t
         for i, k in zip(a, b):
-            self.give(team[i], "spell", jobs.spell(team[i], self, slots[k], letters[k], back=.95 if k % 2 else .5), text=text)   # staggered, so they do not wait for each other
+            self.give(team[i], "spell", jobs.spell(team[i], self, slots[k], letters[k], back=.95 if k % 2 else .5,
+                                                    beside=[slots[j] for j in (k - 1, k + 1) if j < n] if k % 2 else []), text=text)   # staggered, so they do not wait for each other
         return f"{len(a)} robots spell {text}" + (f" in {pages} parts" if pages > 1 else "")
 
     def word_page(self):
@@ -148,15 +147,15 @@ class Team:
     def do_spell(self, text, **_):
         return self.spell(text)
 
-    def do_guide(self, stop, start="welcome", lang=None, robot=None, xy=None):
+    def do_guide(self, stop, start="welcome", robot=None, xy=None):
         begin = np.array(xy) if xy else start
         at = begin[:2] if xy else self.site.stops[start][:2]
-        return self.assign("guide", at, lambda r: jobs.guide(r, self, begin, stop, self.quiet), robot, stop=stop, lang=lang or self.lang, start=start)
+        return self.assign("guide", at, lambda r: jobs.guide(r, self, begin, stop, self.quiet), robot, stop=stop, start=start)
 
-    def do_tour(self, start="welcome", lang=None, robot=None):
+    def do_tour(self, start="welcome", robot=None):
         stops = list(self.role["tour"]) or [s for s in self.site.d["rounds"] if s != start][:4]
         return self.assign("tour", self.site.stops[start][:2], lambda r: jobs.guide(r, self, start, None, self.quiet, stops=stops), robot,
-                           stop=stops[0], stops=stops, lang=lang or self.lang, start=start)
+                           stop=stops[0], stops=stops, start=start)
 
     def do_deliver(self, stop, start="help_desk", robot=None):
         if start not in self.site.stops:
@@ -180,19 +179,18 @@ class Team:
             return "The billboard is already there"
         return self.assign("billboard", self.site.stands[a][:2], lambda r: jobs.billboard(r, self, a, b), robot, to=b)
 
-    def do_announce(self, text, robot=None, lang=None):
-        lang = lang or jobs_lang(text) or self.lang
+    def do_announce(self, text, robot=None):
         for r in self.robots if robot is None else [self.robots[robot]]:
-            r.say(text, lang, "announce")
+            r.say(text, key="announce")
             r.job_info["answer_until"] = self.t + 8
             r.face_until = (self.t + 8, r.face, r.light)
             r.face, r.light = {"mode": "caption", "text": text}, "amber"
 
-    def do_ask(self, text, robot=None, lang=None):
+    def do_ask(self, text, robot=None):
         """A typed or spoken question. The answer comes from the facts file."""
-        a = self.answer(text, lang)
+        a = self.answer(text)
         r = self.robots[robot] if robot is not None else self.pick(self.site.stops["welcome"][:2]) or self.robots[0]
-        r.say(a["text"], a["lang"], "answer")
+        r.say(a["text"], key="answer")
         r.face_until = (self.t + 8, r.face, r.light)
         r.face, r.light = {"mode": "caption", "text": a["text"]}, "amber"
         if a["kind"] == "health":
@@ -202,16 +200,16 @@ class Team:
             self.alert(f"{r.name} needs a volunteer: “{text}”", "amber", r.p)
         return a["text"]
 
-    def answer(self, text, lang=None):
+    def answer(self, text):
         """Ask the voice app; if it is off, use the same facts with simple matching here."""
         if self.voice_on:
             try:
-                q = urllib.request.Request("http://127.0.0.1:8000/ask", json.dumps(dict(text=text, role=self.role_id, lang=lang)).encode(),
+                q = urllib.request.Request("http://127.0.0.1:8000/ask", json.dumps(dict(text=text, role=self.role_id)).encode(),
                                            {"Content-Type": "application/json"})
                 return json.load(urllib.request.urlopen(q, timeout=1.5))
             except OSError:
                 self.voice_on = False
-        return self.brain.answer(text, lang)
+        return self.brain.answer(text)
 
     def do_help(self, xy, **_):
         return self.assign("help", xy, lambda r: jobs.help_person(r, self, xy), None, at=list(xy))
@@ -258,9 +256,6 @@ class Team:
     def do_cancel(self, robot):
         self.robots[robot].stop_job()
         self.robots[robot].face = {"mode": "eyes"}
-
-    def do_lang(self, lang):
-        self.lang = lang
 
     def do_quiet(self, on):
         self.quiet = bool(on)
@@ -337,23 +332,23 @@ class Team:
         (self.blocked_exits.add if on else self.blocked_exits.discard)(name)
 
     # ---------- cover for each other ----------
-    def cover(self, r):
+    def cover(self, r, early=False):
         """r cannot go on. Give its job to another robot, including a guest who is halfway."""
         rec, name = self.jobs.get(r.i), r.job_name
         if name not in ("guide", "tour", "host", "attend", "rounds"):
             return False
-        n = self.pick(r.p[:2], skip=[r.i])
+        n = self.pick(r.p[:2], skip=[r.i] + [q.i for q in self.robots if early and not (q.job is None and self.ok(q, .75))])
         if n is None:
             return False
         info = dict(r.job_info)
         self.log.append((self.t, "cover", dict(old=r.i, new=n.i, job=name)))
         if name in ("guide", "tour") and r.guest is not None and "leg" in info:
             r.job_info["swap"] = True
-            self.give(n, "take_over", jobs.take_over(n, self, r.i), old=r.i, job=name, **{k: v for k, v in info.items() if k in ("stop", "stops", "lang", "leg")})
+            self.give(n, "take_over", jobs.take_over(n, self, r.i), old=r.i, job=name, **{k: v for k, v in info.items() if k in ("stop", "stops", "leg")})
             return True
         if name in ("guide", "tour"):
             r.stop_job()
-            self.do_guide(info["stop"], info["start"], info["lang"], n.i) if name == "guide" else self.do_tour(info["start"], info["lang"], n.i)
+            self.do_guide(info["stop"], info["start"], n.i) if name == "guide" else self.do_tour(info["start"], n.i)
         elif name == "host":
             self.do_host(info["stop"], n.i)
         elif name == "rounds":
@@ -372,7 +367,7 @@ class Team:
         self.alert(f"{n.name} covers for {r.name} and takes the guest", "green")
         stops = info.get("stops")
         self.give(n, info["job"], jobs.guide(n, self, None, info["stop"], self.quiet, guest=guest, stops=stops, first=info.get("leg", 0) if stops else 0),
-                  stop=info["stop"], stops=stops, lang=info.get("lang"), start="welcome")
+                  stop=info["stop"], stops=stops, start="welcome")
         jobs.speak(n, self, "follow")
 
     # ---------- every step ----------
@@ -493,9 +488,9 @@ class Team:
         # charge one robot early, so that they do not all run low together
         R = [r for r in self.robots if r.sen is not None]
         early = None
-        if self.auto and len(R) > 1 and not self.word and not any(r.job_name == "charge" or r.sen["charging"] and r.sen["battery"] < .6 for r in R):
-            weak = min(R, key=lambda r: r.sen["battery"])
-            early = weak if weak.sen["battery"] < .45 and weak.job_name in ("idle", "host", "rounds", "attend") else None
+        if self.auto and len(R) > 1 and not self.word and sum(r.job_name == "charge" and r.sen["battery"] < .9 for r in R) < 2:
+            weak = min((r for r in R if r.job_name != "charge"), key=lambda r: r.sen["battery"], default=None)
+            early = weak if weak and weak.sen["battery"] < .65 and (weak.job is None or weak.job_name in ("host", "rounds", "attend") and any(q.job is None and self.ok(q, .75) for q in R)) else None
         for r in R:
             if r.job_info.get("sampling") and r.job_name == "survey":
                 self.survey_data["points"].append((round(float(r.p[0]), 2), round(float(r.p[1]), 2), self.run.world.env_at(r.i, r.job_info["sampling"])))
@@ -503,7 +498,7 @@ class Team:
             if (low or r.safety.latched in ("red button",)) and r.job is not None and r.job_name not in ("charge", "billboard", "deliver", "emergency", "park"):
                 if any(j["name"] == "take_over" and j["info"]["old"] == r.i for j in self.jobs.values()):
                     continue
-                handing = self.cover(r)
+                handing = self.cover(r, r is early)
                 if not handing and (r.sen["battery"] < .12 or r.job_name not in ("guide", "tour")):
                     r.stop_job()
             if low and r.job is None and not r.safety.latched and not r.sen["charging"]:
@@ -527,9 +522,3 @@ class Team:
         if self.auto and not self.emergency_on and self.crowd().get("food", 0) >= 5 and self.t - self.queue_sent > 90:
             self.alert("The cameras see a queue at the food court. Two robots go there.", "amber")
             self.do_queue()
-
-
-def jobs_lang(text):
-    from voice_app.brain import language
-    k = language(text)
-    return k if k != "en" else None

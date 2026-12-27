@@ -143,5 +143,5 @@ let fixed = null;
 function resize() { const w = fixed?.[0] ?? view.clientWidth, h = fixed?.[1] ?? view.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); fx.set(ui.prefs.quality, w, h); if (fixed) { renderer.setPixelRatio(1); renderer.setSize(w, h, false); fx.composer.setSize(w, h); fx.target.setSize(w, h); fx.ao?.uniforms.size.value.set(w, h); } cv.style.width = cv.style.height = '100%'; }
 new ResizeObserver(() => site && resize()).observe(view);
 window.unison = { app, camera, controls, robots: () => robots, stats: () => ({ fps, frames, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, quality: fx.level }), V, ui };
-await document.fonts.load('700 40px "Noto Sans"'); await Promise.all([document.fonts.load('700 40px "Noto Sans Devanagari"', 'हि'), document.fonts.load('700 40px "Noto Sans Gurmukhi"', 'ਪੰ'), loadRobot(), loadPeople()]);
+await document.fonts.load('700 40px "Noto Sans"'); await Promise.all([loadRobot(), loadPeople()]);
 renderer.info.autoReset = true; connect(); frame();

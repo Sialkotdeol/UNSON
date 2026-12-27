@@ -7,7 +7,7 @@ Everything UNISON uses that we did not make ourselves.
 | MuJoCo, MuJoCo Warp | https://github.com/google-deepmind/mujoco, https://github.com/google-deepmind/mujoco_warp | Apache 2.0 |
 | NVIDIA Warp | https://github.com/NVIDIA/warp | Apache 2.0 |
 | three.js r188 (in `web/vendor/three`) | https://threejs.org | MIT |
-| Noto Sans, Noto Sans Devanagari, Noto Sans Gurmukhi (in `web/fonts`) | https://fonts.google.com/noto | SIL Open Font License 1.1 |
+| Noto Sans (in `web/fonts`) | https://fonts.google.com/noto | SIL Open Font License 1.1 |
 | YOLO26s-pose (in `models/`) | https://github.com/ultralytics/ultralytics | **AGPL-3.0**: a product that uses it must be open source too, or needs a paid licence |
 | Multilingual E5 small (in `voice_app/model`) | https://huggingface.co/intfloat/multilingual-e5-small, ONNX files from Xenova | MIT |
 | ONNX Runtime, ONNX | https://onnxruntime.ai | MIT, Apache 2.0 |

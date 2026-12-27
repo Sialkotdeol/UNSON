@@ -309,8 +309,8 @@ def delivery(k):
 
 
 # ---------- answers ----------
-def answers(lang, file="questions"):
-    """Every test question once. Right = the right fact, in the right language (or honestly 'I do not know')."""
+def answers(file="questions"):
+    """Every test question once. Right = the right fact (or honestly 'I do not know')."""
     import time
 
     import yaml
@@ -318,15 +318,15 @@ def answers(lang, file="questions"):
     from voice_app.brain import Brain
     from voice_app.meaning import load as load_meaning
     b, wrong, n, slow = Brain("event_host", load_meaning()), [], 0, 0.0
-    for fact, qs in yaml.safe_load((ROOT / f"tests/{file}.yaml").read_text())[lang].items():
+    for fact, qs in yaml.safe_load((ROOT / f"tests/{file}.yaml").read_text())["en"].items():
         for q in qs:
             t = time.time()
             a = b.answer(q)
             slow = max(slow, time.time() - t)
             n += 1
-            if (a["fact"] or "unknown") != fact or a["lang"] != lang:
+            if (a["fact"] or "unknown") != fact:
                 wrong.append(f"{q} -> {a['fact'] or 'unknown'}")
-    return dict(ok=n - len(wrong) >= (.85 if lang == "en" else .8) * n, model=b.meaning is not None, right=n - len(wrong), asked=n, slowest_s=round(slow, 3), wrong=wrong, why="; ".join(wrong)), None
+    return dict(ok=n - len(wrong) >= .85 * n, model=b.meaning is not None, right=n - len(wrong), asked=n, slowest_s=round(slow, 3), wrong=wrong, why="; ".join(wrong)), None
 
 
 # ---------- the team ----------
@@ -345,7 +345,6 @@ def role_change(k):
     c = load("team")
     c["role"] = role
     R, T, S = make(load(f"roles/{role}")["site"], people=10, seed=700 + k, role=role, cfg=c, vision=True)
-    T.lang = "en"
     fact = next(iter(T.role["facts"].values()))
     a = T.brain.answer(fact["q"][0])
     ok = a["text"] == fact["a"]["en"]

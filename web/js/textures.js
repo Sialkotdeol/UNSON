@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export const C = { navy: '#0E3B43', teal: '#1F7A7A', amber: '#F6A821', green: '#34D3A6', white: '#FFFDF7', red: '#C8232C' };
-export const FONT = '"Noto Sans","Noto Sans Devanagari","Noto Sans Gurmukhi",sans-serif';
+export const FONT = '"Noto Sans",sans-serif';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

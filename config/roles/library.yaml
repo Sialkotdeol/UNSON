@@ -7,8 +7,6 @@ posts:
 - issue_desk
 greeting:
   en: Hello! How can I help you?
-  hi: "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?"
-  pa: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?"
 name: Library helper
 site: library
 word: READ
@@ -17,88 +15,50 @@ facts:
     q:
     - where are the science books
     - "physics chemistry biology section"
-    - विज्ञान की किताबें कहाँ हैं
-    - ਵਿਗਿਆਨ ਦੀਆਂ ਕਿਤਾਬਾਂ ਕਿੱਥੇ ਹਨ
     a:
       en: "Science books are on the first shelf."
-      hi: "विज्ञान की किताबें पहली शेल्फ़ पर हैं।"
-      pa: "ਵਿਗਿਆਨ ਦੀਆਂ ਕਿਤਾਬਾਂ ਪਹਿਲੀ ਸ਼ੈਲਫ਼ ਤੇ ਹਨ।"
   engineering:
     q:
     - "where are the engineering books"
     - "mechanical electronics computer books"
-    - "इंजीनियरिंग की किताबें कहाँ हैं"
-    - "ਇੰਜੀਨੀਅਰਿੰਗ ਦੀਆਂ ਕਿਤਾਬਾਂ ਕਿੱਥੇ ਹਨ"
     a:
       en: "Engineering books are on the second shelf."
-      hi: "इंजीनियरिंग की किताबें दूसरी शेल्फ़ पर हैं।"
-      pa: "ਇੰਜੀਨੀਅਰਿੰਗ ਦੀਆਂ ਕਿਤਾਬਾਂ ਦੂਜੀ ਸ਼ੈਲਫ਼ ਤੇ ਹਨ।"
   history:
     q:
     - where are the history books
     - books about the past
-    - इतिहास की किताबें कहाँ हैं
-    - ਇਤਿਹਾਸ ਦੀਆਂ ਕਿਤਾਬਾਂ ਕਿੱਥੇ ਹਨ
     a:
       en: "History books are on the third shelf."
-      hi: "इतिहास की किताबें तीसरी शेल्फ़ पर हैं।"
-      pa: "ਇਤਿਹਾਸ ਦੀਆਂ ਕਿਤਾਬਾਂ ਤੀਜੀ ਸ਼ੈਲਫ਼ ਤੇ ਹਨ।"
   languages:
     q:
     - where are the language books
     - punjabi hindi english novels
-    - भाषा की किताबें कहाँ हैं
-    - ਭਾਸ਼ਾ ਦੀਆਂ ਕਿਤਾਬਾਂ ਕਿੱਥੇ ਹਨ
     a:
       en: "Language books are on the last shelf."
-      hi: "भाषा की किताबें आख़िरी शेल्फ़ पर हैं।"
-      pa: "ਭਾਸ਼ਾ ਦੀਆਂ ਕਿਤਾਬਾਂ ਅਖੀਰਲੀ ਸ਼ੈਲਫ਼ ਤੇ ਹਨ।"
   issue:
     q:
     - how do I borrow a book
     - "where do I return a book issue desk"
-    - किताब कैसे जारी कराएँ
-    - किताब कहाँ लौटाएँ
-    - ਕਿਤਾਬ ਕਿਵੇਂ ਜਾਰੀ ਕਰਾਵਾਂ
-    - ਕਿਤਾਬ ਕਿੱਥੇ ਵਾਪਸ ਕਰਾਂ
     a:
       en: "Borrow and return books at the issue desk near the entrance. Bring your card."
-      hi: "किताबें प्रवेश द्वार के पास इश्यू डेस्क पर जारी और वापस होती हैं। अपना कार्ड लाएँ।"
-      pa: "ਕਿਤਾਬਾਂ ਦਰਵਾਜ਼ੇ ਕੋਲ ਇਸ਼ੂ ਡੈਸਕ ਤੇ ਜਾਰੀ ਅਤੇ ਵਾਪਸ ਹੁੰਦੀਆਂ ਹਨ। ਆਪਣਾ ਕਾਰਡ ਲਿਆਓ।"
   printer:
     q:
     - where is the printer
     - "I want to print or photocopy scan"
-    - प्रिंटर कहाँ है
-    - ਪ੍ਰਿੰਟਰ ਕਿੱਥੇ ਹੈ
     a:
       en: "The printer is beside the reading hall entrance."
-      hi: "प्रिंटर रीडिंग हॉल के प्रवेश के पास है।"
-      pa: "ਪ੍ਰਿੰਟਰ ਰੀਡਿੰਗ ਹਾਲ ਦੇ ਦਰਵਾਜ਼ੇ ਕੋਲ ਹੈ।"
   reading:
     q:
     - where can I sit and study
     - reading hall quiet place
-    - पढ़ने की जगह कहाँ है
-    - ਪੜ੍ਹਨ ਦੀ ਥਾਂ ਕਿੱਥੇ ਹੈ
     a:
       en: "The reading hall is at the far end. Please stay quiet there."
-      hi: "रीडिंग हॉल दूसरे छोर पर है। कृपया वहाँ शांत रहें।"
-      pa: "ਰੀਡਿੰਗ ਹਾਲ ਦੂਜੇ ਸਿਰੇ ਤੇ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਉੱਥੇ ਸ਼ਾਂਤ ਰਹੋ।"
   who:
     q:
     - who are you
     - what is your name
     - what can you do robot
-    - तुम कौन हो
-    - आपका नाम क्या है रोबोट
-    - ਤੁਸੀਂ ਕੌਣ ਹੋ
-    - ਤੁਹਾਡਾ ਨਾਮ ਕੀ ਹੈ ਰੋਬੋਟ
     a:
       en: "We are UNISON, a team of five robots. We guide guests, answer questions and carry small things."
-      hi: "हम यूनिसन हैं, पाँच रोबोटों की टीम। हम रास्ता दिखाते हैं, सवालों के जवाब देते हैं और छोटी चीज़ें ले जाते हैं।"
-      pa: "ਅਸੀਂ ਯੂਨੀਸਨ ਹਾਂ, ਪੰਜ ਰੋਬੋਟਾਂ ਦੀ ਟੀਮ। ਅਸੀਂ ਰਸਤਾ ਦਿਖਾਉਂਦੇ ਹਾਂ, ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦਿੰਦੇ ਹਾਂ ਅਤੇ ਛੋਟੀਆਂ ਚੀਜ਼ਾਂ ਲਿਜਾਂਦੇ ਹਾਂ।"
 first_aid:
   en: "I cannot give medical advice. I have called a volunteer. Please wait at the issue desk. In an emergency call 112."
-  hi: "मैं चिकित्सा सलाह नहीं दे सकता। मैंने स्वयंसेवक को बुला लिया है। कृपया इश्यू डेस्क पर रुकें। आपात स्थिति में 112 पर कॉल करें।"
-  pa: "ਮੈਂ ਡਾਕਟਰੀ ਸਲਾਹ ਨਹੀਂ ਦੇ ਸਕਦਾ। ਮੈਂ ਵਲੰਟੀਅਰ ਨੂੰ ਬੁਲਾ ਲਿਆ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਇਸ਼ੂ ਡੈਸਕ ਤੇ ਰੁਕੋ। ਐਮਰਜੈਂਸੀ ਵਿੱਚ 112 ਤੇ ਕਾਲ ਕਰੋ।"

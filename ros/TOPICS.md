@@ -21,7 +21,7 @@ Short way: `ros/shell.sh ros2 topic list` does steps 3 and 4 for one command.
 | `/robot_N/goal` | unison_msgs/Goal | A stop name (`"auditorium"`) or x, y, yaw in the map |
 | `/robot_N/face` | unison_msgs/Face | mode, text, angle |
 | `/robot_N/light` | unison_msgs/Light | green, amber or blue. Red belongs to the safety controller |
-| `/robot_N/say` | unison_msgs/Say | text and language (en, hi, pa) |
+| `/robot_N/say` | unison_msgs/Say | text; `lang` stays in the message but is always `en` |
 | `/robot_N/arms` | unison_msgs/Arms | four angles in radians |
 | `/team/command` | unison_msgs/TeamCommand | name `spell`, args `{"text": "HELLO"}` |
 
