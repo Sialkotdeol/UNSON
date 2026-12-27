@@ -109,6 +109,12 @@ def person(name):
             d = q.modifiers.new("d", "DECIMATE"); d.ratio = TRIS[key] / n; bpy.ops.object.modifier_apply(modifier="d"); me = q.data
         if key == "cloth0" and len(clothes) == 2:                 # the shirt hangs a little outside the trousers
             for v in me.vertices: v.co += v.normal * (.008 if v.co.z < waist + .12 else .004)
+        if key == "shoes":                                        # socks stay inside the trousers
+            low = min(v.co.z for v in me.vertices)
+            for side in (-1, 1):
+                leg = [v for v in me.vertices if v.co.x * side > 0 and v.co.z > low + .085]
+                if leg: mx, my = [sum(v.co[k] for v in leg) / len(leg) for k in (0, 1)]
+                for v in leg: v.co.x, v.co.y = mx + (v.co.x - mx) * .7, my + (v.co.y - my) * .7
         # colours into the shared texture, only the part that is used
         uv = np.empty(len(me.loops) * 2, np.float32); layer = me.uv_layers.active or me.uv_layers[0]; layer.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)
         lo, hi = np.clip(uv.min(0) - .004, 0, 1), np.clip(uv.max(0) + .004, 0, 1); x, y, size = TILE[key]

@@ -6,9 +6,9 @@ import { LightProbeGridWebGL } from 'three/addons/lighting/LightProbeGridWebGL.j
 
 // sun: strength and direction; sky and lamp: how much of the baked light is used; out: brightness of the view outside
 export const LOOKS = {
-  day: { sun: 5, col: '#ffe3bd', dir: [-.38, .72, .78], sky: ['#dcebff', 2.2], lamp: ['#fff1de', .8], out: ['#ffffff', 1.9], exp: 1.05, top: .7 },
-  evening: { sun: 4.2, col: '#ff9a55', dir: [-1.0, .42, .62], sky: ['#c79a98', .8], lamp: ['#ffe2bd', 1], out: ['#ffb27a', .75], exp: 1.05, top: .8 },
-  night: { sun: .12, col: '#8fb0ff', dir: [.5, 1, .6], sky: ['#40598f', .12], lamp: ['#ffdfb8', .13], out: ['#22345f', .1], exp: 1.5, top: .16 },
+  day: { sun: 5, col: '#ffe3bd', dir: [-.38, .72, .78], sky: ['#dcebff', 2.2], lamp: ['#fff1de', .8], out: ['#ffffff', 1.9], exp: .9, top: .7 },
+  evening: { sun: 3.6, col: '#ffb073', dir: [-1.0, .42, .62], sky: ['#c4aeb4', .9], lamp: ['#fff0dc', .85], out: ['#ffc79c', .8], exp: 1.05, top: .8 },
+  night: { sun: .12, col: '#8fb0ff', dir: [.5, 1, .6], sky: ['#4a5672', .04], lamp: ['#ffeacf', .27], out: ['#2a3a60', .12], exp: 1.35, top: .3 },
 };
 const lin = (c, k) => { const q = new THREE.Color(c).multiplyScalar(k); return new THREE.Vector3(q.r, q.g, q.b); };
 
@@ -77,7 +77,7 @@ export class Light {
     sun.color.set(L.col); sun.intensity = L.sun; sun.position.copy(c).addScaledVector(new THREE.Vector3(...L.dir).normalize(), 30); sun.target.position.copy(c);
     const R = Math.hypot(W, D) / 2 + 1; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 70 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 3;
     // the lamp light starts just under the ceiling, so the ceiling does not block it
-    top.position.copy(c).add(new THREE.Vector3(.35, H - .06, .25)); top.target.position.copy(c); Object.assign(top.shadow.camera, { left: -W / 2 - .3, right: W / 2 + .3, top: D / 2 + .3, bottom: -D / 2 - .3, near: .01, far: 5 }); top.shadow.camera.up.set(0, 0, -1); top.shadow.camera.updateProjectionMatrix(); top.shadow.bias = -.0006; top.shadow.normalBias = .03; top.shadow.radius = 9;
+    top.position.copy(c).add(new THREE.Vector3(0, H - .06, 0)); top.target.position.copy(c); Object.assign(top.shadow.camera, { left: -W / 2 - .3, right: W / 2 + .3, top: D / 2 + .3, bottom: -D / 2 - .3, near: .01, far: H + 1 }); top.shadow.camera.up.set(0, 0, -1); top.shadow.camera.updateProjectionMatrix(); top.shadow.bias = -.0006; top.shadow.normalBias = .03; top.shadow.radius = 9;
     top.color.set(L.lamp[0]); top.intensity = this.baked ? L.top : L.top * 2.6; sky.intensity = this.baked ? 0 : L.lamp[1] * 1.4 + .15;
     this.built.lamps.forEach((m) => { m.emissive.set(L.lamp[0]); m.emissiveIntensity = Math.max(.35, 7 * L.lamp[1]); });
     PIC.cLamp.value.copy(lin(...L.lamp)); PIC.cSky.value.copy(lin(...L.sky)); PIC.cSun.value.copy(lin(L.col, L.sun));

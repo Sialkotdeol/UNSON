@@ -180,7 +180,7 @@ export function buildSite(site) {
   // hidden outer walls must still keep the sun out: invisible copies that only cast shadows
   const dark = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); root.updateMatrixWorld(true);
   for (const w of outer) w.g.traverse((o) => { if (o.isMesh && o.castShadow) { const q = new THREE.Mesh(o.geometry, dark); q.applyMatrix4(o.matrixWorld); q.castShadow = true; o.castShadow = false; root.attach(q); q.matrix.copy(root.matrixWorld.clone().invert().multiply(o.matrixWorld)); q.matrix.decompose(q.position, q.quaternion, q.scale); } });
-  root.add(mesh(new THREE.BoxGeometry(W + 3, D + 3, .7), std({ color: '#cfc8b8', roughness: .9 }), W / 2, D / 2, -1.02, false));
+  root.add(mesh(new THREE.BoxGeometry(W + 3, D + 3, .7), std({ color: '#8f8b81', roughness: .9 }), W / 2, D / 2, -1.02, false));
   const floors = [], fixed = []; root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || !o.material.isMeshStandardMaterial) return; if (o.material.userData.floor) floors.push(o); if (!o.material.transparent && o.material.emissive.getHex() === 0) { if (o.geometry.index) o.geometry = o.geometry.toNonIndexed(); fixed.push(o); } });
   return { root, outer, lamps, bays, lamp, floors, fixed };
 }

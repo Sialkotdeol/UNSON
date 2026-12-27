@@ -53,22 +53,6 @@ export function floorMaps(kind) {
       });
       return { map: draw(false), rough: draw(true), size: 2 };
     },
-    wood: () => {
-      const planks = [];
-      for (let r = 0; r < 8; r++) { let x = -rnd() * 300; while (x < S) { const L = 300 + rnd() * 260; planks.push([x, r * S / 8, L, S / 8, rnd()]); x += L; } }
-      const draw = (rough) => canvas(S, S, (g) => {
-        for (const [x, y, w, h, k] of planks) {
-          g.fillStyle = rough ? `rgb(${110 + k * 30},${110 + k * 30},${110 + k * 30})` : `hsl(${27 + k * 6},${38 + k * 10}%,${46 + k * 11}%)`;
-          g.fillRect(x, y, w, h);
-          if (!rough) for (let i = 0; i < 26; i++) {
-            g.strokeStyle = `rgba(70,38,14,${.05 + rnd() * .11})`; g.lineWidth = .6 + rnd() * 1.6; g.beginPath();
-            const yy = y + rnd() * h; g.moveTo(x, yy); g.bezierCurveTo(x + w * .3, yy + (rnd() - .5) * 9, x + w * .7, yy + (rnd() - .5) * 9, x + w, yy); g.stroke();
-          }
-          g.strokeStyle = rough ? '#ddd' : 'rgba(45,24,10,.75)'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
-        }
-      });
-      return { map: draw(false), rough: draw(true), size: 1.6 };
-    },
     tile: () => {
       const n = 4, q = S / n, shade = Array.from({ length: n * n }, rnd);
       const draw = (rough) => canvas(S, S, (g) => {
