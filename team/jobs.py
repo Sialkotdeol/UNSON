@@ -68,27 +68,54 @@ def track_guest(r):
             r.guest, r.guest_t = c[k], r.t
 
 
+def patient(r, seconds=2.5, near=1.7):
+    """People who stay close to the robot, seen by the LiDAR. Somebody who waits next to a waiting robot is most likely its guest."""
+    old, new = getattr(r, "_near", []), []
+    if r.scan_n != getattr(r, "_near_scan", -1):
+        r._near_scan = r.scan_n
+        for q in r.clusters():
+            if np.hypot(*(q - r.p[:2])) < near:
+                since = [t for o, t, last in old if np.hypot(*(o - q)) < .35 and r.t - last < 1]
+                new.append((q, min(since, default=r.t), r.t))
+        r._near = new + [o for o in old if r.t - o[2] < 1 and all(np.hypot(*(o[0] - q[0])) > .35 for q in new)]
+    return [q for q, t, last in r._near if r.t - t > seconds]
+
+
+def looks(r, q):
+    """The clothes of the person at place q, when the camera sees them now."""
+    a = np.arctan2(*(q - r.p[:2])[::-1])
+    c = [f for f in r.seen if r.seen_t > r.t - .6 and abs(wrap(r.p[2] + f["bearing"] - a)) < .12 and np.hypot(*(np.array(f["xy"]) - q)) < .8]
+    return c[0].get("look") if c else None
+
+
 def find_guest(r, seconds, near=2.6, around=None):
-    """Look with the camera for a person close by. Returns True when found."""
+    """Look with the camera and the LiDAR for our guest. Returns True when found."""
     begin, end = r.t, r.t + seconds
+    first = r.guest_look is None and around is None
     r.look = True
     turn = 0
+
+    def take(q, look):
+        r.guest, r.guest_v, r.guest_t, r.look = np.array(q), np.zeros(2), r.t, False
+        r.guest_look = look if r.guest_look is None else r.guest_look
+        return True
     while r.t < end:
-        if r.seen_t > r.t - .6:
+        front = [q for q in r.clusters() for x, y in r.to_robot(q) if .35 < np.hypot(x, y) < 1.7 and abs(np.arctan2(y, x)) < .5]
+        if first and front:                                    # the person who stands in front of the robot asked for the trip
+            q = min(front, key=lambda q: np.hypot(*(r.to_robot(q)[0] - [1.2, 0])))
+            look = looks(r, q)
+            if look is not None or r.t - begin > 2:
+                return take(q, look)
+        elif r.seen_t > r.t - .6 and r.t - begin > (1 if first else 0):
             o = r.p[:2] if around is None else around
             c = [(np.array(f["xy"]), f.get("look")) for f in r.seen]
             c = [(q, k) for q, k in c if np.hypot(*(q - r.p[:2])) < near + .6 and np.hypot(*(q - o)) < near and alike(k, r.guest_look) > .6]      # other clothes: not our guest
             if c:
-                q, k = min(c, key=lambda c: np.hypot(*(c[0] - o)) + 3 * (1 - alike(c[1], r.guest_look)))
-                r.guest, r.guest_v, r.guest_t = q, np.zeros(2), r.t
-                r.guest_look = k if r.guest_look is None else r.guest_look
-                r.look = False
-                return True
-        if r.t - begin > (2.5 if r.guest_look is None else 6):                              # someone right in front is too tall for the picture: use the legs in the LiDAR
-            c = [q for q in r.clusters() for x, y in r.to_robot(q) if .35 < np.hypot(x, y) < 1.35 and abs(np.arctan2(y, x)) < 1.2]
+                return take(*min(c, key=lambda c: np.hypot(*(c[0] - o)) + 3 * (1 - alike(c[1], r.guest_look))))
+        if not first:                                          # someone right next to us is too tall for the picture, but the LiDAR sees the legs
+            c = [q for q in patient(r) if alike(looks(r, q), r.guest_look) > .45]
             if c:
-                r.guest, r.guest_t, r.look = min(c, key=lambda q: np.hypot(*(q - r.p[:2]))), r.t, False
-                return True
+                return take(min(c, key=lambda q: np.hypot(*(q - r.p[:2]))), None)
         turn += 1
         if turn % 170 == 0 and around is None:
             yield from r.turn_to(wrap(r.p[2] + 1.4), tol=.1, limit=2)
@@ -105,6 +132,7 @@ def lead(r, team, goal, silent=False):
 
     def keep():
         track_guest(r)
+        patient(r)
         gap = np.hypot(*(r.guest - r.p[:2]))
         lost = r.t - r.guest_t
         state["wait"] = lost > 2.0 or gap > G["behind"] + (0 if state["wait"] else .7)

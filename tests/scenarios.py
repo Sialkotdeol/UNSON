@@ -88,6 +88,9 @@ def guide(k, seed=0):
     r.docked = False
     front = A[:2] + 1.3 * np.array([np.cos(A[2]), np.sin(A[2])])
     P.stand(0, np.array(T.grid.cell(front)) * T.grid.res, A[2] + np.pi)
+    for j in range(1, P.n):                                      # nobody may start inside the robot
+        if np.hypot(*(P.p[j] - pre)) < .6:
+            P.stand(j, T.site.stops["first_aid"][:2], 0)
     R.world._pose_people()
     S.interest = .15                                            # guests stop now and then
     W = Watch(R)
