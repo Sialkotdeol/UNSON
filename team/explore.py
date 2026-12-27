@@ -3,7 +3,7 @@ The object finder says what is in the picture. Where to look next, and every mov
 import numpy as np
 from scipy.ndimage import label
 
-from team.finder import SURE
+from team.finder import SURE_MARK as SURE
 
 wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
 
@@ -53,22 +53,55 @@ def fresh_look(r, limit=9):
     return None
 
 
+def approach(r, q, near):
+    """Drive to about `near` metres from q. Without a floor plan the way appears bit by bit, so go in stages. False: no way found."""
+    left = np.hypot(*(q - r.p[:2]))
+    for _ in range(8):
+        if left < near + .35:
+            return True
+        g = r.grid
+        c = np.argwhere(g.free & np.isfinite(g.field(r.p[:2])[0].reshape(g.shape))) * g.res
+        if not len(c):
+            return False
+        d = np.hypot(*(c - q).T)
+        d = np.abs(d - near) + (d < near - .2) * 2                       # not on top of it
+        yield from r.goto(c[d.argmin()], speed=.4, tol=.25, patience=14)
+        yield from r.wait(.8)                                            # let the map grow
+        now = np.hypot(*(q - r.p[:2]))
+        if now > left - .3 and now > near + .35:
+            return False
+        left = now
+    return False
+
+
+def proof(r, q):
+    """Two good looks at the same place from different positions. Returns the place or None."""
+    good = [a for a in r.looks if a["score"] > .45 and np.hypot(*(np.array(a["xy"]) - a["from"][:2])) < 5 and np.hypot(*(np.array(a["xy"]) - q)) < .9]
+    b = good[-1] if good else None
+    if any(np.hypot(a["from"][0] - b["from"][0], a["from"][1] - b["from"][1]) > .3 or abs(wrap(a["from"][2] - b["from"][2])) > .3 for a in good):
+        return np.array(b["xy"])
+    return None
+
+
 def confirm(r, q, near=1.5):
-    """It may be at q: go closer and look a second time. Returns its place or None."""
-    d = q - r.p[:2]
-    if np.hypot(*d) > near + .3:
-        yield from r.goto(q - d / np.hypot(*d) * near, speed=.35, tol=.25, patience=21)
+    """It may be at q: go closer and look a second time. Returns its place, None (it is something else) or False (cannot get there)."""
+    there = yield from approach(r, q, near)
     yield from r.turn_to(np.arctan2(*(q - r.p[:2])[::-1]), tol=.08, limit=4)
     yield from r.wait(.4)
     b = yield from fresh_look(r)
-    return np.array(b["xy"]) if b and b["score"] > SURE and abs(b["bearing"]) < .6 else None
+    if b and b["score"] > SURE and abs(b["bearing"]) < .6:
+        return np.array(b["xy"]) if np.hypot(*(np.array(b["xy"]) - r.p[:2])) < near + 1.2 else False
+    if proof(r, q) is not None:                                  # some things look odd from close by
+        return proof(r, q)
+    return None if there else False
 
 
 def look_for(r, thing, heading=None, limit=300):
     """Search until the thing is seen twice. Returns its place, or None when everything was looked at."""
-    r.seeking, r.sought, r.all_things = thing, None, True
+    r.seeking, r.sought, r.all_things, r.looks = thing, None, True, []
     seen, wrong, used, end = np.zeros(r.grid.shape, bool), [], None, r.t + limit
     go = target = None
+    tried = 0
     try:
         yield from fresh_look(r)
         while r.t < end:
@@ -77,11 +110,17 @@ def look_for(r, thing, heading=None, limit=300):
                 used = a
                 q = np.array(a["xy"])
                 if a["score"] > SURE and np.hypot(*(q - r.p[:2])) < 6 and all(np.hypot(*(q - o)) > .8 for o in wrong):
-                    at = yield from confirm(r, q)
-                    if at is not None:
+                    at = proof(r, q)
+                    if at is None:
+                        at = yield from confirm(r, q)
+                    if at is not None and at is not False:
                         return at
-                    wrong.append(q)
-                    go = None
+                    tried += 1
+                    if at is None or tried > 4:
+                        wrong.append(q)
+                    else:
+                        heading = np.arctan2(*(q - r.p[:2])[::-1])      # seen, but not reached: look for a way in that direction
+                    go, used = None, r.sought
                 mark_seen(r, seen, np.array(a["from"]))
                 if target is not None and seen[tuple(target[2].T)].mean() > .7 and not (r.sketch and r.sketch.edge[tuple(target[2].T)].mean() > .3):
                     go = None                                      # already seen on the way
@@ -128,9 +167,10 @@ def walk(r, team, steps):
                 r.say(f"I am sorry, I cannot find the {what}.")
                 return False
             d = at - r.p[:2]
-            stop = 1.0
-            if last and np.hypot(*d) > stop + .2:
-                yield from r.goto(at - d / np.hypot(*d) * stop, speed=.35, tol=.2, patience=14)
+            if (yield from approach(r, at, 1.0 if last else 1.5)) is False:
+                r.tell("alert", text=f"{r.name} sees the {what} but finds no way there")
+                r.say(f"I can see the {what}, but I cannot get there.")
+                return False
             if last:
                 yield from r.turn_to(np.arctan2(*(at - r.p[:2])[::-1]), tol=.1, limit=4)
             r.tell("landmark", what=what, at=at.tolist())

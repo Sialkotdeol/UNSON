@@ -75,7 +75,7 @@ class Day:
         T.do_ask("Where can I drink water?", free[3].i)
         yield from self.wait(6)
         T.do_ask("Where is the washroom?", free[2].i)
-        yield from self.wait(30, lambda: not any(r.job_name == "guide" for r in T.robots))
+        yield from self.wait(60, lambda: not any(r.job_name == "guide" for r in T.robots))
 
         self.scene("10:30", "The billboard moves", "One robot lifts the HALL B billboard with its two hooks and carries it to the right door.", kind="job", job="billboard")
         self.clear()

@@ -36,6 +36,7 @@ def furniture_shapes(f):
                             ("box", (w - .12, 0, .2), (.03, d - .03, .2), dark)],
         "plant":   lambda: [("cylinder", (0, 0, .2), (.19, .2), "#D9D3C5"), ("cylinder", (0, 0, .8), (.26, .4), "#3F7D4E")],
         "bin":     lambda: [("cylinder", (0, 0, .33), (.16, .33), "#1F7A7A")],
+        "door":    lambda: [("box", (0, 0, 1.025), (w, d, 1.025), "#B3261E")],
         "water":   lambda: [("box", (0, 0, .5), (.17, .2, .5), "#C9D3D6")],
         "printer": lambda: [("box", (0, 0, .5), (.3, .3, .5), "#D8DBDB")],
         "shelf":   lambda: [("box", (0, 0, .95), (w, d, .95), wood)],

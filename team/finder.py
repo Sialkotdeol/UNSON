@@ -6,6 +6,9 @@ from common.site import ROOT
 
 FILES = [ROOT / "models/ai/dino.onnx", ROOT / "models/ai/dino_tokenizer.json"]
 SURE = .42                                       # measured: suitcases score .42 to .92, an empty hall up to .30
+OTHERS = ["desk", "wall", "box", "person", "table", "column", "plant", "trash bin", "bench", "door", "window"]      # what it could be instead
+HUE = {"red": 0, "orange": 14, "yellow": 28, "green": 60, "blue": 110, "purple": 145}                                # OpenCV: 0 to 180
+SURE_MARK = .38                                  # for landmark(): things that are there score mostly .41 to .85, others up to .40
 THINGS = ["suitcase", "backpack", "cardboard box", "chair", "bottle", "umbrella"]
 MEAN, STD = np.array([.485, .456, .406]) * 255, np.array([.229, .224, .225]) * 255
 
@@ -36,10 +39,34 @@ class Finder:
     def find(self, img, thing):
         """Best match for one thing: dict(score, bearing, distance, box)."""
         p, box, _ = self.scores(img, f"a {thing}.")
-        i = int(p.max(1).argmax())
+        return self.answer(box, p.max(1))
+
+    def landmark(self, img, thing):
+        """Like find, but the thing must win against other likely names, and have the colour that was asked for."""
+        words = thing.split()
+        names = [thing] + [o for o in OTHERS if not set(o.split()) & set(words)]
+        p, box, _ = self.scores(img, " ".join(n + "." for n in names))
+        each, col = [], 1
+        for n in names:
+            k = len(self.tok.encode(n).ids) - 2
+            each.append(p[:, col:col + k].max(1))
+            col += k + 1
+        s = np.where(each[0] >= np.max(each[1:], 0), each[0], 0)
+        hue = next((HUE[w] for w in words if w in HUE), None)
+        if hue:
+            hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+            right = (np.abs((hsv[..., 0].astype(int) - hue + 90) % 180 - 90) < 14) & (hsv[..., 1] > 70) & (hsv[..., 2] > 40)
+            for i in np.flatnonzero(s > .25):
+                x, y, w, h = box[i]
+                part = right[int(max(y - h / 2, 0)):int(y + h / 2) + 1, int(max(x - w / 2, 0)):int(x + w / 2) + 1]
+                s[i] *= part.size > 0 and part.mean() > .2
+        return self.answer(box, s)
+
+    def answer(self, box, s):
+        i = int(s.argmax())
         x, y, w, h = map(float, box[i])
         down = np.radians(max((y + h / 2 - 180) * .25, 2))      # it stands on the floor: how far down is its lower edge?
-        return dict(score=float(p[i].max()), bearing=float(np.radians((320 - x) * .25)), distance=float(np.clip(.30 / np.tan(down), .4, 8)), box=[x - w / 2, y - h / 2, w, h])
+        return dict(score=float(s[i]), bearing=float(np.radians((320 - x) * .25)), distance=float(np.clip(.30 / np.tan(down), .4, 8)), box=[x - w / 2, y - h / 2, w, h])
 
     def name(self, img, bearing):
         """What is the thing in this direction? Returns a word, or None when it is not clear."""

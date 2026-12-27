@@ -23,7 +23,7 @@ class Stage:
         self.sought_t = {}
         self.depth, self.depth_t = None, {}              # camera backup for a broken low sensor, loaded when needed
         for r in run.robots:
-            r.seeking, r.all_things = None, False
+            r.seeking, r.all_things, r.looks = None, False, []
         self.reports = []
         self.taps = []                                  # guests about to press a face: (time, robot, happy)
         self.rng = np.random.default_rng(self.w.cfg["seed"])
@@ -165,7 +165,7 @@ class Stage:
                 img, p, thing, scan = self.cams.shot(r.i), r.p.copy(), r.seeking, r.scan.copy()
 
                 def f():
-                    a = self.finder.find(img, thing)
+                    a = (self.finder.landmark if r.all_things else self.finder.find)(img, thing)
                     s = scan if r.all_things else r.to_robot(r.strangers()) if len(r.strangers()) else np.zeros((0, 2))      # distance from the LiDAR when it sees something there
                     k = np.abs(np.arctan2(s[:, 1], s[:, 0]) - a["bearing"]) < .06
                     n = float(np.median(np.hypot(*s[k].T)) if r.all_things else np.hypot(*s[k].T).min()) + .08 if k.sum() >= 2 else a["distance"]
@@ -173,7 +173,8 @@ class Stage:
                         n = a["distance"]
                     g = p[2] + a["bearing"]
                     r.sought = {**a, "t": t, "from": p.tolist(), "xy": [float(p[0] + n * np.cos(g)), float(p[1] + n * np.sin(g))]}
-                    if a["score"] > finder.SURE:
+                    r.looks.append(r.sought)
+                    if a["score"] > (finder.SURE_MARK if r.all_things else finder.SURE):
                         self.pictures[r.i] = (img, [])
                 self._work(f)
                 return

@@ -247,7 +247,8 @@ def hard(kind, k):
     elif kind == "bumper":
         w.fault[0] |= {"close_range", "lidar"}
         w.set_prop("box_b", 6, 5 + j * .1)
-        _straight(R, r, 9)
+        _straight(R, r, 40, stop=lambda: r.safety.latched)        # it only creeps when its low sensor is broken
+        _straight(R, r, 1)
         ok = r.safety.latched == "bumper" and w.speed(0) < .02 and W.tilt < 8
         res = dict(tilt=round(W.tilt, 1))
     elif kind == "lifted or tipped":
@@ -558,13 +559,13 @@ def find(k):
     return dict(ok=bool(ok), answer=said, off_m=round(float(np.hypot(*(L[0] - bag))), 2) if L else None, seconds=round(R.t, 1), why="" if ok else f"bag at {bag.round(1)}, said {[p.round(1).tolist() for p in L]}"), R
 
 
-LANDMARKS = {"green plant": "plant", "trash bin": "bin", "bench": "bench", "round table": "table", "white column": "column"}
+LANDMARKS = {"red door": "door", "green plant": "plant", "trash bin": "bin", "bench": "bench", "round table": "table", "white column": "column"}
 
 
 def directions(plan, k):
     """A robot follows spoken directions to things it must recognise with its camera. plan False: it has no floor plan either."""
     text, start = [("Go to the green plant", "lab"), ("Go past the bench and stop at the white column", "help_desk"), ("Please drive to the trash bin", "water"), ("Go to the bench", "welcome"), ("Go past the white column, then go to the round table", "welcome"),
-                   ("Turn around and go to the green plant", "help_desk"), ("Go to the trash bin", "first_aid"), ("Walk to the round table and wait", "water")][k % 8]
+                   ("Turn around and go to the green plant", "help_desk"), ("Go to the trash bin", "first_aid"), ("Walk to the round table and wait", "water"), ("Hey UNISON, go to the red door", "welcome")][k % 9]
     R, T, S = make(robots=1, people=8, seed=1200 + k, vision=True)
     r, w = R.robots[0], R.world
     s = T.site.stops[start]

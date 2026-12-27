@@ -85,6 +85,7 @@ furniture:
   - {kind: bin, at: [13.6, 5.0, 0]}
   - {kind: bin, at: [27.6, 7.1, 0]}
   - {kind: water, at: [13.72, 7.9, 0]}
+  - {kind: door, at: [13.92, 2.9, 90], size: [0.9, 0.05]} # store room, always shut
   - {kind: shelf, at: [27.6, 11.5, 90], size: [2.0, 0.4]}
   - {kind: desk, at: [22.6, 1.0, 0], size: [2.0, 0.8]}
   - {kind: desk, at: [26.8, 1.0, 0], size: [1.6, 0.8]}

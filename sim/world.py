@@ -57,6 +57,26 @@ def board_geoms():
     return "".join(f'<geom type="box" size=".0015 {a} {b}" pos="0 {y} {z}" {m % (.065 * a * b / area)}/>' for (y, z), (a, b) in parts)
 
 
+def camera_details(kind):
+    """Parts that only the robot's camera sees, so that it meets the same plants, bins and doors as the browser view."""
+    look = 'group="2" contype="0" conaffinity="0"'
+    if kind == "plant":                                          # leaves; the LiDAR sees a plain cylinder of the same size
+        r, out = np.random.default_rng(4), f'<geom type="cylinder" size=".18 .004" pos="0 0 .402" rgba=".25 .17 .11 1" {look}/><geom type="cylinder" size=".018 .25" pos="0 0 .62" rgba=".3 .24 .16 1" {look}/>'
+        for k in range(38):
+            a, up, z = r.uniform(0, 2 * np.pi), r.uniform(.2, 1.25), r.uniform(.5, .95)
+            n = np.array([np.cos(a) * np.cos(up), np.sin(a) * np.cos(up), np.sin(up)])
+            p = np.array([0, 0, z]) + .17 * n
+            g = r.uniform(.75, 1.2)
+            out += f'<geom type="ellipsoid" size=".048 .006 .17" pos="{p[0]:.3f} {p[1]:.3f} {p[2]:.3f}" zaxis="{n[0]:.3f} {n[1]:.3f} {n[2]:.3f}" rgba="{.17 * g:.2f} {.46 * g:.2f} {.21 * g:.2f} 1" {look}/>'
+        return out
+    if kind == "bin":                                            # dark lid with a flap
+        return f'<geom type="cylinder" size=".168 .03" pos="0 0 .67" rgba=".12 .13 .14 1" {look}/><geom type="cylinder" size=".09 .004" pos="0 0 .702" rgba=".02 .02 .02 1" {look}/><geom type="cylinder" size=".163 .008" pos="0 0 .1" rgba=".07 .3 .3 1" {look}/>'
+    if kind == "door":                                           # frame, handle and two panels
+        return "".join(f'<geom type="box" size="{s}" pos="{p}" rgba="{c} 1" {look}/>' for s, p, c in ((".035 .034 1.05", ".485 0 1.05", ".93 .92 .88"), (".035 .034 1.05", "-.485 0 1.05", ".93 .92 .88"), (".52 .034 .035", "0 0 2.085", ".93 .92 .88"),
+                       (".055 .05 .012", ".36 0 1.0", ".8 .8 .82"), (".3 .029 .36", "0 0 .5", ".58 .12 .1"), (".3 .029 .42", "0 0 1.45", ".58 .12 .1")))
+    return ""
+
+
 def build_xml(site, n_people):
     P = People(site, Grid(site.solid, site.clear, site.nres, .22), n_people, np.random.default_rng(1))
     A, W = [], []
@@ -89,8 +109,8 @@ def build_xml(site, n_people):
     for f in site.d["furniture"]:
         x, y, a = f["at"]
         W.append(f'<body pos="{x} {y} 0" euler="0 0 {np.radians(a)}">' + "".join(
-            f'<geom type="{t}" pos="{c[0]} {c[1]} {c[2]}" size="{" ".join(map(str, s))}" rgba="{rgb(col)}"/>'
-            for t, c, s, col in furniture_shapes(f)) + "</body>")
+            f'<geom type="{t}" pos="{c[0]} {c[1]} {c[2]}" size="{" ".join(map(str, s))}" rgba="{rgb(col)}"{' group="3"' if f["kind"] == "plant" and k else ""}/>'
+            for k, (t, c, s, col) in enumerate(furniture_shapes(f))) + camera_details(f["kind"]) + "</body>")
     for x, y, a, _ in site.d["posters"]:
         W.append(f'<geom type="box" pos="{x} {y} 1.5" euler="0 0 {np.radians(a)}" size=".01 .35 .5" rgba=".96 .66 .13 1" group="2" contype="0" conaffinity="0"/>')
 
