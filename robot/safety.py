@@ -1,0 +1,120 @@
+"""The safety controller. It sits between every movement command and the wheels, runs 50 times a second,
+and always wins. It uses only this robot's own sensors."""
+import numpy as np
+
+FRONT, REAR, HALF = .098, .101, .150          # robot outline from the wheel centre
+HARD_BRAKE = 1.3                              # m/s2, about the most before the light robot tips forward
+STOP_REASONS = ("red button", "bumper", "edge", "tipped or lifted")
+
+
+class Safety:
+    def __init__(self, cfg):
+        self.c, self.s = cfg["speed"], cfg["safety"]
+        self.v = self.w = 0.0
+        self.latched = None                   # a stop that only the operator can release
+        self.reason = ""
+        self.cmd, self.cmd_t = (0.0, 0.0), -9.0
+        self.link_ok_since = 0.0
+        self.link_lost = False
+        self.close = False                    # slow precise mode for docking and the billboard stand
+        self.down = np.array([0, 0, 9.81])
+        self.scan_xy = np.zeros((0, 2))
+        self.moved = np.zeros(3)              # own movement since the last scan
+        self.gap = 9.0
+        self.pressed_t = -9.0
+        self.high = 0
+        self.recover = 0.0
+
+    def new_scan(self, xy):
+        self.scan_xy, self.moved = xy, np.zeros(3)
+
+    def command(self, v, w, t):
+        self.cmd, self.cmd_t = (float(v), float(w)), t
+
+    def release(self):
+        """The operator allows driving again."""
+        if self.latched:
+            self.latched, self.recover = None, 2.5      # back away slowly for a moment, never forward
+
+    def _points(self, near):
+        """Scan points and close-range points in the robot frame, corrected for our own movement."""
+        c, s = np.cos(self.moved[2]), np.sin(self.moved[2])
+        p = (self.scan_xy - self.moved[:2]) @ np.array([[c, -s], [s, c]])
+        a = np.radians(np.linspace(-32, 32, 9))
+        k = near < 1.19
+        q = np.c_[FRONT + near[k] * np.cos(a[k]), near[k] * np.sin(a[k])]
+        return np.vstack([p, q])
+
+    def update(self, sen, t, dt):
+        """Returns the safe speed (v, w). Call it on every control step."""
+        S, C = self.s, self.c
+        # 1. stops that need the operator
+        self.down += (sen["accel"] - self.down) * .08
+        tilt = np.degrees(np.arccos(np.clip(self.down[2] / max(np.linalg.norm(self.down), 1e-3), -1, 1)))
+        front_edge = sen["cliff"][:2].max() > .05
+        rear_edge = sen["cliff"][2] > .05
+        self.high = self.high + 1 if sen["cliff"].min() > .035 else 0
+        if sen["estop"]:
+            self.latched = "red button"
+        elif sen["bumper"].any() and not self.close and not self.recover:
+            self.latched, self.pressed_t = "bumper", t
+        elif tilt > S["tilt_deg"] or self.high > 5:
+            self.latched = "tipped or lifted"
+        elif (front_edge and self.v >= -.01 and self.cmd[0] >= 0 and not self.recover) or (rear_edge and self.v < 0):
+            self.latched = "edge"
+        # 2. lost commands: stop, and start again only when the link has been stable for a while
+        if t - self.cmd_t > S["command_timeout"]:
+            self.link_lost, self.link_ok_since = True, None
+        elif self.link_lost:
+            self.link_ok_since = self.link_ok_since or t
+            if t - self.link_ok_since > S["link_stable"]:
+                self.link_lost = False
+
+        v, w = self.cmd
+        self.recover = max(0, self.recover - dt)
+        if self.recover:
+            v, w = -.10, 0.0
+        self.reason, brake = "", C["brake"]
+        if self.latched or self.link_lost:
+            v = w = 0.0
+            self.reason = self.latched or "no commands"
+            brake = HARD_BRAKE
+        v = np.clip(v, -.15, C["limit"])              # slow when reversing: low things behind are not seen
+        w = np.clip(w, -C["turn"], C["turn"])
+        # 3. things in the way
+        P = self._points(sen["near"])
+        self.gap = 9.0
+        if len(P):
+            sign = 1 if v >= 0 else -1
+            edge = FRONT if sign > 0 else REAR
+            ahead = P[:, 0] * sign - edge
+            side = np.abs(P[:, 1])
+            path = (ahead > -.05) & (side < HALF + (.015 if self.close else .05))
+            wide = (ahead > -.02) & (side < HALF + .13)
+            self.gap = float(max(ahead[path].min(), 0)) if path.any() else 9.0
+            loose = float(max(ahead[wide].min(), 0)) if wide.any() else 9.0
+            stop = .012 if self.close else S["stop"]
+            if self.close:
+                v = np.clip(v, -.10, .10)
+            if self.gap <= stop and v != 0:
+                v, brake, self.reason = 0.0, HARD_BRAKE, self.reason or "something in the way"
+            elif not self.close and v != 0:
+                room = max(self.gap - stop - .02, 0)
+                top = np.sqrt(2 * C["brake"] * room)
+                if min(self.gap, loose) < S["slow"]:
+                    top = min(top, .12 + .33 * max(min(self.gap, loose) - .2, 0) / .4)
+                    self.reason = self.reason or "careful"
+                v = sign * min(abs(v), top)
+        # 4. smooth speed changes
+        up, dn = C["accel"] * dt, brake * dt
+        dv = v - self.v
+        slowing = abs(v) < abs(self.v) or v * self.v < 0
+        self.v += np.clip(dv, -dn if slowing or dv < 0 and self.v > 0 else -up, dn if slowing else up)
+        self.w += np.clip(w - self.w, -6 * dt, 6 * dt)
+        if self.latched:
+            self.w = 0.0
+        return self.v, self.w
+
+    def odometry(self, dx, dy, da):
+        c, s = np.cos(self.moved[2]), np.sin(self.moved[2])
+        self.moved += [c * dx - s * dy, s * dx + c * dy, da]

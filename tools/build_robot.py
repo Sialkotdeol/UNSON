@@ -267,7 +267,7 @@ def write_xml(groups):
          '  <compiler angle="radian" autolimits="true" meshdir="assets/robot"/>',
          '  <default>',
          '    <default class="look"><geom type="mesh" contype="0" conaffinity="0" group="2" mass="0"/></default>',
-         '    <default class="shape"><geom group="3" rgba=".9 .3 .3 .4"/></default>',
+         '    <default class="shape"><geom group="3" conaffinity="3" rgba=".9 .3 .3 .4"/></default>',
          '    <default class="arm"><joint axis="0 1 0" damping=".004" armature=".0008" frictionloss=".004"/></default>',
          '    <site group="4" size=".003"/>', '  </default>', '  <asset>']
     for n, (hexc, metal, rough, glow) in MATERIALS.items():

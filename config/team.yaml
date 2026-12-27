@@ -1,0 +1,13 @@
+# Team settings. All speeds in m/s, distances in metres.
+robots: 5
+people: 20
+site: event
+role: event_host
+seed: 7
+speed: {cruise: 0.45, limit: 0.55, guide: 0.35, carry: 0.18, turn: 1.6, accel: 0.5, brake: 0.8}
+safety: {slow: 0.6, stop: 0.3, command_timeout: 0.3, link_stable: 2.0, tilt_deg: 12}
+battery: {capacity_wh: 83, low: 0.20, full: 0.95, charger_w: 60, base_w: 13, fast_forward: 1}
+guest: {lost_seconds: 30, behind: 2.2}
+min_on_duty: 4
+web: {port: 8080, pin: "2468"}
+names: [Asha, Bodhi, Chand, Diya, Eka, Falak, Gagan]

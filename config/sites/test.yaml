@@ -1,0 +1,19 @@
+name: Test hall
+size: [16, 10]
+height: 3.0
+walls: [[0, 0, 0, 10], [16, 0, 16, 10], [0, 0, 16, 0], [0, 10, 16, 10]]
+windows: [[2, 10, 6, 10], [9, 10, 14, 10]]
+pits: [[11, 0, 15, 2]]
+rooms: {hall: {label: Test hall, rect: [0, 0, 16, 10], floor: tile}}
+stops: {welcome: [3, 5, 180], middle: [8, 5, 0], far: [14, 6, 0], corner: [14, 8.6, 0], exit_a: [1, 1, 0], exit_b: [15, 9, 0]}
+exits: [exit_a, exit_b]
+exit_signs: {exit_a: [0.15, 1], exit_b: [15.85, 9]}
+bays: {start: [0.16, 5.6], step: [0, 0.62], facing: 0, count: 7}
+stands: {hall_a: [6.0, 9.72, -90], hall_b: [9.0, 9.72, -90]}
+board_on: hall_a
+furniture: [{kind: column, at: [8.0, 7.6, 0]}, {kind: desk, at: [4.0, 0.5, 0], size: [1.8, 0.6], label: TEST DESK}]
+posters: []
+queue: {head: [8, 3], step: [-0.6, 0]}
+rounds: [welcome, middle, corner]
+survey: {rect: [3, 1.2, 9, 4]}
+zones: [hall]

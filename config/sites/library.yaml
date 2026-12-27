@@ -1,0 +1,50 @@
+name: Library
+size: [18, 11]
+height: 3.0
+walls:
+  - [0, 0, 0, 4]
+  - [0, 5.6, 0, 11]
+  - [0, 0, 18, 0]
+  - [0, 11, 18, 11]
+  - [18, 0, 18, 4.2]
+  - [18, 5.8, 18, 11]
+  - [12, 0, 12, 3.4]
+windows: [[1.5, 0, 5, 0], [6.5, 0, 11, 0], [13, 0, 17, 0], [2, 11, 6, 11], [8, 11, 16, 11]]
+pits: []
+rooms:
+  hall: {label: Library hall, rect: [0, 0, 12, 5.5], floor: wood}
+  shelves: {label: Book shelves, rect: [0, 5.5, 12, 11], floor: wood}
+  reading: {label: Reading hall, rect: [12, 0, 18, 11], floor: carpet}
+stops:
+  welcome: [2.4, 4.8, 180]
+  issue_desk: [6.0, 2.2, 90]
+  printer: [10.9, 3.8, 0]
+  reading_hall: [14.0, 5.0, 0]
+  science: [5.15, 5.4, 90]
+  engineering: [6.95, 5.4, 90]
+  history: [8.75, 5.4, 90]
+  languages: [10.6, 5.4, 90]
+  exit_a: [1.0, 4.8, 0]
+  exit_b: [17.2, 5.0, 180]
+exits: [exit_a, exit_b]
+exit_signs: {exit_a: [0.15, 4.8], exit_b: [17.85, 5.0]}
+bays: {start: [0.16, 6.4], step: [0, 0.62], facing: 0, count: 7}
+stands: {desk: [8.4, 0.35, 90], wall: [10.4, 0.35, 90]}
+board_on: desk
+furniture:
+  - {kind: desk, at: [6.0, 0.9, 0], size: [2.6, 0.7], label: ISSUE DESK}
+  - {kind: printer, at: [11.6, 2.9, 0]}
+  - {kind: shelf, at: [4.25, 8.4, 90], size: [3.6, 0.45], label: Science}
+  - {kind: shelf, at: [6.05, 8.4, 90], size: [3.6, 0.45], label: Engineering}
+  - {kind: shelf, at: [7.85, 8.4, 90], size: [3.6, 0.45], label: History}
+  - {kind: shelf, at: [9.65, 8.4, 90], size: [3.6, 0.45], label: Languages}
+  - {kind: desk, at: [15.0, 2.0, 0], size: [2.4, 0.9]}
+  - {kind: desk, at: [15.0, 8.4, 0], size: [2.4, 0.9]}
+  - {kind: plant, at: [0.6, 3.4, 0]}
+  - {kind: plant, at: [17.4, 10.4, 0]}
+  - {kind: bin, at: [12.5, 0.5, 0]}
+posters: [[3.0, 10.92, -90, QUIET PLEASE], [12.0, 3.6, 90, READING HALL]]
+queue: {head: [6.0, 2.0], step: [-0.6, 0.3]}
+rounds: [welcome, issue_desk, printer, reading_hall, languages]
+survey: {rect: [1.2, 2.2, 9.5, 4.8]}
+zones: [hall, shelves, reading]
