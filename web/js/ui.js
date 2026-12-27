@@ -3,7 +3,7 @@ import { C } from './textures.js';
 import { Mic } from './mic.js';
 const $ = (s, r = document) => r.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nice = (s) => { const t = String(s).replace(/_/g, ' '); return t[0].toUpperCase() + t.slice(1); };
-const TROUBLE = [['wifi', 'Cut the Wi-Fi (5 s)'], ['battery', 'Low battery'], ['child', 'Child runs across'], ['push', 'Push the robot'], ['hand', 'Someone raises a hand'], ['block', 'Block the corridor', 1], ['low_box', 'Low box', 1], ['glass', 'Glass door', 1], ['wet', 'Wet patch', 1], ['sensor', 'LiDAR fault', 1], ['estop', 'Red button', 1], ['bag', 'Forgotten suitcase', 1], ['voice', 'Someone calls out'], ['queue', 'Food court queue', 1], ['exit', 'Block an exit', 1]];
+const TROUBLE = [['wifi', 'Cut the Wi-Fi (5 s)'], ['battery', 'Low battery'], ['child', 'Child runs across'], ['push', 'Push the robot'], ['hand', 'Someone raises a hand'], ['block', 'Block the corridor', 1], ['low_box', 'Low box', 1], ['glass', 'Glass door', 1], ['wet', 'Wet patch', 1], ['sensor', 'LiDAR fault', 1], ['low_sensor', 'Low sensor fault', 1], ['estop', 'Red button', 1], ['bag', 'Forgotten suitcase', 1], ['voice', 'Someone calls out'], ['queue', 'Food court queue', 1], ['exit', 'Block an exit', 1]];
 
 export class UI {
   constructor(app) {

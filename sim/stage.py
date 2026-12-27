@@ -4,7 +4,7 @@ import threading
 import numpy as np
 
 from sim.cameras import Cameras
-from team import finder
+from team import depth, finder
 from team.vision import Vision
 
 
@@ -17,9 +17,11 @@ class Stage:
         self.pictures = {}                              # robot -> last camera picture with boxes
         self.last_shot = np.full(self.w.n, -9.0)
         self.busy = None
+        self.measuring = None
         self.finder, self.finding = None, None          # object finder, loaded when it is needed first
         team.can_find = vision and all(f.is_file() for f in finder.FILES)
         self.sought_t = {}
+        self.depth, self.depth_t = None, {}              # camera backup for a broken low sensor, loaded when needed
         for r in run.robots:
             r.seeking = None
         self.reports = []
@@ -59,7 +61,7 @@ class Stage:
                     P.guest(j, i, loses_interest=self.interest)
             elif k == "say" and d.get("key") == "will_guide":       # the person who spoke comes closer
                 r = self.run.robots[i]
-                s = self.team.site.stops["welcome"] if r.docked else r.p
+                s = self.team.site.stops["welcome"] if "welcome spot" in d.get("text", "") else r.p
                 self.call_guest(s[:2] + 1.1 * np.array([np.cos(s[2]), np.sin(s[2])]))
             elif k == "say" and d.get("key") == "handover" and i in self.guest:
                 j = self.guest.pop(i)
@@ -103,6 +105,30 @@ class Stage:
         if self.vision:
             self._look()
             self._seek()
+            self._backup()
+
+    def _backup(self):
+        """Robots with a broken low sensor: guess distances from the camera about three times a second."""
+        for i, r in enumerate(self.run.robots):
+            if r.sen is None or r.sen.get("near_ok", True):
+                self.depth_t.pop(i, None)
+                continue
+            if i not in self.depth_t:
+                self.depth_t[i] = -9.0
+                self.team.alert(f"The low sensor of {r.name} is broken. It drives slowly" + (" and uses its camera instead" if depth.FILE.is_file() else ""), "amber")
+            if self.w.t - self.depth_t[i] < .35 or not depth.FILE.is_file() or self.measuring and self.measuring.is_alive():
+                continue
+            self.depth_t[i], img, pose = self.w.t, self.cams.shot(i), r.p.copy()
+
+            def f(r=r, img=img, pose=pose):
+                self.depth = self.depth or depth.load(4 if self.live else 1)
+                r.camera_near(self.depth.near(img), pose)
+            if self.live:
+                self.measuring = threading.Thread(target=f, daemon=True)
+                self.measuring.start()
+            else:
+                f()
+            return
 
     # ---------- finding things by name ----------
     def _work(self, f):
@@ -229,6 +255,8 @@ class Stage:
             self.pushes.append((robot, t + .25))
         elif kind == "sensor":
             (w.fault[robot].add if on else w.fault[robot].discard)("lidar")
+        elif kind == "low_sensor":
+            (w.fault[robot].add if on else w.fault[robot].discard)("close_range")
         elif kind == "estop":
             w.estop[robot] = on
         elif kind == "hand":

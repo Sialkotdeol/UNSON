@@ -365,7 +365,7 @@ class World:
             gyro=sd[s["gyro"]:s["gyro"] + 3] + r.normal(0, .004, 3) + [0, 0, self.gyro_bias[i]],
             accel=sd[s["accel"]:s["accel"] + 3] + r.normal(0, .05, 3),
             cliff=np.full(3, .3) if "cliff" in self.fault[i] else cliff,
-            near=self.close_range(i), floor=self.floor_ahead(i),
+            near=self.close_range(i), near_ok="close_range" not in self.fault[i], floor=self.floor_ahead(i),
             bumper=np.array([sd[s["bumper_left"]] > .5, sd[s["bumper_right"]] > .5]),
             estop=bool(self.estop[i]), battery=float(self.battery[i]), power=float(self.power[i]), charging=self.contact(i),
             loud=self.loud(i), arms=np.array([self.d.qpos[q[j]] for j in ("shoulder_left", "elbow_left", "shoulder_right", "elbow_right")]))

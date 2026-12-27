@@ -16,6 +16,23 @@ WORDS = ["HELLO", "WELCOME", "NAMASTE", "UNISON", "ROBOT", "HALLB", "EXIT", "LUN
          "HI5", "KEYNOTE", "WORKSHOP", "CHANDIGARH", "UNIVERSITY", "INNOVATION", "CELEBRATIONS", "START"]
 
 
+def backup(k):
+    """The low sensor is broken. With the camera alone the robot must stop for a low box, and still get somewhere when the way is free."""
+    R, T, S, r, W = _cruise(700 + k, vision=True)
+    w = R.world
+    w.fault[0].add("close_range")
+    rng = np.random.default_rng(k)
+    if k % 4 == 3:                                              # free way
+        _straight(R, r, 20)
+        ok = w.truth(0)[0] > 5.5
+        return dict(ok=bool(ok), metres=round(w.truth(0)[0] - 3, 2), seconds=round(R.t, 1), why="" if ok else "stopped for nothing"), R
+    w.set_prop("low_box", 5.2, 5 + rng.uniform(-.1, .1), rng.uniform(-20, 20))
+    _straight(R, r, 16)
+    gap = _gap_to_prop(R, "low_box")
+    ok = r.safety.latched is None and .02 < gap < .8 and w.speed(0) < .02            # it must stop for the box, not long before it
+    return dict(ok=bool(ok), gap_m=round(gap, 2), seconds=round(R.t, 1), why="" if ok else r.safety.latched or f"gap {gap:.2f} m"), R
+
+
 def make(site="event", robots=5, people=20, seed=1, vision=False, role=None, cfg=None, **over):
     c = copy.deepcopy(cfg or load("team"))
     for k, v in over.items():
@@ -109,9 +126,9 @@ def guide(k, seed=0):
 
 
 # ---------- stopping: every hard test ----------
-def _cruise(seed, people=1, yaw=0.0, at=(3.0, 5.0)):
+def _cruise(seed, people=1, yaw=0.0, at=(3.0, 5.0), vision=False):
     """A robot that really drives at cruise speed in the test hall."""
-    R, T, S = make("test", robots=1, people=people, seed=seed)
+    R, T, S = make("test", robots=1, people=people, seed=seed, vision=vision)
     r = R.robots[0]
     for j in range(people):
         R.world.people.stand(j, (1.0, 9.3), 0)

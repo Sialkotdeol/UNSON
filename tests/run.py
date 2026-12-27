@@ -40,6 +40,7 @@ SUITES = [
     ("Find a named thing with the camera", "find", 6, 5, (), "seconds"),
     ("Guide by a spoken wish", "spoken", 8, 7, (), "seconds"),
     ("Autopilot finds its own work", "autopilot", 4, 4, (), None),
+    ("Low sensor broken: camera backup", "backup", 20, 18, (), "seconds"),
     ("Turn to the person who speaks", "speaker", 20, 18, (), "degrees_off"),
     ("Room survey", "survey", 3, 3, (), "floor_covered"),
     ("Clip-on modules", "modules", 3, 3, (), None),

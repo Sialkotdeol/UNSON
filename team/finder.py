@@ -16,6 +16,7 @@ class Finder:
         from tokenizers import Tokenizer
         o = ort.SessionOptions()
         o.intra_op_num_threads = threads
+        o.enable_cpu_mem_arena = False                  # give the memory back after each picture: 0.5 GB instead of 3 GB
         o.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.net = ort.InferenceSession(str(FILES[0]), o, providers=["CPUExecutionProvider"])
         self.tok = Tokenizer.from_file(str(FILES[1])).compile()
