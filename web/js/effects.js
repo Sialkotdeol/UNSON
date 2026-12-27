@@ -28,6 +28,10 @@ const AO = {
    gl_FragColor=vec4(c.rgb*(1.-min(.72,o/float(N)*1.9)),c.a);}`,
 };
 
+// the last touch, like in a photo: a little more contrast and colour, slightly darker corners
+const GRADE = { uniforms: { tDiffuse: { value: null } }, vertexShader: AO.vertexShader, fragmentShader: `varying vec2 vUv;uniform sampler2D tDiffuse;void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;
+  c=mix(c,c*c*(3.-2.*c),.55);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.18);vec2 d=vUv-.5;c*=1.-dot(d,d)*.28;c+=(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/255.;gl_FragColor=vec4(c,1.);}` };
+
 export class Effects {
   constructor(renderer, scene, camera) { Object.assign(this, { renderer, scene, camera }); this.level = null; }
   set(name, w, h) {
@@ -42,8 +46,8 @@ export class Effects {
     if (L.ao) { this.first = new ShaderPass({ ...AO, defines: { N: L.ao } }, 'none'); this.first.uniforms.tDiffuse.value = this.target.texture; this.first.uniforms.tDepth.value = this.target.depthTexture; this.first.uniforms.size.value.set(W, H); this.ao = this.first; }
     if (!L.ao) this.first.uniforms.src.value = this.target.texture;
     c.addPass(this.first);
-    if (L.bloom) c.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .22, .5, 1.6));
-    c.addPass(new OutputPass());
+    if (L.bloom) c.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .12, .45, 1.8));
+    c.addPass(new OutputPass()); c.addPass(new ShaderPass(GRADE));
     return L;
   }
   render() {

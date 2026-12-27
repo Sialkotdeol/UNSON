@@ -3,25 +3,28 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { C, floorMaps, plaster, ceilingTile, label, poster } from './textures.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { C, floorMaps, photo, ceilingTile, label, poster } from './textures.js';
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
-let M = null;
+let M = null; const things = {};
+export async function loadThings() { const L = new GLTFLoader(); await Promise.all(['plant', 'extinguisher', 'clock', 'camera', 'cup'].map(async (k) => { (await L.loadAsync(`/assets/props/${k}.glb`)).scene.traverse((o) => { if (o.isMesh) { o.material.side = k === 'plant' ? THREE.DoubleSide : THREE.FrontSide; if (k === 'cup') { o.material.transparent = false; o.material.opacity = 1; o.material.depthWrite = true; } if (k === 'plant') { o.material.alphaTest = .45; o.material.transparent = false; o.material.depthWrite = true; } (things[k] ??= []).push(o); } }); })); }
+// one object from the library, or many copies of it at once
+const thing = (k, x = 0, y = 0, z = 0, s = 1) => { const g = new THREE.Group(); for (const o of things[k]) { const q = new THREE.InstancedMesh(o.geometry, o.material, 1); q.setMatrixAt(0, o.matrixWorld); q.castShadow = q.receiveShadow = true; g.add(q); } g.position.set(x, y, z); g.scale.setScalar(s); return g; };
 function materials() {
   if (M) return M;
-  const pl = plaster();
   M = {
-    wall: std({ map: pl, color: '#fbf8f1', roughness: .92 }), skirting: std({ color: C.navy, roughness: .45 }), frame: std({ color: '#5b4334', roughness: .5 }),
+    wall: std({ ...photo('plaster', 1.6, { map: false }), color: '#ece8df', roughness: 1.1, normalScale: new THREE.Vector2(.45, .45) }), skirting: std({ color: C.navy, roughness: .45 }), frame: std({ color: '#5b4334', roughness: .5 }),
     metal: std({ color: '#aeb6b8', metalness: 1, roughness: .32 }), dark: std({ color: '#23292b', roughness: .55, metalness: .25 }), white: std({ color: '#f1eee6', roughness: .38 }),
     teal: std({ color: C.teal, roughness: .4 }), navy: std({ color: C.navy, roughness: .5 }), amber: std({ color: C.amber, roughness: .45 }),
-    pot: std({ color: '#d8cfbd', roughness: .75 }), soil: std({ color: '#33251b', roughness: 1 }), leaf: std({ color: '#3f8f55', roughness: .55, side: THREE.DoubleSide }),
+    pot: std({ color: '#d8cfbd', roughness: .75 }), soil: std({ color: '#33251b', roughness: 1 }), 
     glass: new THREE.MeshPhysicalMaterial({ color: '#d8eef0', roughness: .03, metalness: 0, transparent: true, opacity: .17, envMapIntensity: 2.2, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }),
     pane: std({ color: '#cfe6ee', roughness: .05, transparent: true, opacity: .12, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }),
     step: std({ color: '#cdc6b6', roughness: .7 }), nosing: std({ color: C.amber, roughness: .5 }), copper: std({ color: '#d8a24a', metalness: 1, roughness: .3 }),
     cloth: std({ color: '#dfeaec', roughness: .95 }), screen: std({ color: '#071013', roughness: .15, emissive: '#1b6f7a', emissiveIntensity: .6 }),
   };
-  const f = floorMaps('wood');
-  M.wood = std({ map: f.map, roughness: .5, color: '#f0dcc0' });
+  const f = photo('wood', 1.1);
+  M.wood = std({ ...f, roughness: .9, color: '#f3e6d6' }); M.wood.userData.metres = M.wall.userData.metres = true;
   M.floor = {};
   return M;
 }
@@ -29,8 +32,14 @@ const box = (w, d, h, r = .008) => new RoundedBoxGeometry(w, d, h, 2, Math.min(r
 const cyl = (r, h, r2 = r, n = 40) => new THREE.CylinderGeometry(r2, r, h, n).rotateX(Math.PI / 2);
 function mesh(geo, mat, x = 0, y = 0, z = 0, cast = true) {
   const m = new THREE.Mesh(geo, mat);
+  if (mat.userData.metres) metres(geo);
   m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true;
   return m;
+}
+// texture coordinates in metres, looking straight at each face
+function metres(geo) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv; geo.computeBoundingBox(); const s = geo.boundingBox.getSize(new THREE.Vector3()), along = s.x >= s.y;
+  for (let i = 0; i < p.count; i++) { const [a, b, c] = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))], x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (c >= a && c >= b) uv.setXY(i, ...(along ? [y, x] : [x, y])); else uv.setXY(i, a > b ? y : x, z); }
 }
 // a flat picture that stands upright and looks along +x of its group
 export function sign(w, h, tex, glow = 0) {
@@ -49,7 +58,7 @@ export function buildSite(site) {
     for (const [a, b, c, d] of site.pits) if (a >= x0 && c <= x1 && b >= y0 && d <= y1) {
       const e = .002; s.holes.push(new THREE.Path([[a, b + e], [c, b + e], [c, d], [a, d]].map((p) => new THREE.Vector2(...p))));
     }
-    m.floor[r.floor] ??= std({ ...floorMaps(r.floor), roughness: 1, envMapIntensity: .8 });
+    m.floor[r.floor] ??= std(r.floor === 'wood' ? { ...photo('floor_wood', 2), roughness: .75 } : { ...floorMaps(r.floor), roughness: 1 }); m.floor[r.floor].userData.floor = r.floor !== 'carpet';
     root.add(mesh(new THREE.ShapeGeometry(s), m.floor[r.floor], 0, 0, 0, false));
   }
   for (const [x0, y0, x1, y1] of site.pits) {
@@ -84,7 +93,7 @@ export function buildSite(site) {
         const u = (px, py) => ((px - x0) * (x1 - x0) + (py - y0) * (y1 - y0)) / L, v = (px, py) => Math.abs((px - x0) * (y1 - y0) - (py - y0) * (x1 - x0)) / L;
         return v(a, b) < .01 && v(c, d) < .01 && u(a, b) >= 0 && u(c, d) <= L + .01 ? [u(a, b) - L / 2, u(c, d) - L / 2] : null;
       }).filter(Boolean).sort((a, b) => a[0] - b[0]);
-      const solid = (a, b, z0, z1) => { const q = new THREE.BoxGeometry(b - a, T, z1 - z0); const uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (b - a), uv.getY(i) * (z1 - z0)); g.add(mesh(q, m.wall, (a + b) / 2, 0, (z0 + z1) / 2)); };
+      const solid = (a, b, z0, z1) => { const q = new THREE.BoxGeometry(b - a, T, z1 - z0); g.add(mesh(q, m.wall, (a + b) / 2, 0, (z0 + z1) / 2)); };
       let at = -L / 2 - T / 2;
       for (const [a, b] of holes) {
         solid(at, a, 0, H); solid(a, b, 0, .8); solid(a, b, 2.5, H); at = b;
@@ -116,7 +125,7 @@ export function buildSite(site) {
       const g = new THREE.Group(), vert = k[0] === 'x', c = (a + b) / 2;
       g.position.set(vert ? at : c, vert ? c : at, 0); g.rotation.z = vert ? Math.PI / 2 : 0;
       g.add(mesh(new THREE.BoxGeometry(w, T, H - 2.2), m.wall, 0, 0, (H + 2.2) / 2));
-      for (const s of [1, -1]) g.add(mesh(box(.06, T + .05, 2.2), m.frame, s * (w / 2 - .03), 0, 1.1));
+      for (const s of [1, -1]) g.add(mesh(box(.07, T + .05, 2.2), m.frame, s * (w / 2 - .032 - T / 4), 0, 1.1));
       g.add(mesh(box(w, T + .05, .07), m.frame, 0, 0, 2.2));
       const p = vert ? [[at - .5, c], [at + .5, c]] : [[c, at - .5], [c, at + .5]], rooms = p.map((q) => roomAt(...q));
       const main = rooms.find((r) => r && !/corridor|hall$/i.test(r.label) || r?.label === 'Workshop hall');
@@ -144,6 +153,7 @@ export function buildSite(site) {
     const g = new THREE.Group(); g.position.set(x, y, 1.55); g.rotation.z = a * Math.PI / 180;
     g.add(mesh(box(.02, .74, 1.04), m.dark, 0, 0, 0)); const p = sign(.68, .97, poster(text, k)); p.position.x = .012; g.add(p); root.add(g);
   });
+  for (const [kind, x, y, z, a] of site.decor ?? []) { const g = new THREE.Group(), q = thing(kind); q.rotation.z = Math.PI / 2; g.add(q); g.position.set(x, y, z); g.rotation.z = a * Math.PI / 180; const w = outer.find((q) => Math.abs((x - q.p.x) * q.n.x + (-y - q.p.z) * q.n.z) < .4 && q.g.children.length > 2); if (w) { root.updateMatrixWorld(true); root.add(g); g.updateMatrixWorld(true); w.g.attach(g); } else root.add(g); }
   const exitTex = label('EXIT', { bg: '#0f7a4e', w: 384, h: 128, size: 84, icon: '🡒' });
   for (const [x, y] of Object.values(site.exit_signs)) {
     const g = new THREE.Group(); g.position.set(x, y, 2.42); g.rotation.z = x < W / 2 ? 0 : Math.PI; const s = sign(.55, .18, exitTex, 1.3); g.add(mesh(box(.04, .57, .2), m.white, -.022)); g.add(s); root.add(g);
@@ -170,8 +180,9 @@ export function buildSite(site) {
   // hidden outer walls must still keep the sun out: invisible copies that only cast shadows
   const dark = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); root.updateMatrixWorld(true);
   for (const w of outer) w.g.traverse((o) => { if (o.isMesh && o.castShadow) { const q = new THREE.Mesh(o.geometry, dark); q.applyMatrix4(o.matrixWorld); q.castShadow = true; o.castShadow = false; root.attach(q); q.matrix.copy(root.matrixWorld.clone().invert().multiply(o.matrixWorld)); q.matrix.decompose(q.position, q.quaternion, q.scale); } });
-  root.add(outside(W, D));
-  return { root, outer, lamps, bays, lamp };
+  root.add(mesh(new THREE.BoxGeometry(W + 3, D + 3, .7), std({ color: '#cfc8b8', roughness: .9 }), W / 2, D / 2, -1.02, false));
+  const floors = [], fixed = []; root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || !o.material.isMeshStandardMaterial) return; if (o.material.userData.floor) floors.push(o); if (!o.material.transparent && o.material.emissive.getHex() === 0) { if (o.geometry.index) o.geometry = o.geometry.toNonIndexed(); fixed.push(o); } });
+  return { root, outer, lamps, bays, lamp, floors, fixed };
 }
 
 // Joins all still parts with the same material into one mesh: far fewer draw calls. Outer walls stay separate so they can be hidden.
@@ -194,19 +205,6 @@ function mergeStatic(root, outer) {
   outer.forEach((w) => join(w.g)); join(root);
 }
 
-function leaves(m, n, r, h, len) {
-  const g = new THREE.PlaneGeometry(len * .3, len, 2, 6); const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const t = p.getY(i) / len + .5; p.setX(i, p.getX(i) * Math.sin(Math.PI * Math.min(.98, t * .93 + .06)) * 1.25); p.setZ(i, -t * t * len * .42 + Math.abs(p.getX(i)) * .35); p.setY(i, t * len); }
-  g.computeVertexNormals();
-  const out = new THREE.InstancedMesh(g, m.leaf, n), e = new THREE.Object3D(), c = new THREE.Color();
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.4, k = i / n;
-    e.position.set(Math.cos(a) * r * k * .5, Math.sin(a) * r * k * .5, h + k * .5); e.rotation.set(0, 0, a - Math.PI / 2); e.rotateX(Math.PI / 2 - .35 - .75 * (1 - k)); e.scale.setScalar(.75 + .4 * ((i * 7) % 5) / 5);
-    e.updateMatrix(); out.setMatrixAt(i, e.matrix); out.setColorAt(i, c.setHSL(.36 + ((i * 13) % 7) * .008, .42, .26 + ((i * 5) % 9) * .018));
-  }
-  out.castShadow = true; out.receiveShadow = true; return out;
-}
-
 function furniture(f, m) {
   const g = new THREE.Group(), [w, d] = f.size ?? [1, 1], add = (...a) => { const q = mesh(...a); g.add(q); return q; };
   const face = (text, y, z, tw, s = 1) => { const q = sign(tw, tw * .2, label(text)); q.rotation.z = s * Math.PI / 2; q.position.set(0, y, z); g.add(q); };
@@ -224,12 +222,12 @@ function furniture(f, m) {
       break;
     case 'table':
       add(cyl(.24, .03), m.dark, 0, 0, .015); add(cyl(.035, 1.0), m.metal, 0, 0, .52); add(cyl(.36, .036, .36, 64), m.wood, 0, 0, 1.04);
-      add(cyl(.035, .09, .042), m.white, .12, .08, 1.103); add(cyl(.09, .012), m.teal, -.1, -.06, 1.064); break;
+      g.add(thing('cup', .12, .08, 1.058), thing('cup', -.12, -.07, 1.058)); break;
     case 'column': add(cyl(.2, 3, .2, 64), m.white, 0, 0, 1.5); add(cyl(.215, .12, .205, 64), m.skirting, 0, 0, .06); add(cyl(.203, .06, .203, 64), m.amber, 0, 0, 1.4, false); break;
     case 'bench':
       for (let i = 0; i < 4; i++) add(box(w, d / 4 - .015, .035, .008), m.wood, 0, -d / 2 + (i + .5) * d / 4, .44);
       for (const s of [1, -1]) { add(box(.05, d - .04, .03), m.dark, s * (w / 2 - .12), 0, .41); add(box(.05, .05, .4), m.dark, s * (w / 2 - .12), d / 2 - .06, .2); add(box(.05, .05, .4), m.dark, s * (w / 2 - .12), -d / 2 + .06, .2); } break;
-    case 'plant': add(cyl(.14, .4, .19, 48), m.pot, 0, 0, .2); add(cyl(.17, .01), m.soil, 0, 0, .385, false); add(cyl(.018, .5, .01, 10), m.frame, 0, 0, .6); g.add(leaves(m, 46, .3, .5, .55)); break;
+    case 'plant': add(cyl(.14, .4, .19, 48), m.pot, 0, 0, .2); add(cyl(.17, .01), m.soil, 0, 0, .385, false); g.add(thing('plant', 0, 0, .385, 1.1)); break;
     case 'bin': add(cyl(.145, .6, .16, 48), m.teal, 0, 0, .3); add(cyl(.165, .06, .15, 48), m.dark, 0, 0, .63); break;
     case 'door': add(box(w, d, 2.05, .008), std({ color: '#b3261e', roughness: .45 }), 0, 0, 1.025); for (const [h, z] of [[.72, .5], [.84, 1.45]]) add(box(.6, d + .012, h, .012), std({ color: '#941f1a', roughness: .5 }), 0, 0, z); for (const s of [1, -1]) add(box(.07, d + .02, 2.1, .008), m.white, s * .485, 0, 1.05); add(box(1.04, d + .02, .07, .008), m.white, 0, 0, 2.085); for (const s of [1, -1]) add(box(.12, .02, .022, .006), m.metal, .35, s * (d / 2 + .03), 1.0); break;
     case 'water': add(box(.34, .4, 1.0, .025), m.white, 0, 0, .5); add(cyl(.13, .34, .12), m.glass, 0, 0, 1.17, false); add(box(.05, .24, .22, .01), m.dark, -.16, 0, .72); for (const s of [1, -1]) add(box(.05, .03, .04), s > 0 ? m.teal : m.amber, -.19, s * .06, .78); break;
@@ -250,19 +248,4 @@ function furniture(f, m) {
     case 'bed': add(box(w, d, .1), m.metal, 0, 0, .4); add(box(w - .04, d - .04, .14, .05), m.cloth, 0, 0, .52); add(box(w * .7, .3, .09, .04), m.white, 0, d / 2 - .25, .63); for (const a of [1, -1]) for (const b of [1, -1]) add(cyl(.02, .4), m.metal, a * (w / 2 - .06), b * (d / 2 - .06), .2); break;
   }
   return g;
-}
-
-// grass, paths and trees outside the windows
-function outside(W, D) {
-  const g = new THREE.Group();
-  const lawn = mesh(new THREE.CircleGeometry(75, 48), std({ color: '#7fa863', roughness: 1 }), W / 2, D / 2, -.75, false); g.add(lawn);
-  g.add(mesh(new THREE.BoxGeometry(W + 3, D + 3, .7), std({ color: '#cfc8b8', roughness: .9 }), W / 2, D / 2, -1.02, false));
-  g.add(mesh(new THREE.BoxGeometry(16, 3, .04), std({ color: '#cbbfa8', roughness: .95 }), -8, D * .32, -.7, false));
-  const n = 46, crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), std({ color: '#ffffff', roughness: 1 }), n * 3), trunk = new THREE.InstancedMesh(cyl(.13, 2.4, .09, 8), std({ color: '#6b4a32', roughness: 1 }), n), e = new THREE.Object3D(), c = new THREE.Color();
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.399, r = 1.25 + ((i * 29) % 17) / 17, x = W / 2 + Math.cos(a) * (W / 2 + 5) * r, y = D / 2 + Math.sin(a) * (D / 2 + 6) * r, s = 1 + ((i * 11) % 7) / 8;
-    e.rotation.set(0, 0, a); e.scale.setScalar(s); e.position.set(x, y, .3 * s); e.updateMatrix(); trunk.setMatrixAt(i, e.matrix);
-    for (let k = 0; k < 3; k++) { e.position.set(x + Math.cos(a + k * 2) * .5 * s, y + Math.sin(a + k * 2) * .5 * s, (1.9 + k * .55) * s); e.scale.setScalar(s * (1.15 - k * .18)); e.updateMatrix(); crown.setMatrixAt(i * 3 + k, e.matrix); crown.setColorAt(i * 3 + k, c.setHSL(.27 + ((i * 3 + k) % 6) * .012, .38, .3 + ((i + k) % 5) * .022)); }
-  }
-  g.add(crown, trunk); return g;
 }

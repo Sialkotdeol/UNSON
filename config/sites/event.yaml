@@ -93,6 +93,14 @@ furniture:
   - {kind: table, at: [19.0, 1.6, 0]}
   - {kind: stage, at: [18.0, 12.9, 0], size: [6.0, 1.8]}
   - {kind: bed, at: [26.0, 12.6, 0], size: [0.9, 1.9]}
+decor: # only for the 3D view, on the walls: kind, x, y, height, facing degrees
+  - [extinguisher, 0.2, 6.6, 0.75, 0]
+  - [extinguisher, 16.1, 4.7, 0.75, 90]
+  - [clock, 4.3, 13.915, 2.1, -90]
+  - [clock, 19.5, 7.415, 2.2, -90]
+  - [camera, 0.28, 6.4, 2.6, 0]
+  - [camera, 27.72, 7.1, 2.6, 180]
+  - [camera, 13.72, 0.5, 2.6, 180]
 posters: # x, y, facing degrees, text
   - [9.4, 0.08, 90, TECHFEST 2026]
   - [15.0, 4.58, 90, ROBOTS AT WORK]

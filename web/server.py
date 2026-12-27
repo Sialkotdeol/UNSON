@@ -77,7 +77,7 @@ class Live:
         s, P = self.run.world.site, self.run.world.people
         d = s.d
         return dict(serial=self.serial, site=self.opt["site"], name=d["name"], size=d["size"], height=d["height"], walls=d["walls"], windows=d["windows"],
-                    pits=d["pits"], rooms=d["rooms"], furniture=d["furniture"], posters=d["posters"], stops={k: r3(v) for k, v in s.stops.items()},
+                    pits=d["pits"], rooms=d["rooms"], furniture=d["furniture"], posters=d["posters"], decor=d.get("decor", []), stops={k: r3(v) for k, v in s.stops.items()},
                     exits=d["exits"], exit_signs=d["exit_signs"], bays=[r3(b) for b in s.bays], stands={k: r3(v) for k, v in s.stands.items()}, zones=d["zones"],
                     robots=[r.name for r in self.run.robots], people=[dict(h=float(P.h[i]), **{k: str(v) for k, v in P.look[i].items()}) for i in range(P.n)],
                     roles=self.team.roles(), role=self.team.role_id, role_name=self.team.role["name"], tour=list(self.team.role["tour"]), word=self.team.role["word"],
@@ -344,7 +344,7 @@ def serve(live, port, pin, public):
     app = web.Application(middlewares=[fresh], client_max_size=2 << 20)
     app.add_routes([web.get("/", lambda r: web.FileResponse(ROOT / "web/index.html")), web.get("/ws", ws), web.get("/guest", lambda r: web.FileResponse(ROOT / "web/guest.html")), web.get("/guest.json", lambda r: web.json_response(live.guest())),
                     web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost|map)?\d+}.jpg", cam), web.get("/results.json", results), web.post("/hear", hear),
-                    web.static("/js", ROOT / "web/js"), web.static("/vendor", ROOT / "web/vendor"), web.static("/fonts", ROOT / "web/fonts"),
+                    web.static("/js", ROOT / "web/js"), web.static("/textures", ROOT / "web/textures"), web.static("/vendor", ROOT / "web/vendor"), web.static("/fonts", ROOT / "web/fonts"),
                     web.static("/assets", ROOT / "assets/glb"), web.static("/css", ROOT / "web/css")])
     try:
         web.run_app(app, host="0.0.0.0" if public else "127.0.0.1", port=port, print=None, handle_signals=False)

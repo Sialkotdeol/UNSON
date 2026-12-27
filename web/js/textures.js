@@ -36,13 +36,13 @@ export function floorMaps(kind) {
     terrazzo: () => {
       const cols = ['#b9b2a2', '#8f8a7e', '#d9b98c', '#6f8f8b', '#f6f1e6', '#a5614b'];
       const chips = [];
-      for (let i = 0; i < 2600; i++) chips.push([rnd() * S, rnd() * S, 1.5 + rnd() * rnd() * 11, rnd() * 6.3, cols[Math.floor(rnd() * cols.length)], rnd()]);
+      for (let i = 0; i < 6500; i++) chips.push([rnd() * S, rnd() * S, 1 + rnd() * rnd() * rnd() * 9, rnd() * 6.3, cols[Math.floor(rnd() * cols.length)], rnd()]);
       const draw = (rough) => canvas(S, S, (g) => {
         g.fillStyle = rough ? '#5a5a5a' : '#e4dfd2'; g.fillRect(0, 0, S, S);
         for (const [x, y, r, a, col, k] of chips) for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
           if (x + ox < -20 || x + ox > S + 20 || y + oy < -20 || y + oy > S + 20) continue;
           g.fillStyle = rough ? `rgb(${70 + k * 25},${70 + k * 25},${70 + k * 25})` : col;
-          g.globalAlpha = rough ? 1 : .55 + k * .35;
+          g.globalAlpha = rough ? 1 : .4 + k * .4;
           g.beginPath();
           for (let j = 0; j < 6; j++) { const t = a + j * 1.047, q = r * (.65 + ((j * 37 + r * 13) % 10) / 22); g.lineTo(x + ox + q * Math.cos(t), y + oy + q * Math.sin(t)); }
           g.fill();
@@ -91,7 +91,12 @@ export function floorMaps(kind) {
   }[kind]();
   return { map: texture(make.map, { repeat: 1 / make.size }), roughnessMap: texture(make.rough, { srgb: false, repeat: 1 / make.size }) };
 }
-export const plaster = () => texture(canvas(512, 512, (g) => { g.fillStyle = '#f3efe5'; g.fillRect(0, 0, 512, 512); noise(g, 512, 512, 9); }), { repeat: .5 });
+// scanned materials (see CREDITS.md). size: metres that one picture covers
+const loader = new THREE.TextureLoader();
+export function photo(name, size, { map = true } = {}) {
+  const get = (k, srgb) => { const t = loader.load(`/textures/${name}_${k}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.setScalar(1 / size); t.anisotropy = 12; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  return { ...(map ? { map: get('diff', true) } : {}), roughnessMap: get('rough'), normalMap: get('nor') };
+}
 export const ceilingTile = () => texture(canvas(512, 512, (g) => {
   g.fillStyle = '#f1efe9'; g.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 1500; i++) { g.fillStyle = 'rgba(80,80,80,.18)'; g.fillRect(rnd() * 512, rnd() * 512, 2, 2); }
