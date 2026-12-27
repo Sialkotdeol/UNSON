@@ -587,9 +587,11 @@ class Robot:
 
     def _back(self, dist, speed=.10):
         self.safety.close = True
-        x0, h, end = self.p[:2].copy(), self.p[2], self.t + 15
+        beside = lambda: len(self.scan) and ((self.scan[:, 0] < .1) & (np.hypot(*self.scan.T) < .65)).any()
+        x0, h, end, patience = self.p[:2].copy(), self.p[2], self.t + 25, self.t + 10
         while np.hypot(*(self.p[:2] - x0)) < dist and self.t < end:
-            self.want = (-speed, float(np.clip(1.5 * wrap(h - self.p[2]), -.3, .3)))
+            wait = self.t < patience and beside()                  # let people go past: a swinging leg can tip a robot with a board
+            self.want = (0.0, 0.0) if wait else (-speed, float(np.clip(1.5 * wrap(h - self.p[2]), -.3, .3)))
             yield
         self.safety.close = False
 

@@ -122,10 +122,14 @@ class Day:
 
         self.scene("16:30", "Goodbye", "The team spells BYE and returns to charge.", kind="word")
         T.do_spell("BYE")
+        for r in T.robots:                                               # no letter: go home already
+            if T.word and r.i not in T.word["robots"] and T.ok(r):
+                T.do_charge(r.i)
         yield from self.wait(48, lambda: T.word and T.word["ready"])
         yield from self.wait(6)
         T.end_word()
         self.scene("17:05", "Charging", "Good night!", kind="point", at=[.8, 8.6], dist=4.5, side=-.5)
+        self.clear()
         T.do_charge()
         yield from self.wait(100, lambda: all(r.docked for r in T.robots))
         self.text = "The end. These were the real functions, not a recording."
