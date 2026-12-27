@@ -70,7 +70,7 @@ class Bridge(Node):
         self.statics = getattr(self, "statics", []) + fixed
         self.fixed.sendTransform(self.statics)
         self.pubs.append(dict(scan=P(LaserScan, "scan", qos_profile_sensor_data), odom=P(Odometry, "odom"), imu=P(Imu, "imu", qos_profile_sensor_data), joints=P(JointState, "joint_states"),
-                              image=P(Image, "camera/image_raw", qos_profile_sensor_data), info=P(CameraInfo, "camera/camera_info", qos_profile_sensor_data), battery=P(BatteryState, "battery"),
+                              image=P(Image, "camera/image_raw", 2), info=P(CameraInfo, "camera/camera_info", qos_profile_sensor_data), battery=P(BatteryState, "battery"),
                               cliff=P(Cliff, "cliff"), bumper=P(Bumper, "bumper"), estop=P(Estop, "estop"), status=P(RobotStatus, "status")))
 
     def head(self, m, i, frame="base_link"):

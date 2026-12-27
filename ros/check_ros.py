@@ -37,9 +37,10 @@ def say(ok, text):
 
 
 R = "/robot_1/"
-for t, k in ((LaserScan, "scan"), (Odometry, "odom"), (Imu, "imu"), (JointState, "joint_states"), (Image, "camera/image_raw"), (CameraInfo, "camera/camera_info"),
+for t, k in ((LaserScan, "scan"), (Odometry, "odom"), (Imu, "imu"), (JointState, "joint_states"), (CameraInfo, "camera/camera_info"),
              (BatteryState, "battery"), (Cliff, "cliff"), (Bumper, "bumper"), (Estop, "estop"), (RobotStatus, "status")):
     sub(t, R + k)
+sub(Image, R + "camera/image_raw", 2)                    # reliable: with "best effort" these big pictures get lost
 sub(TeamState, "/team/state")
 if "nav2" in sys.argv:
     spin(2)

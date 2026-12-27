@@ -1,6 +1,4 @@
 """Puts the world, the robots and the team together. Used by the live server and by every test."""
-import numpy as np
-
 from common.site import load
 from robot.robot import Robot
 from sim.world import TICK, World

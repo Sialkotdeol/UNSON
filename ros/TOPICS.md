@@ -41,6 +41,8 @@ Every movement goes through the safety controller, which can slow it or stop it.
 | `/team/alerts` | unison_msgs/Alert | when something happens |
 | `/clock` | rosgraph_msgs/Clock | 50 Hz. Set `use_sim_time` to true in your nodes |
 
+Camera pictures: subscribe with **reliable** delivery (`create_subscription(Image, topic, callback, 2)`). With `qos_profile_sensor_data` the pictures get lost, because they are bigger than the default network buffer of Ubuntu.
+
 `odom` comes from wheels and gyro, so it drifts like the real one. The true position is never sent.
 
 ## Frames

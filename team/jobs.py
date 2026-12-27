@@ -4,7 +4,6 @@ r is the robot (sensor data only), team is the team manager.
 """
 import numpy as np
 
-from common.site import rot
 from robot.ears import bearing
 from robot.robot import FOLD, wrap
 
