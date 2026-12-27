@@ -97,8 +97,8 @@ class Safety:
             edge = FRONT if sign > 0 else REAR
             ahead = P[:, 0] * sign - edge
             side = np.abs(P[:, 1])
-            path = (ahead > -.05) & (side < HALF + (.015 if self.close or self.narrow else .05))
-            wide = (ahead > -.02) & (side < HALF + (.015 if self.narrow else .13))
+            path = (ahead > -.05) & (side < HALF + (-.02 if self.narrow else .015 if self.close else .05))
+            wide = (ahead > -.02) & (side < HALF + (-.02 if self.narrow else .13))
             self.gap = float(max(ahead[path].min(), 0)) if path.any() else 9.0
             loose = float(max(ahead[wide].min(), 0)) if wide.any() else 9.0
             stop = .012 if self.close else S["stop"]

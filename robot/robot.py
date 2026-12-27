@@ -37,7 +37,7 @@ class Robot:
         self.sen = None
         self.job, self.job_name, self.job_info = None, "idle", {}
         self.face = {"mode": "eyes"}
-        self.caption = ""
+        self.caption, self.caption_t = "", -99.0
         self.light = "green"
         self.out = []                         # messages to the team: (kind, data)
         self.docked = True
@@ -139,7 +139,7 @@ class Robot:
 
     def say(self, text, lang="en", key=None):
         """Speak and show a caption. In quiet mode only the caption is shown."""
-        self.caption = text
+        self.caption, self.caption_t = text, self.t
         self.tell("say", text=text, lang=lang, sound=not self.quiet, key=key)
 
     # ---------- helpers ----------

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# UNISON simulation. Run ./unison.sh without a word to see the commands.
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+PY=.venv/bin/python
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MUJOCO_GL=egl
+mkdir -p .run results
+
+running() { [ -f ".run/$1" ] && kill -0 "$(cat ".run/$1")" 2>/dev/null; }
+launch() { # name, command...
+  local n=$1; shift
+  running "$n" && return
+  nohup "$@" >".run/$n.log" 2>&1 & echo $! >".run/$n"
+}
+up() {
+  launch voice $PY -m voice_app.server
+  launch sim $PY -m web.server "$@"
+  for _ in $(seq 30); do
+    curl -s -o /dev/null http://localhost:8080/ && { echo "UNISON is at http://localhost:8080"; [ -z "$NO_BROWSER" ] && (xdg-open http://localhost:8080 >/dev/null 2>&1 &); return; }
+    running sim || { echo "It did not start. Last lines:"; tail -15 .run/sim.log; exit 1; }
+    sleep 0.5
+  done
+  echo "It is slow to start. See .run/sim.log"
+}
+down() {
+  for n in ros sim voice; do
+    running $n && kill "$(cat .run/$n)" && echo "stopped $n"
+    rm -f ".run/$n"
+  done
+}
+case "$1" in
+  start) shift; up "$@" ;;
+  day) down >/dev/null; shift; up --day "$@" ;;
+  ros) running sim && ! grep -q -- --ros "/proc/$(cat .run/sim)/cmdline" 2>/dev/null && down >/dev/null; shift
+       up --ros "$@"; ros/build.sh && launch ros ros/run.sh && echo "ROS 2 bridge is running. Try: ros2 topic list" ;;
+  test) shift; $PY -m tests.run "$@" ;;
+  train) shift; $PY -m train.run "$@" ;;
+  check) $PY check_robot.py ;;
+  stop) down ;;
+  *) cat <<T
+./unison.sh start          start the simulation and open the browser
+./unison.sh start --wifi   also let phones on this Wi-Fi look (controls need the PIN in config/team.yaml)
+./unison.sh day            play one event day by itself
+./unison.sh ros            start with ROS 2 topics
+./unison.sh test           run the tests and write results/report.md  (add: quick)
+./unison.sh train          train the AI skills and compare them
+./unison.sh check          quick check of the robot model
+./unison.sh stop           stop everything
+T
+esac

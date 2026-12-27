@@ -151,8 +151,8 @@ def parts():
     add("base", "head", "white", rounded(0.200, 0.324, (-0.032, 0.066, 0.088), (-0.032, 0.064, 0.086), 0.024, 4.5, 96, 9))
     add("base", "bezel", "glass", place(slab(0.066, 0.049, 0.012, 0.003, 7), (0.0298, 0, 0.2585), "x"))
     screen = trimesh.Trimesh([[0.0370, 0.054, 0.2185], [0.0370, -0.054, 0.2185], [0.0370, -0.054, 0.2835], [0.0370, 0.054, 0.2835]],
-                             [[0, 1, 2], [0, 2, 3]], process=False)
-    screen.visual = trimesh.visual.TextureVisuals(uv=[[0, 0], [1, 0], [1, 1], [0, 1]])
+                             [[0, 2, 1], [0, 3, 2]], process=False)
+    screen.visual = trimesh.visual.TextureVisuals(uv=[[1, 0], [0, 0], [0, 1], [1, 1]])
     add("base", "screen", "glass", screen)      # the browser draws the live face here
     for y in (0.021, -0.021):
         add("base", f"eye_{y}", "eyes", place(slab(0.0075, 0.0125, 0.0008, 0.0003, 2.6), (0.0376, y, 0.254), "x"))
