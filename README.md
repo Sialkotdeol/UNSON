@@ -14,7 +14,7 @@ Five small indoor robots that work as one team, in a live simulation. Unified Ne
 | `./unison.sh ros` | Starts it with ROS 2 topics. See [ros/TOPICS.md](ros/TOPICS.md) |
 | `./unison.sh nav2 1` | After `ros`: Nav2 drives robot 1 |
 | `./unison.sh test` | Runs all tests and writes [results/report.md](results/report.md) |
-| `./unison.sh train` | Trains the AI skills and compares them with the normal code |
+| `./unison.sh train` | Trains AI skills (paused: see [train/README.md](train/README.md)) |
 | `./unison.sh check` | Quick check of the robot model |
 
 Phones on the same Wi-Fi can look with `./unison.sh start --wifi`. Controls from a phone need the PIN in `config/team.yaml`.
