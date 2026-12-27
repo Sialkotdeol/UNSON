@@ -36,7 +36,7 @@ def spell(r, team, slot, letters, back=.55, beside=()):
     r.light, r.face = "amber", {"mode": "eyes"}
     r.in_line = None
     for _ in range(4):
-        if (yield from r.goto(slot[:2] - out * back, tol=.06)) is False:
+        if (yield from r.goto(slot[:2] - out * back, tol=.06, speed=.53)) is False:
             return False
         end = r.t + 9
         while r.t < end and not all(any(np.hypot(*(m["p"][:2] - q[:2])) < .32 for m in r.mates.values()) for q in beside):

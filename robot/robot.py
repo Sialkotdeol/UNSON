@@ -609,8 +609,9 @@ class Robot:
                 again, tries, since = True, tries + 1, self.t
             elif again and (x < -.55 or self.t - since > 3):
                 again = False
-            v = min(speed, .03 + 1.1 * -x) * float(np.clip(1.25 - 9 * abs(y), .15, 1))
+            v = min(speed, .03 + np.sqrt(.5 * max(-x, 0))) * float(np.clip(1.25 - 9 * abs(y), .15, 1))
             aim = np.clip(-5 * y, -.9, .9)
+            v *= abs(wrap(aim - th)) < .5                         # turn round first, then drive: rolling while turning ends beside the line
             if again:
                 v, aim = -.13, np.clip(4 * y, -.4, .4)
             self.want = (v, float(np.clip(2.8 * wrap(aim - th), -1.4, 1.4)))

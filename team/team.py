@@ -117,7 +117,7 @@ class Team:
         S = self.site.stops["welcome"].copy()
         face = np.array([np.cos(S[2]), np.sin(S[2])])
         if any(r.safety.latched and np.hypot(*(r.p[:2] - S[:2])) < 1.3 for r in self.robots):
-            S[:2] += 1.2 * face                                           # a stopped robot stands in the line: form the word in front of it
+            S[:2] += 1.4 * face                                           # a stopped robot stands in the line: form the word in front of it
         side = np.array([np.sin(S[2]), -np.cos(S[2])])                    # from the first letter to the last, as the guests see it
         slots = [np.array([*(S[:2] - side * (k - (n - 1) / 2) * .33), S[2]]) for k in range(n)]
         letters = [[text[p * n + k] if p * n + k < len(text) else " " for p in range(pages)] for k in range(n)]
