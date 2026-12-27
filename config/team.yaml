@@ -10,4 +10,6 @@ battery: {capacity_wh: 83, low: 0.20, full: 0.95, charger_w: 60, base_w: 13, fas
 guest: {lost_seconds: 30, behind: 2.2}
 min_on_duty: 4
 web: {port: 8080, pin: "2468"}
+# Design option, not in the 3D design: two small glides under the front, 2 mm above the floor, so the robot cannot nod forward
+design: {front_glides: false}
 names: [Asha, Bodhi, Chand, Diya, Eka, Falak, Gagan]

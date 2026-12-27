@@ -3,7 +3,7 @@ and always wins. It uses only this robot's own sensors."""
 import numpy as np
 
 FRONT, REAR, HALF = .098, .101, .150          # robot outline from the wheel centre
-HARD_BRAKE = 1.3                              # m/s2, about the most before the light robot tips forward
+HARD_BRAKE = .95                              # m/s2. The robot nods onto its nose at about 1.1
 STOP_REASONS = ("red button", "bumper", "edge", "tipped or lifted")
 
 
@@ -24,6 +24,11 @@ class Safety:
         self.pressed_t = -9.0
         self.high = 0
         self.recover = 0.0
+        self.hard = 2.0 if cfg.get("design", {}).get("front_glides") else HARD_BRAKE
+        self.tipped = 0
+        self.narrow = False                   # squeezing into a line of robots: only look straight ahead
+        self.cap = 9.0                        # lower top speed near stairs that are on the floor plan
+        self.gentle = False                   # softer starts and stops while carrying something
 
     def new_scan(self, xy):
         self.scan_xy, self.moved = xy, np.zeros(3)
@@ -54,11 +59,14 @@ class Safety:
         front_edge = sen["cliff"][:2].max() > .05
         rear_edge = sen["cliff"][2] > .05
         self.high = self.high + 1 if sen["cliff"].min() > .035 else 0
+        self.tipped = self.tipped + 1 if tilt > S["tilt_deg"] else 0
         if sen["estop"]:
             self.latched = "red button"
+        elif self.latched:
+            pass                                      # keep the first reason
         elif sen["bumper"].any() and not self.close and not self.recover:
             self.latched, self.pressed_t = "bumper", t
-        elif tilt > S["tilt_deg"] or self.high > 5:
+        elif self.tipped > 4 or self.high > 5:
             self.latched = "tipped or lifted"
         elif (front_edge and self.v >= -.01 and self.cmd[0] >= 0 and not self.recover) or (rear_edge and self.v < 0):
             self.latched = "edge"
@@ -78,8 +86,8 @@ class Safety:
         if self.latched or self.link_lost:
             v = w = 0.0
             self.reason = self.latched or "no commands"
-            brake = HARD_BRAKE
-        v = np.clip(v, -.15, C["limit"])              # slow when reversing: low things behind are not seen
+            brake = self.hard
+        v = np.clip(v, -.15, min(C["limit"], self.cap))              # slow when reversing: low things behind are not seen
         w = np.clip(w, -C["turn"], C["turn"])
         # 3. things in the way
         P = self._points(sen["near"])
@@ -89,15 +97,15 @@ class Safety:
             edge = FRONT if sign > 0 else REAR
             ahead = P[:, 0] * sign - edge
             side = np.abs(P[:, 1])
-            path = (ahead > -.05) & (side < HALF + (.015 if self.close else .05))
-            wide = (ahead > -.02) & (side < HALF + .13)
+            path = (ahead > -.05) & (side < HALF + (.015 if self.close or self.narrow else .05))
+            wide = (ahead > -.02) & (side < HALF + (.015 if self.narrow else .13))
             self.gap = float(max(ahead[path].min(), 0)) if path.any() else 9.0
             loose = float(max(ahead[wide].min(), 0)) if wide.any() else 9.0
             stop = .012 if self.close else S["stop"]
             if self.close:
                 v = np.clip(v, -.10, .10)
             if self.gap <= stop and v != 0:
-                v, brake, self.reason = 0.0, HARD_BRAKE, self.reason or "something in the way"
+                v, brake, self.reason = 0.0, self.hard, self.reason or "something in the way"
             elif not self.close and v != 0:
                 room = max(self.gap - stop - .02, 0)
                 top = np.sqrt(2 * C["brake"] * room)
@@ -106,7 +114,8 @@ class Safety:
                     self.reason = self.reason or "careful"
                 v = sign * min(abs(v), top)
         # 4. smooth speed changes
-        up, dn = C["accel"] * dt, brake * dt
+        soft = .5 if self.gentle and brake < 1 else 1.0
+        up, dn = C["accel"] * dt * soft, brake * dt * soft
         dv = v - self.v
         slowing = abs(v) < abs(self.v) or v * self.v < 0
         self.v += np.clip(dv, -dn if slowing or dv < 0 and self.v > 0 else -up, dn if slowing else up)

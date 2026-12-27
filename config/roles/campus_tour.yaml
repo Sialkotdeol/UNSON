@@ -1,0 +1,196 @@
+quiet: false
+module: sign
+schedule: []
+tour:
+  help_desk:
+    en: "This is the help desk. Visitors register here and collect their badge."
+    hi: "यह हेल्प डेस्क है। आगंतुक यहाँ पंजीकरण कराते हैं और बैज लेते हैं।"
+    pa: "ਇਹ ਹੈਲਪ ਡੈਸਕ ਹੈ। ਮਹਿਮਾਨ ਇੱਥੇ ਰਜਿਸਟਰ ਕਰਦੇ ਹਨ ਅਤੇ ਬੈਜ ਲੈਂਦੇ ਹਨ।"
+  workshop:
+    en: "This is the workshop hall. Students build and test their projects here."
+    hi: "यह वर्कशॉप हॉल है। छात्र यहाँ अपने प्रोजेक्ट बनाते और जाँचते हैं।"
+    pa: "ਇਹ ਵਰਕਸ਼ਾਪ ਹਾਲ ਹੈ। ਵਿਦਿਆਰਥੀ ਇੱਥੇ ਆਪਣੇ ਪ੍ਰੋਜੈਕਟ ਬਣਾਉਂਦੇ ਅਤੇ ਪਰਖਦੇ ਹਨ।"
+  auditorium:
+    en: "This is the auditorium. Talks and ceremonies are held here."
+    hi: "यह ऑडिटोरियम है। भाषण और समारोह यहाँ होते हैं।"
+    pa: "ਇਹ ਆਡੀਟੋਰੀਅਮ ਹੈ। ਭਾਸ਼ਣ ਅਤੇ ਸਮਾਗਮ ਇੱਥੇ ਹੁੰਦੇ ਹਨ।"
+  lab:
+    en: "This is the robotics lab, where our team works."
+    hi: "यह रोबोटिक्स लैब है, जहाँ हमारी टीम काम करती है।"
+    pa: "ਇਹ ਰੋਬੋਟਿਕਸ ਲੈਬ ਹੈ, ਜਿੱਥੇ ਸਾਡੀ ਟੀਮ ਕੰਮ ਕਰਦੀ ਹੈ।"
+posts:
+- welcome
+greeting:
+  en: Hello! How can I help you?
+  hi: "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?"
+  pa: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?"
+name: Campus tour guide
+site: event
+word: WELCOME
+facts:
+  auditorium:
+    q:
+    - where is the auditorium
+    - how do I get to the main hall
+    - keynote room location
+    - ऑडिटोरियम कहाँ है
+    - सभागार किधर है
+    - ਆਡੀਟੋਰੀਅਮ ਕਿੱਥੇ ਹੈ
+    - ਮੁੱਖ ਹਾਲ ਕਿੱਧਰ ਹੈ
+    a:
+      en: "The auditorium is along the corridor, first door on the left."
+      hi: "ऑडिटोरियम गलियारे में बाईं ओर पहला दरवाज़ा है।"
+      pa: "ਆਡੀਟੋਰੀਅਮ ਗਲਿਆਰੇ ਵਿੱਚ ਖੱਬੇ ਪਾਸੇ ਪਹਿਲਾ ਦਰਵਾਜ਼ਾ ਹੈ।"
+  washrooms:
+    q:
+    - where is the washroom
+    - toilet location
+    - nearest restroom bathroom
+    - शौचालय कहाँ है
+    - वॉशरूम किधर है
+    - ਵਾਸ਼ਰੂਮ ਕਿੱਥੇ ਹੈ
+    - ਪਖਾਨਾ ਬਾਥਰੂਮ ਕਿੱਧਰ ਹੈ
+    a:
+      en: "The washrooms are in the corridor, after the auditorium, on the left."
+      hi: "शौचालय गलियारे में ऑडिटोरियम के बाद बाईं ओर हैं।"
+      pa: "ਵਾਸ਼ਰੂਮ ਗਲਿਆਰੇ ਵਿੱਚ ਆਡੀਟੋਰੀਅਮ ਤੋਂ ਬਾਅਦ ਖੱਬੇ ਪਾਸੇ ਹਨ।"
+  food:
+    q:
+    - where is the food court
+    - where can I eat lunch
+    - "food stall snacks tea coffee canteen"
+    - खाना कहाँ मिलेगा
+    - फ़ूड कोर्ट कहाँ है
+    - चाय नाश्ता भोजन
+    - ਖਾਣਾ ਕਿੱਥੇ ਮਿਲੇਗਾ
+    - ਫੂਡ ਕੋਰਟ ਕਿੱਥੇ ਹੈ
+    - ਚਾਹ ਨਾਸ਼ਤਾ
+    a:
+      en: "The food court is at the back of the welcome hall. It is open from 9 to 5."
+      hi: "फ़ूड कोर्ट स्वागत हॉल के पीछे है। यह 9 से 5 बजे तक खुला है।"
+      pa: "ਫੂਡ ਕੋਰਟ ਸਵਾਗਤ ਹਾਲ ਦੇ ਪਿਛਲੇ ਪਾਸੇ ਹੈ। ਇਹ 9 ਤੋਂ 5 ਵਜੇ ਤੱਕ ਖੁੱਲ੍ਹਾ ਹੈ।"
+  water:
+    q:
+    - where is drinking water
+    - "I am thirsty water bottle refill"
+    - पीने का पानी कहाँ है
+    - प्यास लगी है पानी
+    - ਪੀਣ ਵਾਲਾ ਪਾਣੀ ਕਿੱਥੇ ਹੈ
+    - ਪਿਆਸ ਲੱਗੀ ਹੈ ਪਾਣੀ
+    a:
+      en: "Drinking water is where the welcome hall meets the corridor."
+      hi: "पीने का पानी वहाँ है जहाँ स्वागत हॉल गलियारे से मिलता है।"
+      pa: "ਪੀਣ ਵਾਲਾ ਪਾਣੀ ਉੱਥੇ ਹੈ ਜਿੱਥੇ ਸਵਾਗਤ ਹਾਲ ਗਲਿਆਰੇ ਨਾਲ ਮਿਲਦਾ ਹੈ।"
+  lab:
+    q:
+    - where is the robotics lab
+    - show me the robot laboratory
+    - रोबोटिक्स लैब कहाँ है
+    - प्रयोगशाला किधर है
+    - ਰੋਬੋਟਿਕਸ ਲੈਬ ਕਿੱਥੇ ਹੈ
+    - ਪ੍ਰਯੋਗਸ਼ਾਲਾ ਕਿੱਧਰ ਹੈ
+    a:
+      en: "The robotics lab is along the corridor on the right, behind the glass wall."
+      hi: "रोबोटिक्स लैब गलियारे में दाईं ओर काँच की दीवार के पीछे है।"
+      pa: "ਰੋਬੋਟਿਕਸ ਲੈਬ ਗਲਿਆਰੇ ਵਿੱਚ ਸੱਜੇ ਪਾਸੇ ਸ਼ੀਸ਼ੇ ਦੀ ਕੰਧ ਦੇ ਪਿੱਛੇ ਹੈ।"
+  workshop:
+    q:
+    - where is the workshop hall
+    - when is the robot workshop
+    - workshop timing
+    - वर्कशॉप कहाँ है
+    - कार्यशाला कब है
+    - ਵਰਕਸ਼ਾਪ ਕਿੱਥੇ ਹੈ
+    - ਵਰਕਸ਼ਾਪ ਕਦੋਂ ਹੈ
+    a:
+      en: "The robot workshop is at 2 pm in the workshop hall, first door on the right in the corridor."
+      hi: "रोबोट वर्कशॉप दोपहर 2 बजे वर्कशॉप हॉल में है, गलियारे में दाईं ओर पहला दरवाज़ा।"
+      pa: "ਰੋਬੋਟ ਵਰਕਸ਼ਾਪ ਦੁਪਹਿਰ 2 ਵਜੇ ਵਰਕਸ਼ਾਪ ਹਾਲ ਵਿੱਚ ਹੈ, ਗਲਿਆਰੇ ਵਿੱਚ ਸੱਜੇ ਪਾਸੇ ਪਹਿਲਾ ਦਰਵਾਜ਼ਾ।"
+  exit:
+    q:
+    - where is the exit
+    - "how do I get out leave the building"
+    - way out door
+    - बाहर जाने का रास्ता कहाँ है
+    - निकास द्वार किधर है
+    - ਬਾਹਰ ਜਾਣ ਦਾ ਰਸਤਾ ਕਿੱਥੇ ਹੈ
+    - ਨਿਕਾਸ ਕਿੱਧਰ ਹੈ
+    a:
+      en: "There are two exits: the main entrance, and the far end of the corridor."
+      hi: "दो निकास हैं: मुख्य द्वार और गलियारे का आख़िरी छोर।"
+      pa: "ਦੋ ਨਿਕਾਸ ਹਨ: ਮੁੱਖ ਦਰਵਾਜ਼ਾ ਅਤੇ ਗਲਿਆਰੇ ਦਾ ਅਖੀਰਲਾ ਸਿਰਾ।"
+  who:
+    q:
+    - who are you
+    - what is your name
+    - what can you do robot
+    - तुम कौन हो
+    - आपका नाम क्या है रोबोट
+    - ਤੁਸੀਂ ਕੌਣ ਹੋ
+    - ਤੁਹਾਡਾ ਨਾਮ ਕੀ ਹੈ ਰੋਬੋਟ
+    a:
+      en: "We are UNISON, a team of five robots. We guide guests, answer questions and carry small things."
+      hi: "हम यूनिसन हैं, पाँच रोबोटों की टीम। हम रास्ता दिखाते हैं, सवालों के जवाब देते हैं और छोटी चीज़ें ले जाते हैं।"
+      pa: "ਅਸੀਂ ਯੂਨੀਸਨ ਹਾਂ, ਪੰਜ ਰੋਬੋਟਾਂ ਦੀ ਟੀਮ। ਅਸੀਂ ਰਸਤਾ ਦਿਖਾਉਂਦੇ ਹਾਂ, ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦਿੰਦੇ ਹਾਂ ਅਤੇ ਛੋਟੀਆਂ ਚੀਜ਼ਾਂ ਲਿਜਾਂਦੇ ਹਾਂ।"
+  makers:
+    q:
+    - who made you
+    - who built these robots
+    - "which university students created you"
+    - तुम्हें किसने बनाया
+    - रोबोट किसने बनाए
+    - ਤੁਹਾਨੂੰ ਕਿਸਨੇ ਬਣਾਇਆ
+    - ਰੋਬੋਟ ਕਿਸਨੇ ਬਣਾਏ
+    a:
+      en: "Ishminder Singh and Angadveer Singh Deol of Chandigarh University designed us."
+      hi: "हमें चंडीगढ़ विश्वविद्यालय के इशमिंदर सिंह और अंगदवीर सिंह देओल ने डिज़ाइन किया है।"
+      pa: "ਸਾਨੂੰ ਚੰਡੀਗੜ੍ਹ ਯੂਨੀਵਰਸਿਟੀ ਦੇ ਇਸ਼ਮਿੰਦਰ ਸਿੰਘ ਅਤੇ ਅੰਗਦਵੀਰ ਸਿੰਘ ਦਿਓਲ ਨੇ ਡਿਜ਼ਾਈਨ ਕੀਤਾ ਹੈ।"
+  parking:
+    q:
+    - where can I park my car
+    - parking area bike scooter
+    - गाड़ी कहाँ पार्क करें
+    - पार्किंग कहाँ है
+    - ਗੱਡੀ ਕਿੱਥੇ ਪਾਰਕ ਕਰਾਂ
+    - ਪਾਰਕਿੰਗ ਕਿੱਥੇ ਹੈ
+    a:
+      en: "Parking is outside the main entrance. Please ask the guard at the gate for the visitor area."
+      hi: "पार्किंग मुख्य द्वार के बाहर है। आगंतुक क्षेत्र के लिए गेट पर गार्ड से पूछें।"
+      pa: "ਪਾਰਕਿੰਗ ਮੁੱਖ ਦਰਵਾਜ਼ੇ ਦੇ ਬਾਹਰ ਹੈ। ਮਹਿਮਾਨ ਖੇਤਰ ਲਈ ਗੇਟ ਤੇ ਗਾਰਡ ਨੂੰ ਪੁੱਛੋ।"
+  stairs:
+    q:
+    - "is there a lift or ramp for a wheelchair"
+    - stairs steps elevator access
+    - व्हीलचेयर के लिए रैंप है
+    - सीढ़ी लिफ़्ट
+    - ਵ੍ਹੀਲਚੇਅਰ ਲਈ ਰੈਂਪ ਹੈ
+    - ਪੌੜੀਆਂ ਲਿਫਟ
+    a:
+      en: "All rooms here are on one level. There is one short stair in the welcome hall, please take care. For a wheelchair, use the main entrance."
+      hi: "यहाँ सभी कमरे एक ही तल पर हैं। स्वागत हॉल में एक छोटी सीढ़ी है, कृपया ध्यान दें। व्हीलचेयर के लिए मुख्य द्वार का उपयोग करें।"
+      pa: "ਇੱਥੇ ਸਾਰੇ ਕਮਰੇ ਇੱਕੋ ਪੱਧਰ ਤੇ ਹਨ। ਸਵਾਗਤ ਹਾਲ ਵਿੱਚ ਇੱਕ ਛੋਟੀ ਪੌੜੀ ਹੈ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਰੱਖੋ। ਵ੍ਹੀਲਚੇਅਰ ਲਈ ਮੁੱਖ ਦਰਵਾਜ਼ਾ ਵਰਤੋ।"
+  help_desk:
+    q:
+    - where is the help desk
+    - "information counter reception enquiry"
+    - हेल्प डेस्क कहाँ है
+    - पूछताछ काउंटर
+    - ਹੈਲਪ ਡੈਸਕ ਕਿੱਥੇ ਹੈ
+    - ਪੁੱਛਗਿੱਛ ਕਾਊਂਟਰ
+    a:
+      en: "The help desk is in the welcome hall, on the right as you come in."
+      hi: "हेल्प डेस्क स्वागत हॉल में अंदर आते ही दाईं ओर है।"
+      pa: "ਹੈਲਪ ਡੈਸਕ ਸਵਾਗਤ ਹਾਲ ਵਿੱਚ ਅੰਦਰ ਆਉਂਦੇ ਹੀ ਸੱਜੇ ਪਾਸੇ ਹੈ।"
+  tour:
+    q:
+    - how long is the campus tour
+    - when does the tour start
+    - what will I see on the tour
+    - टूर कितना लंबा है
+    - दौरा कब शुरू होगा
+    - ਟੂਰ ਕਿੰਨਾ ਲੰਬਾ ਹੈ
+    - ਦੌਰਾ ਕਦੋਂ ਸ਼ੁਰੂ ਹੋਵੇਗਾ
+    a:
+      en: "The tour takes about ten minutes. We visit the help desk, the workshop hall, the auditorium and the robotics lab."
+      hi: "टूर लगभग दस मिनट का है। हम हेल्प डेस्क, वर्कशॉप हॉल, ऑडिटोरियम और रोबोटिक्स लैब देखेंगे।"
+      pa: "ਟੂਰ ਲਗਭਗ ਦਸ ਮਿੰਟ ਦਾ ਹੈ। ਅਸੀਂ ਹੈਲਪ ਡੈਸਕ, ਵਰਕਸ਼ਾਪ ਹਾਲ, ਆਡੀਟੋਰੀਅਮ ਅਤੇ ਰੋਬੋਟਿਕਸ ਲੈਬ ਦੇਖਾਂਗੇ।"

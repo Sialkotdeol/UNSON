@@ -71,6 +71,7 @@ class Robot:
         self.safety.odometry(*move)
         self.travelled += abs(move[0])
         self._remember_low(sen["near"])
+        self.safety.cap = .30 if any(x0 - 1 < self.p[0] < x1 + 1 and y0 - 1 < self.p[1] < y1 + 1 for x0, y0, x1, y1 in self.site.d["pits"]) else 9.0
         self.want = (0.0, 0.0)
         if self.manual and t - self.manual[2] < .3:
             self.want = self.manual[:2]
@@ -124,7 +125,7 @@ class Robot:
             self.job.close()
         self.job, self.job_name, self.job_info = None, "idle", {}
         self.path, self.goal = np.zeros((0, 2)), None
-        self.safety.close = False
+        self.safety.close = self.safety.narrow = False
         self.light = "green"
 
     def finish(self, ok):
@@ -245,7 +246,7 @@ class Robot:
             if k % 5 == 1:                                        # choose a new arc 10 times a second
                 d = np.hypot(*(self.path - self.p[:2]).T)
                 j = int(np.argmin(d))
-                ahead = .45 + .9 * abs(self.loc.v)
+                ahead = .5 + 1.2 * abs(self.loc.v)
                 while j < len(self.path) - 1 and np.hypot(*(self.path[j] - self.p[:2])) < ahead:
                     j += 1
                 target = self.to_robot(self.path[j] if j < len(self.path) - 1 or left > .3 else goal[:2])[0]
@@ -256,7 +257,7 @@ class Robot:
                     obs = np.vstack([obs, self.to_robot(L)])
                 blocked = self.safety.gap < self.cfg["safety"]["stop"] + .04 and f > 0 and left > .35
                 held = held + 1 if blocked else 0
-                if held > 10:                                     # held up for a second: step around it
+                if held > 3:                                      # held up: step around it
                     held = 0
                     yield from self._side_step(target, obs)
                     continue
@@ -328,9 +329,9 @@ class Robot:
         if turn is None:
             yield from self._wriggle()
             return
-        yield from self.turn_to(wrap(self.p[2] + turn), tol=.12, limit=3)
+        yield from self.turn_to(wrap(self.p[2] + turn), tol=.05, limit=3)
         x0, end = self.p[:2].copy(), self.t + 3
-        while np.hypot(*(self.p[:2] - x0)) < .45 and self.t < end and self.safety.gap > .36:
+        while np.hypot(*(self.p[:2] - x0)) < .45 and self.t < end and self.safety.gap > .32:
             self.want = (.3, 0.0)
             yield
 
@@ -523,13 +524,15 @@ class Robot:
     def slide_in(self, pose, speed=.3, limit=14):
         """Straight, exact last stretch into a line of robots. pose: x, y, facing."""
         end = self.t + limit
+        self.safety.narrow = True
         while self.t < end:
             c, s = np.cos(pose[2]), np.sin(pose[2])
             d = self.p[:2] - pose[:2]
             x, y, th = c * d[0] + s * d[1], -s * d[0] + c * d[1], wrap(self.p[2] - pose[2])
-            if x > -.012:
+            if x > -.004:
                 break
-            v = min(speed, .03 + 1.1 * -x)
-            self.want = (v, float(np.clip(2.8 * wrap(np.clip(-2.5 * y, -.5, .5) - th), -1.2, 1.2)))
+            v = min(speed, .03 + 1.1 * -x) * float(np.clip(1.25 - 9 * abs(y), .15, 1))
+            self.want = (v, float(np.clip(2.8 * wrap(np.clip(-5 * y, -.9, .9) - th), -1.4, 1.4)))
             yield
+        self.safety.narrow = False
         yield from self.turn_to(pose[2], tol=.03, limit=3)

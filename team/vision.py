@@ -1,0 +1,55 @@
+"""Finds people in a robot's camera picture with YOLO pose. No faces are recognised and nothing is stored."""
+import numpy as np
+import onnxruntime as ort
+
+from common.site import ROOT
+
+
+class Vision:
+    def __init__(self, threads=4):
+        o = ort.SessionOptions()
+        o.intra_op_num_threads = threads
+        o.log_severity_level = 3
+        self.net = ort.InferenceSession(str(ROOT / "models/yolo26s-pose.onnx"), o, providers=["CPUExecutionProvider"])
+
+    def detect(self, img, conf=.40):
+        """img: 640 x 360 RGB. Returns a list of dict(box, score, hand, bearing, height_deg)."""
+        x = np.full((640, 640, 3), 114, np.uint8)
+        x[140:500] = img
+        y = self.net.run(None, {"images": (x.transpose(2, 0, 1)[None] / 255).astype(np.float32)})[0][0].T
+        y = y[y[:, 4] > conf]
+        out = []
+        y = y[np.argsort(-y[:, 4])]
+        while len(y):
+            b, y = y[0], y[1:]
+            cx, cy, w, h = b[:4]
+            if len(y):                                            # drop other boxes around the same person
+                ix = np.minimum(cx + w / 2, y[:, 0] + y[:, 2] / 2) - np.maximum(cx - w / 2, y[:, 0] - y[:, 2] / 2)
+                iy = np.minimum(cy + h / 2, y[:, 1] + y[:, 3] / 2) - np.maximum(cy - h / 2, y[:, 1] - y[:, 3] / 2)
+                inter = np.clip(ix, 0, None) * np.clip(iy, 0, None)
+                y = y[inter / (w * h + y[:, 2] * y[:, 3] - inter) < .5]
+            k = b[5:].reshape(17, 3)
+            top = min(k[0][1], k[5][1] - .12 * h, k[6][1] - .12 * h)       # nose height, or above the shoulders
+            hand = any(k[j][2] > .5 and k[j][1] < top for j in (9, 10))
+            out.append(dict(box=[float(v) for v in (cx - w / 2, cy - h / 2 - 140, w, h)], score=float(b[4]), hand=bool(hand),
+                            bearing=float(np.radians((320 - cx) * .25)), height_deg=float(h * .25)))
+        return out
+
+    @staticmethod
+    def locate(robot, found):
+        """Direction from the camera, distance from the LiDAR. Without LiDAR points, guess from the height."""
+        s = robot.strangers()
+        s = robot.to_robot(s) if len(s) else s
+        for f in found:
+            b, r = f["bearing"], None
+            if len(s):
+                a = np.arctan2(s[:, 1], s[:, 0])
+                k = np.abs((a - b + np.pi) % (2 * np.pi) - np.pi) < .07
+                if k.sum() >= 2:
+                    r = float(np.median(np.sort(np.hypot(*s[k].T))[:6])) + .05
+            if r is None:
+                r = min(1.6 / max(np.tan(np.radians(f["height_deg"])), .08), 12)
+            a = robot.p[2] + b
+            f["xy"] = [float(robot.p[0] + r * np.cos(a)), float(robot.p[1] + r * np.sin(a))]
+        robot.seen, robot.seen_t = found, robot.t
+        return found

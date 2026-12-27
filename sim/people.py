@@ -109,6 +109,8 @@ class People:
         s, r = self.state[i], self.rng
         do = s["do"]
         self.hand[i] = do == "hand"
+        if do == "stand" and s["until"] < 1e8 and len(robots) and np.hypot(*(robots[:, :2] - self.p[i]).T).min() < .75:
+            s["until"] = min(s["until"], self.t + 1.5)              # politely make room for a waiting robot
         if do in ("stand", "hand"):
             if self.t > s["until"]:
                 stops = list(self.site.stops.values())

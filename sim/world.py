@@ -156,6 +156,10 @@ class World:
         for i in range(robots):
             child = mujoco.MjSpec.from_file(str(ROOT / "unison_robot.xml"))
             self._add_module(child)
+            if self.cfg.get("design", {}).get("front_glides"):
+                for s in (.06, -.06):
+                    child.body("base").add_geom(name=f"glide_{s}", type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[.010, 0, 0], pos=[.072, s, .0125], mass=.002,
+                                                group=3, contype=1, conaffinity=3, friction=[.08, .001, .0001], priority=1)
             f = spec.worldbody.add_frame()
             f.attach_body(child.body("base"), f"r{i}_", "")
         self.m = m = spec.compile()
@@ -238,6 +242,7 @@ class World:
         for j in self.jq[i]:
             self.d.qpos[self.jq[i][j]] = 0
             self.d.qvel[self.jv[i][j]] = 0
+        mujoco.mj_kinematics(self.m, self.d)
 
     def set_module(self, i, kind):
         for k, gs in self.modgeoms[i].items():

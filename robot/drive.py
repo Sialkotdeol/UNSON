@@ -4,7 +4,7 @@ import numpy as np
 RADIUS = .165
 V = np.array([0, .1, .2, .3, .4, .5])
 W = np.linspace(-1.5, 1.5, 17)
-T = np.linspace(.15, 1.5, 9)
+T = np.linspace(.2, 2.2, 11)
 
 
 def arcs(v, w):
@@ -37,9 +37,9 @@ def choose(target, speed, obstacles, mates, last_w=0.0):
         d = np.sqrt(((P - q) ** 2).sum(-1)) - gap
         clear = np.minimum(clear, d.min(1) + .02)
         now = min(now, np.hypot(x, y) - gap + .02)
-    end, a = P[:, -1], heading[:, -1]
-    to = target - end
-    dist = np.hypot(*to.T)
+    far = np.sqrt(((P - target) ** 2).sum(-1))         # how close each arc comes to the target
+    j, n = far.argmin(1), np.arange(len(vv))
+    a, to, dist = heading[n, j], target - P[n, j], far[n, j]
     face = np.abs((np.arctan2(to[:, 1], to[:, 0]) - a + np.pi) % (2 * np.pi) - np.pi)
     cost = 2.2 * dist + .45 * face * (dist > .1) + .6 * np.clip(.32 - clear, 0, 1) * 4 + .05 * np.abs(ww - last_w) - .15 * vv
     cost[(clear < min(.03, now - .005)) & (vv > 0)] = 1e6

@@ -1,0 +1,105 @@
+quiet: false
+module: null
+schedule: []
+tour:
+  help_desk:
+    en: "This is the help desk. Visitors register here and collect their badge."
+    hi: "यह हेल्प डेस्क है। आगंतुक यहाँ पंजीकरण कराते हैं और बैज लेते हैं।"
+    pa: "ਇਹ ਹੈਲਪ ਡੈਸਕ ਹੈ। ਮਹਿਮਾਨ ਇੱਥੇ ਰਜਿਸਟਰ ਕਰਦੇ ਹਨ ਅਤੇ ਬੈਜ ਲੈਂਦੇ ਹਨ।"
+  workshop:
+    en: "This is the workshop hall. Students build and test their projects here."
+    hi: "यह वर्कशॉप हॉल है। छात्र यहाँ अपने प्रोजेक्ट बनाते और जाँचते हैं।"
+    pa: "ਇਹ ਵਰਕਸ਼ਾਪ ਹਾਲ ਹੈ। ਵਿਦਿਆਰਥੀ ਇੱਥੇ ਆਪਣੇ ਪ੍ਰੋਜੈਕਟ ਬਣਾਉਂਦੇ ਅਤੇ ਪਰਖਦੇ ਹਨ।"
+  auditorium:
+    en: "This is the auditorium. Talks and ceremonies are held here."
+    hi: "यह ऑडिटोरियम है। भाषण और समारोह यहाँ होते हैं।"
+    pa: "ਇਹ ਆਡੀਟੋਰੀਅਮ ਹੈ। ਭਾਸ਼ਣ ਅਤੇ ਸਮਾਗਮ ਇੱਥੇ ਹੁੰਦੇ ਹਨ।"
+  lab:
+    en: "This is the robotics lab, where our team works."
+    hi: "यह रोबोटिक्स लैब है, जहाँ हमारी टीम काम करती है।"
+    pa: "ਇਹ ਰੋਬੋਟਿਕਸ ਲੈਬ ਹੈ, ਜਿੱਥੇ ਸਾਡੀ ਟੀਮ ਕੰਮ ਕਰਦੀ ਹੈ।"
+posts:
+- welcome
+greeting:
+  en: Hello! How can I help you?
+  hi: "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?"
+  pa: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?"
+name: Museum guide
+site: event
+word: WELCOME
+facts:
+  washrooms:
+    q:
+    - where is the washroom
+    - toilet location
+    - nearest restroom bathroom
+    - शौचालय कहाँ है
+    - वॉशरूम किधर है
+    - ਵਾਸ਼ਰੂਮ ਕਿੱਥੇ ਹੈ
+    - ਪਖਾਨਾ ਬਾਥਰੂਮ ਕਿੱਧਰ ਹੈ
+    a:
+      en: "The washrooms are in the corridor, after the auditorium, on the left."
+      hi: "शौचालय गलियारे में ऑडिटोरियम के बाद बाईं ओर हैं।"
+      pa: "ਵਾਸ਼ਰੂਮ ਗਲਿਆਰੇ ਵਿੱਚ ਆਡੀਟੋਰੀਅਮ ਤੋਂ ਬਾਅਦ ਖੱਬੇ ਪਾਸੇ ਹਨ।"
+  exit:
+    q:
+    - where is the exit
+    - "how do I get out leave the building"
+    - way out door
+    - बाहर जाने का रास्ता कहाँ है
+    - निकास द्वार किधर है
+    - ਬਾਹਰ ਜਾਣ ਦਾ ਰਸਤਾ ਕਿੱਥੇ ਹੈ
+    - ਨਿਕਾਸ ਕਿੱਧਰ ਹੈ
+    a:
+      en: "There are two exits: the main entrance, and the far end of the corridor."
+      hi: "दो निकास हैं: मुख्य द्वार और गलियारे का आख़िरी छोर।"
+      pa: "ਦੋ ਨਿਕਾਸ ਹਨ: ਮੁੱਖ ਦਰਵਾਜ਼ਾ ਅਤੇ ਗਲਿਆਰੇ ਦਾ ਅਖੀਰਲਾ ਸਿਰਾ।"
+  who:
+    q:
+    - who are you
+    - what is your name
+    - what can you do robot
+    - तुम कौन हो
+    - आपका नाम क्या है रोबोट
+    - ਤੁਸੀਂ ਕੌਣ ਹੋ
+    - ਤੁਹਾਡਾ ਨਾਮ ਕੀ ਹੈ ਰੋਬੋਟ
+    a:
+      en: "We are UNISON, a team of five robots. We guide guests, answer questions and carry small things."
+      hi: "हम यूनिसन हैं, पाँच रोबोटों की टीम। हम रास्ता दिखाते हैं, सवालों के जवाब देते हैं और छोटी चीज़ें ले जाते हैं।"
+      pa: "ਅਸੀਂ ਯੂਨੀਸਨ ਹਾਂ, ਪੰਜ ਰੋਬੋਟਾਂ ਦੀ ਟੀਮ। ਅਸੀਂ ਰਸਤਾ ਦਿਖਾਉਂਦੇ ਹਾਂ, ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦਿੰਦੇ ਹਾਂ ਅਤੇ ਛੋਟੀਆਂ ਚੀਜ਼ਾਂ ਲਿਜਾਂਦੇ ਹਾਂ।"
+  hours:
+    q:
+    - "when does the event open and close"
+    - opening hours today
+    - how long is the fest
+    - कार्यक्रम कितने बजे तक है
+    - कब खुलता है बंद
+    - ਪ੍ਰੋਗਰਾਮ ਕਿੰਨੇ ਵਜੇ ਤੱਕ ਹੈ
+    - ਕਦੋਂ ਖੁੱਲ੍ਹਦਾ ਬੰਦ
+    a:
+      en: "The event is open from 9 am to 5 pm."
+      hi: "कार्यक्रम सुबह 9 से शाम 5 बजे तक है।"
+      pa: "ਪ੍ਰੋਗਰਾਮ ਸਵੇਰੇ 9 ਤੋਂ ਸ਼ਾਮ 5 ਵਜੇ ਤੱਕ ਹੈ।"
+  lost_items:
+    q:
+    - I lost my bag
+    - lost and found property
+    - I found a phone someone forgot
+    - मेरा बैग खो गया है
+    - खोया हुआ सामान
+    - ਮੇਰਾ ਬੈਗ ਗੁਆਚ ਗਿਆ ਹੈ
+    - ਗੁਆਚਿਆ ਸਮਾਨ
+    a:
+      en: "Lost things are kept at the help desk in the welcome hall."
+      hi: "खोया हुआ सामान स्वागत हॉल की हेल्प डेस्क पर रखा जाता है।"
+      pa: "ਗੁਆਚਿਆ ਸਮਾਨ ਸਵਾਗਤ ਹਾਲ ਦੇ ਹੈਲਪ ਡੈਸਕ ਤੇ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ।"
+  touch:
+    q:
+    - can I touch the exhibits
+    - may I take photos pictures
+    - क्या फोटो ले सकते हैं
+    - ਕੀ ਫੋਟੋ ਲੈ ਸਕਦੇ ਹਾਂ
+    a:
+      en: "Please do not touch the exhibits. Photos without flash are welcome."
+      hi: "कृपया प्रदर्शनी को न छुएँ। बिना फ़्लैश फोटो ले सकते हैं।"
+      pa: "ਕਿਰਪਾ ਕਰਕੇ ਪ੍ਰਦਰਸ਼ਨੀ ਨੂੰ ਨਾ ਛੂਹੋ। ਬਿਨਾਂ ਫਲੈਸ਼ ਫੋਟੋ ਲੈ ਸਕਦੇ ਹੋ।"

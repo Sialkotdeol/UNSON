@@ -1,0 +1,75 @@
+quiet: true
+module: null
+schedule: []
+tour: {}
+posts:
+- welcome
+- help_desk
+greeting:
+  en: Hello! How can I help you?
+  hi: "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?"
+  pa: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ ਤੁਹਾਡੀ ਕੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?"
+name: "Hospital reception (directions only)"
+site: event
+word: HELLO
+facts:
+  washrooms:
+    q:
+    - where is the washroom
+    - toilet location
+    - nearest restroom bathroom
+    - शौचालय कहाँ है
+    - वॉशरूम किधर है
+    - ਵਾਸ਼ਰੂਮ ਕਿੱਥੇ ਹੈ
+    - ਪਖਾਨਾ ਬਾਥਰੂਮ ਕਿੱਧਰ ਹੈ
+    a:
+      en: "The washrooms are in the corridor, after the auditorium, on the left."
+      hi: "शौचालय गलियारे में ऑडिटोरियम के बाद बाईं ओर हैं।"
+      pa: "ਵਾਸ਼ਰੂਮ ਗਲਿਆਰੇ ਵਿੱਚ ਆਡੀਟੋਰੀਅਮ ਤੋਂ ਬਾਅਦ ਖੱਬੇ ਪਾਸੇ ਹਨ।"
+  exit:
+    q:
+    - where is the exit
+    - "how do I get out leave the building"
+    - way out door
+    - बाहर जाने का रास्ता कहाँ है
+    - निकास द्वार किधर है
+    - ਬਾਹਰ ਜਾਣ ਦਾ ਰਸਤਾ ਕਿੱਥੇ ਹੈ
+    - ਨਿਕਾਸ ਕਿੱਧਰ ਹੈ
+    a:
+      en: "There are two exits: the main entrance, and the far end of the corridor."
+      hi: "दो निकास हैं: मुख्य द्वार और गलियारे का आख़िरी छोर।"
+      pa: "ਦੋ ਨਿਕਾਸ ਹਨ: ਮੁੱਖ ਦਰਵਾਜ਼ਾ ਅਤੇ ਗਲਿਆਰੇ ਦਾ ਅਖੀਰਲਾ ਸਿਰਾ।"
+  water:
+    q:
+    - where is drinking water
+    - "I am thirsty water bottle refill"
+    - पीने का पानी कहाँ है
+    - प्यास लगी है पानी
+    - ਪੀਣ ਵਾਲਾ ਪਾਣੀ ਕਿੱਥੇ ਹੈ
+    - ਪਿਆਸ ਲੱਗੀ ਹੈ ਪਾਣੀ
+    a:
+      en: "Drinking water is where the welcome hall meets the corridor."
+      hi: "पीने का पानी वहाँ है जहाँ स्वागत हॉल गलियारे से मिलता है।"
+      pa: "ਪੀਣ ਵਾਲਾ ਪਾਣੀ ਉੱਥੇ ਹੈ ਜਿੱਥੇ ਸਵਾਗਤ ਹਾਲ ਗਲਿਆਰੇ ਨਾਲ ਮਿਲਦਾ ਹੈ।"
+  parking:
+    q:
+    - where can I park my car
+    - parking area bike scooter
+    - गाड़ी कहाँ पार्क करें
+    - पार्किंग कहाँ है
+    - ਗੱਡੀ ਕਿੱਥੇ ਪਾਰਕ ਕਰਾਂ
+    - ਪਾਰਕਿੰਗ ਕਿੱਥੇ ਹੈ
+    a:
+      en: "Parking is outside the main entrance. Please ask the guard at the gate for the visitor area."
+      hi: "पार्किंग मुख्य द्वार के बाहर है। आगंतुक क्षेत्र के लिए गेट पर गार्ड से पूछें।"
+      pa: "ਪਾਰਕਿੰਗ ਮੁੱਖ ਦਰਵਾਜ਼ੇ ਦੇ ਬਾਹਰ ਹੈ। ਮਹਿਮਾਨ ਖੇਤਰ ਲਈ ਗੇਟ ਤੇ ਗਾਰਡ ਨੂੰ ਪੁੱਛੋ।"
+  visiting:
+    q:
+    - what are the visiting hours
+    - when can I visit a patient
+    - मिलने का समय क्या है
+    - ਮਿਲਣ ਦਾ ਸਮਾਂ ਕੀ ਹੈ
+    a:
+      en: "Please ask at the help desk for visiting hours."
+      hi: "मिलने के समय के लिए कृपया हेल्प डेस्क पर पूछें।"
+      pa: "ਮਿਲਣ ਦੇ ਸਮੇਂ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਹੈਲਪ ਡੈਸਕ ਤੇ ਪੁੱਛੋ।"
