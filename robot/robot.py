@@ -51,6 +51,7 @@ class Robot:
         self.policies = {}                    # trained AI, if switched on
         self.guest = None
         self.travelled = 0.0
+        self.odom = np.zeros(3)               # wheels and gyro only, never corrected by the map
 
     # ---------- called by the simulator / real robot driver ----------
     def new_scan(self, r):
@@ -70,6 +71,8 @@ class Robot:
         move = self.loc.predict(sen["enc"], sen["gyro"][2], dt)
         self.safety.odometry(*move)
         self.travelled += abs(move[0])
+        self.odom[:2] += rot(self.odom[2]) @ np.array(move[:2])
+        self.odom[2] = wrap(self.odom[2] + move[2])
         self._remember_low(sen["near"])
         self.safety.cap = .30 if any(x0 - 1 < self.p[0] < x1 + 1 and y0 - 1 < self.p[1] < y1 + 1 for x0, y0, x1, y1 in self.site.d["pits"]) else 9.0
         self.want = (0.0, 0.0)

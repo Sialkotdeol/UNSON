@@ -1,0 +1,9 @@
+std_msgs/Header header
+string clock
+string role
+string word
+bool word_ready
+bool emergency
+uint8 on_duty
+uint8 waiting_jobs
+RobotStatus[] robots

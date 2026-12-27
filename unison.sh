@@ -22,7 +22,7 @@ up() {
   echo "It is slow to start. See .run/sim.log"
 }
 down() {
-  for n in ros sim voice; do
+  for n in nav ros sim voice; do
     running $n && kill "$(cat .run/$n)" && echo "stopped $n"
     rm -f ".run/$n"
   done
@@ -30,7 +30,10 @@ down() {
 case "$1" in
   start) shift; up "$@" ;;
   day) down >/dev/null; shift; up --day "$@" ;;
-  ros) running sim && ! grep -q -- --ros "/proc/$(cat .run/sim)/cmdline" 2>/dev/null && down >/dev/null; shift
+  nav2) launch nav ros/shell.sh ros2 launch ros/nav2/nav2.launch.py robot:="${2:-1}"; echo "Nav2 starts on robot ${2:-1}. Log: .run/nav.log" ;;
+  slam) launch nav ros/shell.sh ros2 launch ros/nav2/slam.launch.py robot:="${2:-1}"; echo "SLAM starts on robot ${2:-1}. Map topic: /slam_map" ;;
+  ros) [[ " $* " == *" --wifi "* ]] && export UNISON_LAN=1
+       running sim && ! grep -q -- --ros "/proc/$(cat .run/sim)/cmdline" 2>/dev/null && down >/dev/null; shift
        up --ros "$@"; ros/build.sh && launch ros ros/run.sh && echo "ROS 2 bridge is running. Try: ros2 topic list" ;;
   test) shift; $PY -m tests.run "$@" ;;
   train) shift; $PY -m train.run "$@" ;;
@@ -41,6 +44,7 @@ case "$1" in
 ./unison.sh start --wifi   also let phones on this Wi-Fi look (controls need the PIN in config/team.yaml)
 ./unison.sh day            play one event day by itself
 ./unison.sh ros            start with ROS 2 topics
+./unison.sh nav2 1         after "ros": Nav2 on robot 1 (slam 1: draw a new map)
 ./unison.sh test           run the tests and write results/report.md  (add: quick)
 ./unison.sh train          train the AI skills and compare them
 ./unison.sh check          quick check of the robot model
