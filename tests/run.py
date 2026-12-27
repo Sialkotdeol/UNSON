@@ -48,6 +48,8 @@ SUITES = [
     ("Clip-on modules", "modules", 3, 3, (), None),
 ]
 
+HEAVY = ("find", "directions", "lost", "autopilot")            # these load the object finder, about 2 GB per worker
+
 
 def picture(R, path):
     """The end of a failed trial, seen from above."""
@@ -70,7 +72,7 @@ def job(a):
         import traceback
         d = dict(ok=False, why="CRASH " + traceback.format_exc()[-500:])
     if not d["ok"] and R is not None:
-        n = f"{f}_{'_'.join(extra)}_{k}.jpg".replace(" ", "-")
+        n = f"{f}_{'_'.join(map(str, extra))}_{k}.jpg".replace(" ", "-")
         picture(R, OUT / "failures" / n)
         d["picture"] = f"failures/{n}"
     d.update(k=k, wall=round(time.time() - t, 1))
@@ -87,10 +89,13 @@ def main(quick, only):
     for name in ("Answer questions",) if not only else ():
         d, _ = S.answers()
         rows.append(dict(name=name, ok=d["ok"], result=f"{d['right']} of {d['asked']} right, slowest {d['slowest_s'] * 1000:.0f} ms", fails=[dict(k=0, why=d["why"])] if d["wrong"] else []))
-    with Pool(int(os.environ.get("PROCS", 6)), maxtasksperchild=3) as ex:        # fresh workers now and then keep the memory free
-        for i, (n, d) in enumerate(ex.imap_unordered(job, todo)):
-            res.setdefault(n, []).append(d)
-            print(f"{i + 1}/{len(todo)} {'ok  ' if d['ok'] else 'FAIL'} {n} #{d['k']} {'' if d['ok'] else d['why'][:160]}", flush=True)
+    i, procs = 0, int(os.environ.get("PROCS", 6))
+    for part, m in (([q for q in todo if q[1] not in HEAVY], procs), ([q for q in todo if q[1] in HEAVY], min(procs, 2))):      # one after the other: both at once need too much memory
+        with Pool(m, maxtasksperchild=3) as ex:                                 # fresh workers now and then keep the memory free
+            for n, d in ex.imap_unordered(job, part):
+                res.setdefault(n, []).append(d)
+                i += 1
+                print(f"{i}/{len(todo)} {'ok  ' if d['ok'] else 'FAIL'} {n} #{d['k']} {'' if d['ok'] else d['why'][:160]}", flush=True)
     for n, f, c, need, e, key in suites:
         r = sorted(res.get(n, []), key=lambda d: d["k"])
         if not r:

@@ -19,7 +19,7 @@ Five small indoor robots that work as one team, in a live simulation. Unified Ne
 
 ## Talking to the robots
 
-Hold **Hold to talk**, or switch on **Listen for "Hey UNISON"**. Examples: "Hey UNISON, take me to the auditorium", "find my blue suitcase", "give us a tour", "stop". Spoken orders become one of a few fixed commands. No AI model steers a robot, and no sound is stored.
+Hold **Hold to talk**, or switch on **Listen for "Hey UNISON"**. Examples: "Hey UNISON, take me to the auditorium", "find my blue suitcase", "give us a tour", "go past the bench and stop at the green plant", "stop". Spoken orders become one of a few fixed commands. No AI model steers a robot, and no sound is stored.
 
 Phones on the same Wi-Fi can look with `./unison.sh start --wifi`. Controls from a phone need the PIN in `config/team.yaml`.
 

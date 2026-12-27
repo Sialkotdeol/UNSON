@@ -36,7 +36,9 @@ case "$1" in
   ros) [[ " $* " == *" --wifi "* ]] && export UNISON_LAN=1
        running sim && ! grep -q -- --ros "/proc/$(cat .run/sim)/cmdline" 2>/dev/null && down >/dev/null; shift
        up --ros "$@"; ros/build.sh && launch ros ros/run.sh && echo "ROS 2 bridge is running. Try: ros2 topic list" ;;
-  test) shift; $PY -m tests.run "$@" ;;
+  test) shift
+       CAP=(); systemd-run --user --scope -q true 2>/dev/null && CAP=(systemd-run --user --scope -q -p MemoryMax=10G -p MemorySwapMax=1G)   # if memory runs out, only the test stops
+       "${CAP[@]}" $PY -m tests.run "$@" ;;
   train) shift; $PY -m train.run "$@" ;;
   check) $PY check_robot.py ;;
   stop) down ;;
