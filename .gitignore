@@ -4,3 +4,8 @@ __pycache__/
 MUJOCO_LOG.TXT
 .run/
 ros/install/
+
+# downloaded by tools/get_model.sh
+voice_app/model/
+results/failures/
+results/trials.json

@@ -293,15 +293,264 @@ def delivery(k):
     off = []
 
     def look():
+        if any(e[1] == "unload" for e in T.events):
+            r.job_info["gone"] = True
         if r.job_info.get("loaded") and r.job_name == "deliver" and w.module[0] == "tray" and "gone" not in r.job_info:
             d = np.hypot(*(w.d.qpos[w.free[item]:w.free[item] + 2] - w.truth(0)[:2]))
             if w.d.qpos[w.free[item] + 2] < .07 or d > .3:
                 off.append(R.t)
-        for e in T.events:
-            if e[1] == "unload":
-                r.job_info["gone"] = True
     R.hooks.append(look)
-    R.until(lambda: r.job is None and R.t > 1, 220)
-    there = any(e for e in [T.jobs.get(0)]) is False and "deliver" in str(T.log)
-    ok = not off and r.job is None and not r.safety.latched and there and R.t < 219
-    return dict(ok=bool(ok), item=item, grams=200 if k % 2 else 100, dropped=bool(off), max_tilt=round(W.tilt, 1), seconds=round(R.t, 1), why="" if ok else "dropped" if off else r.safety.latched or "did not finish"), R
+    goal = T.jobs[0]["info"]["stop"]
+    done = _end(R, T, "deliver", 220)
+    near = np.hypot(*(w.truth(0)[:2] - T.site.stops[goal][:2])) < .5
+    ok = done and near and not off
+    return dict(ok=bool(ok), item=item, grams={"parcel": 100, "bottle": 200}[item], dropped=bool(off), max_tilt=round(W.tilt, 1), seconds=round(R.t, 1), why="" if ok else "dropped" if off else r.safety.latched or f"finished {done}, at the goal {bool(near)}"), R
+
+
+# ---------- answers ----------
+def answers(lang, file="questions"):
+    """Every test question once. Right = the right fact, in the right language (or honestly 'I do not know')."""
+    import time
+
+    import yaml
+    from common.site import ROOT
+    from voice_app.brain import Brain
+    from voice_app.meaning import load as load_meaning
+    b, wrong, n, slow = Brain("event_host", load_meaning()), [], 0, 0.0
+    for fact, qs in yaml.safe_load((ROOT / f"tests/{file}.yaml").read_text())[lang].items():
+        for q in qs:
+            t = time.time()
+            a = b.answer(q)
+            slow = max(slow, time.time() - t)
+            n += 1
+            if (a["fact"] or "unknown") != fact or a["lang"] != lang:
+                wrong.append(f"{q} -> {a['fact'] or 'unknown'}")
+    return dict(ok=n - len(wrong) >= (.85 if lang == "en" else .8) * n, model=b.meaning is not None, right=n - len(wrong), asked=n, slowest_s=round(slow, 3), wrong=wrong, why="; ".join(wrong)), None
+
+
+# ---------- the team ----------
+def _end(R, T, job, limit):
+    """Run until no robot has this job. Returns True if it ended well."""
+    res = []
+    f = lambda: res.extend(d["ok"] for _, k, d in T.events if k == "done" and d["job"] == job)
+    R.hooks.append(f)
+    R.until(lambda: bool(res), limit)
+    return bool(res) and res[0] is not False
+
+
+def role_change(k):
+    """Every role loads from its file only, answers, and knows its stops. Then one real job in its building."""
+    role = list(Team.roles())[k]
+    c = load("team")
+    c["role"] = role
+    R, T, S = make(load(f"roles/{role}")["site"], people=10, seed=700 + k, role=role, cfg=c, vision=True)
+    T.lang = "en"
+    fact = next(iter(T.role["facts"].values()))
+    a = T.brain.answer(fact["q"][0])
+    ok = a["text"] == fact["a"]["en"]
+    stop = next(s for s in T.site.stops if s not in ("welcome",))
+    T.do_goto(0, *map(float, T.site.stops[stop]))
+    there = _end(R, T, "goto", 150)
+    return dict(ok=bool(ok and there), role=role, seconds=round(R.t, 1), why="" if ok and there else f"answer {ok}, drove {there}"), R
+
+
+def tour(k):
+    role = ("campus_tour", "library")[k % 2]
+    c = load("team")
+    c["role"] = role
+    R, T, S = make(load(f"roles/{role}")["site"], robots=2, people=8, seed=720 + k, role=role, cfg=c, vision=True)
+    P = R.world.people
+    W = T.site.stops["welcome"]
+    P.stand(0, W[:2] + 1.2 * np.array([np.cos(W[2]), np.sin(W[2])]), W[2] + np.pi)
+    said = []
+    R.hooks.append(lambda: said.extend(d for _, k, d in T.events if k == "say"))
+    T.do_tour()
+    ok = _end(R, T, "tour", 420)
+    silent = not any(d["sound"] for d in said)
+    good = ok and (silent if role == "library" else not silent)
+    return dict(ok=bool(good), role=role, stops=len(T.role["tour"]), silent=silent, seconds=round(R.t, 1), why="" if good else "; ".join(x["text"] for x in T.alerts[-2:]) or "sound setting"), R
+
+
+def cover(k):
+    """A robot with a guest halfway gets a low battery. Another one takes over and the guest still arrives."""
+    R, T, S = make(robots=3, people=8, seed=740 + k, vision=True)
+    P, A = R.world.people, T.site.stops["help_desk"]
+    P.stand(0, A[:2] + 1.2 * np.array([np.cos(A[2]), np.sin(A[2])]), A[2] + np.pi)
+    T.do_guide("exit_b", "help_desk")
+    r = next(r for r in R.robots if r.job_name == "guide")
+    R.until(lambda: "leg" in r.job_info and r.job_name == "guide", 60)
+    R.until(lambda: False, 4)
+    R.world.battery[r.i] = .19
+    swap = R.until(lambda: any(q.job_name == "guide" for q in R.robots if q is not r), 60)
+    ok = swap and _end(R, T, "guide", 120)
+    guest = np.hypot(*(P.p[0] - T.site.stops["exit_b"][:2])) < 3.2
+    docked = R.until(lambda: R.world.contact(r.i), 90)
+    return dict(ok=bool(ok and guest and docked), swapped=bool(swap), guest_there=bool(guest), charged=bool(docked), seconds=round(R.t, 1), why="" if ok and guest and docked else str([x["text"] for x in T.alerts[-3:]])), R
+
+
+def robot_lost(k):
+    """The red button on one robot in the middle of a word: the others form it again."""
+    R, T, S = make(people=6, seed=760 + k)
+    T.do_spell("HELLO")
+    R.until(lambda: T.word["ready"], 60)
+    R.world.estop[k % 5] = True
+    R.until(lambda: T.word and k % 5 not in T.word["robots"], 10)          # HELLO on four robots needs two parts of three letters
+    ok = T.word and k % 5 not in T.word["robots"] and T.word["text"] == "HELLO" and R.until(lambda: T.word["ready"], 70)
+    return dict(ok=bool(ok), parts=T.word["pages"] if T.word else 0, seconds=round(R.t, 1), why="" if ok else "not formed again"), R
+
+
+def team_size(k):
+    n = (1, 5, 7)[k % 3]
+    R, T, S = make(robots=n, people=8, seed=780 + k)
+    T.do_spell("WELCOME")
+    a = R.until(lambda: T.word and T.word["ready"], 75)
+    T.end_word()
+    T.do_charge()
+    b = R.until(lambda: all(R.world.contact(i) for i in range(n)), 150)
+    return dict(ok=bool(a and b), robots=n, word_s=round(T.word_t, 1), all_back=bool(b), seconds=round(R.t, 1), why="" if a and b else f"word {a}, back in bays {b}"), R
+
+
+def survey(k):
+    R, T, S = make(robots=1, people=6, seed=800 + k)
+    T.do_survey(("temperature", "air", "wifi")[k % 3])
+    ok = _end(R, T, "survey", 400)
+    p, rect = np.array(T.survey_data["points"]), T.site.d["survey"]["rect"]
+    g = np.array([(x, y) for x in np.arange(rect[0], rect[2], .5) for y in np.arange(rect[1], rect[3], .5) if T.site_free((x, y))])
+    seen = float(np.mean([np.hypot(*(p[:, :2] - q).T).min() < .7 for q in g])) if len(p) else 0
+    return dict(ok=bool(ok and seen > .85), readings=len(p), floor_covered=round(seen, 2), seconds=round(R.t, 1), why="" if ok and seen > .85 else "part of the floor is missing"), R
+
+
+def rounds(k):
+    """Night rounds: a person and a blocked corridor must be reported near the right place."""
+    R, T, S = make(robots=1, people=1, seed=820 + k, vision=True)
+    S.cams.brightness = .28
+    P = R.world.people
+    who = np.array(T.grid.cell(T.site.stops["water"][:2] + [-.9, .6])) * T.grid.res
+    P.stand(0, who, 0)
+    S.trouble("block")
+    c = T.site.d["rooms"]["corridor"]["rect"]
+    bar = np.array([c[0] + (c[2] - c[0]) * .42, (c[1] + c[3]) / 2])
+    T.do_rounds()
+    done = _end(R, T, "rounds", 400)
+    person = any(x["what"] == "person" and np.hypot(*(np.array(x["at"][:2]) - who)) < 1.0 for x in S.reports)
+    block = any("block" in x["text"] and np.hypot(*(np.array(x["at"]) - bar)) < 3.5 for x in T.alerts if x["at"])
+    pic = all(x["picture"] is not None for x in S.reports)
+    return dict(ok=bool(person and block and pic), person_found=bool(person), barrier_reported=bool(block), round_done=bool(done), seconds=round(R.t, 1), why="" if person and block and pic else str([x["text"] for x in T.alerts])), R
+
+
+def emergency(k):
+    """All robots point to an open exit within 60 s and stand clear of the way out. Then one exit is blocked."""
+    R, T, S = make(people=15, seed=840 + k, vision=False)
+    R.until(lambda: False, 1)
+    T.do_emergency(True)
+    up = R.until(lambda: all("placed" in r.job_info for r in R.robots), 90)
+    took = R.t
+
+    def right():
+        out = []
+        for i, r in enumerate(R.robots):
+            q = R.world.truth(i)
+            d = T.exit_direction(q[:2])
+            out.append(r.face["mode"] == "arrow" and abs((r.face["angle"] + q[2] - d + np.pi) % (2 * np.pi) - np.pi) < .5)
+        return all(out)
+    R.until(lambda: False, 6)                                     # arrows are refreshed every 5 s
+    a = up and right()
+    T.do_block_exit(T.site.d["exits"][k % 2])
+    R.until(lambda: False, 11)
+    b = up and right()
+    ways = [T.grid.path(s, e) for s in T.site.stops.values() for e in T.open_exits()]
+    ways = np.vstack([w for w in ways if w is not None])
+    clear = min(np.hypot(*(ways - R.world.truth(i)[:2]).T).min() for i in range(R.world.n))
+    ok = a and b and clear > .3
+    return dict(ok=bool(ok), arrows_after_s=round(took, 1), arrows_right=bool(a), after_block=bool(b), clear_of_path_m=round(float(clear), 2), seconds=round(R.t, 1), why="" if ok else "see numbers"), R
+
+
+def seeing(k):
+    """Raised hand: the nearest free robot goes there. Queue: two robots go to the food court. Only camera pictures are used."""
+    R, T, S = make(robots=3, people=9, seed=860 + k, vision=True)
+    for r in R.robots:
+        r.look = "slow"
+    P = R.world.people
+    if k % 2 == 0:
+        T.do_host("welcome", 0)
+        R.until(lambda: R.robots[0].face["mode"] == "ask", 60)
+        T.auto = True
+        x, y, a = R.world.truth(0)
+        at = np.array(T.grid.cell((x + 2.4 * np.cos(a), y + 2.4 * np.sin(a)))) * T.grid.res
+        P.set_active(1)
+        P.p[0] = at
+        P.yaw[0] = a + np.pi
+        P.raise_hand(0, 60)
+        ok = R.until(lambda: any(r.job_name == "help" and "reached" in r.job_info and np.hypot(*(R.world.truth(r.i)[:2] - P.p[0])) < 1.6 for r in R.robots), 60)
+        return dict(ok=bool(ok), what="raised hand", seconds=round(R.t, 1), why="" if ok else "nobody came"), R
+    T.do_host("food_court", 0)
+    R.until(lambda: R.robots[0].face["mode"] == "ask", 90)
+    P.make_queue(8)
+    T.auto = True
+    ok = R.until(lambda: sum(r.job_name == "attend" for r in R.robots) >= 2, 80)
+    return dict(ok=bool(ok), what="queue", counted=T.crowd().get("food"), seconds=round(R.t, 1), why="" if ok else "queue not seen"), R
+
+
+def modules(k):
+    """Every clip-on module can be put on, and the robot still drives with it."""
+    kind = ("tray", "sign", "survey")[k % 3]
+    R, T, S = make("test", robots=1, people=0, seed=880 + k)
+    R.world.set_module(0, kind)
+    T.do_goto(0, 6, 5, 0)
+    ok = _end(R, T, "goto", 60) and np.hypot(*(R.world.truth(0)[:2] - [6, 5])) < .3
+    return dict(ok=bool(ok), module=kind, why="" if ok else "did not arrive"), R
+
+
+def full_day(k, hours=6):
+    """A long day of mixed work with real battery use. ff speeds the battery up, so that a day fits into a test; charging speeds up the same way."""
+    ff = 12
+    R, T, S = make(people=8, seed=900 + k, battery__fast_forward=ff)
+    T.auto = True
+    rng, low, n, rescue, down, W = np.random.default_rng(k), 0, 0, 0, set(), Watch(R)
+    end, next_job = hours * 3600 / ff, 5
+    stops = [s for s in T.site.stops if s not in ("welcome",)]
+    while R.t < end:
+        R.tick()
+        if R.t > next_job:
+            next_job = R.t + rng.uniform(15, 40)
+            what = rng.integers(3)
+            if what == 0:
+                T.do_host(str(rng.choice(stops)))
+            elif what == 1 and T.free():
+                s = T.site.stops[str(rng.choice(stops))]
+                T.do_goto(T.pick(s[:2]).i, *map(float, s))
+            elif what == 2:
+                T.do_rounds()
+            T.waiting = T.waiting[:2]
+        if R.world.k % 50 == 0:
+            n += 1
+            low += T.on_duty() < 4
+            for r in R.robots:
+                if (r.safety.latched or r.sen["battery"] < .02) and r.i not in down:
+                    down.add(r.i)
+                    rescue += 1
+                elif r.i in down and r.safety.latched and R.world.k % 1500 == 0:
+                    T.do_release(r.i)
+                elif r.i in down and not r.safety.latched and r.sen["battery"] > .02:
+                    down.discard(r.i)
+    ok = rescue <= 1 and low / n < .05
+    return dict(ok=bool(ok), hours=hours, four_on_duty=round(1 - low / n, 3), rescues=rescue, touched=len(W.touch), km=round(sum(r.travelled for r in R.robots) / 1000, 2),
+                batteries=[round(r.sen["battery"], 2) for r in R.robots], why="" if ok else "; ".join(x["text"] for x in T.alerts[-4:])), R
+
+
+def soak(k):
+    """30 minutes in real battery time with cameras, people and random jobs: nothing may crash."""
+    R, T, S = make(people=20, seed=950 + k, vision=True)
+    T.auto, S.live = True, False
+    rng, t = np.random.default_rng(k), 0
+    stops = list(T.site.stops)
+    while R.t < 1800:
+        R.tick()
+        if R.t > t:
+            t = R.t + 30
+            what = int(rng.integers(6))
+            [lambda: T.do_spell("HELLO"), lambda: T.do_host(str(rng.choice(stops))), T.do_rounds, lambda: T.do_announce("The next session starts soon."), T.do_queue, T.do_charge][what]()
+            for r in R.robots:
+                if r.safety.latched:
+                    T.do_release(r.i)
+    return dict(ok=True, minutes=30, distance_m=round(sum(r.travelled for r in R.robots)), alerts=len(T.alerts), why=""), R

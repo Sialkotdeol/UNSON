@@ -4,8 +4,10 @@ from functools import lru_cache
 from aiohttp import web
 
 from voice_app.brain import Brain, ROLES
+from voice_app.meaning import load
 
-brain = lru_cache(None)(Brain)
+MEANING = load()
+brain = lru_cache(None)(lambda role: Brain(role, MEANING))
 
 
 async def ask(req):

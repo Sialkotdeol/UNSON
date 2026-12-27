@@ -82,12 +82,12 @@ class Safety:
         self.recover = max(0, self.recover - dt)
         if self.recover:
             v, w = -.10, 0.0
-        self.reason, brake = "", C["brake"]
+        self.reason, brake = "", .5                    # normal slowing is soft: braking hard while turning makes the robot nod
         if self.latched or self.link_lost:
             v = w = 0.0
             self.reason = self.latched or "no commands"
             brake = self.hard
-        v = np.clip(v, -.15, min(C["limit"], self.cap))              # slow when reversing: low things behind are not seen
+        v = np.clip(v, -.15, min(C["limit"], self.cap, .25 if self.gentle else 9))              # slow when reversing: low things behind are not seen
         w = np.clip(w, -C["turn"], C["turn"])
         # 3. things in the way
         P = self._points(sen["near"])
@@ -112,14 +112,17 @@ class Safety:
                 if min(self.gap, loose) < S["slow"]:
                     top = min(top, .12 + .33 * max(min(self.gap, loose) - .2, 0) / .4)
                     self.reason = self.reason or "careful"
+                if top < abs(v):
+                    brake = max(brake, C["brake"])
                 v = sign * min(abs(v), top)
         # 4. smooth speed changes
-        soft = .5 if self.gentle and brake < 1 else 1.0
-        up, dn = C["accel"] * dt * soft, brake * dt * soft
+        up, dn = C["accel"] * dt, brake * dt
+        if self.gentle:                               # a load on the front tray leaves little balance: soft always, and slow
+            up, dn = .2 * dt, .3 * dt
         dv = v - self.v
         slowing = abs(v) < abs(self.v) or v * self.v < 0
         self.v += np.clip(dv, -dn if slowing or dv < 0 and self.v > 0 else -up, dn if slowing else up)
-        self.w += np.clip(w - self.w, -6 * dt, 6 * dt)
+        self.w += np.clip(w - self.w, -4.5 * dt, 4.5 * dt)
         if self.latched:
             self.w = 0.0
         return self.v, self.w

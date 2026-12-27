@@ -29,6 +29,8 @@ class Robot:
         self.scan = np.zeros((0, 2))          # last scan, robot frame at that time
         self.scan_pose = self.loc.p.copy()
         self.scan_n = 0
+        self.stairs = np.array([(x, y) for x0, y0, x1, y1 in site.d["pits"] for x in np.arange(x0, x1 + .01, .1) for y in (y0, y1)]
+                               + [(x, y) for x0, y0, x1, y1 in site.d["pits"] for y in np.arange(y0, y1 + .01, .1) for x in (x0, x1)], float).reshape(-1, 2)   # edges on the floor plan
         self.low = {}                         # low or glass things the front sensor found: cell -> (first, last time seen)
         self.mates = {}                       # what team mates say over the radio
         self.path = np.zeros((0, 2))
@@ -255,7 +257,7 @@ class Robot:
                 target = self.to_robot(self.path[j] if j < len(self.path) - 1 or left > .3 else goal[:2])[0]
                 top = min(cruise, np.sqrt(2 * .5 * max(left - tol * .5, .01)) + .05) * f
                 obs = self._without_mates(self.scan)
-                L = self.low_points()
+                L = np.vstack([self.low_points(), self.stairs])
                 if len(L):
                     obs = np.vstack([obs, self.to_robot(L)])
                 blocked = self.safety.gap < self.cfg["safety"]["stop"] + .04 and f > 0 and left > .35
@@ -371,7 +373,7 @@ class Robot:
         self.safety.close = True
         est, n, k_seen, lost = None, 0, self.scan_n, self.t
         begin = self.t
-        policy = self.policies.get("dock") if backwards else None
+        policy = self.policies.get("dock" if backwards else "stand")
         while self.t - begin < 45:
             # carry the estimate along with our own movement
             v, w = self.loc.v, self.loc.w
@@ -412,8 +414,8 @@ class Robot:
             sgn = -1 if backwards else 1
             vv = min(speed, .012 + x_left * .9)
             if policy:
-                vv, ww = policy(x_left, q[1], wrap(th), v, w)
-                self.want = (-vv, ww)
+                vv, ww = policy(x_left, q[1], wrap(th), v, w, speed)
+                self.want = (sgn * vv, ww)
             else:
                 aim = np.clip(-4.5 * q[1] * sgn, -.40, .40) if x_left > .025 else 0.0
                 self.want = (sgn * vv, float(np.clip(2.6 * wrap(aim - th), -.7, .7)))

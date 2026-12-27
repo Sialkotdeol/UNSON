@@ -108,11 +108,14 @@ class Team:
         n = min(len(team), len(text))
         pages = int(np.ceil(len(text) / n))
         n = int(np.ceil(len(text) / pages))
-        S = self.site.stops["welcome"]
+        S = self.site.stops["welcome"].copy()
+        face = np.array([np.cos(S[2]), np.sin(S[2])])
+        if any(r.safety.latched and np.hypot(*(r.p[:2] - S[:2])) < 1.3 for r in self.robots):
+            S[:2] += .65 * face                                           # a stopped robot stands in the line: form the word in front of it
         side = np.array([np.sin(S[2]), -np.cos(S[2])])                    # from the first letter to the last, as the guests see it
         slots = [np.array([*(S[:2] - side * (k - (n - 1) / 2) * .33), S[2]]) for k in range(n)]
         letters = [[text[p * n + k] if p * n + k < len(text) else " " for p in range(pages)] for k in range(n)]
-        back = np.array([np.cos(S[2]), np.sin(S[2])]) * .55
+        back = face * .55
         cost = np.array([[self.grid.cost(r.p, s[:2] - back) for s in slots] for r in team])
         a, b = linear_sum_assignment(cost + 1e-3 * cost ** 2)             # shortest total way; the small extra keeps paths from crossing
         self.word, self.word_t = dict(text=text, pages=pages, robots=[team[i].i for i in a], start=self.t, ready=None, hold=hold), self.t
@@ -316,7 +319,7 @@ class Team:
     def exit_spots(self, n):
         """Places beside the escape paths: near a wall, not in the middle, well spread."""
         cl = self.grid.clear
-        c = np.argwhere((cl > .32) & (cl < .42)) * self.grid.res
+        c = np.argwhere((cl > .48) & (cl < .62)) * self.grid.res
         in_hall = [r["rect"] for k, r in self.site.d["rooms"].items() if k in ("lobby", "corridor", "hall", "reading")]
         c = np.array([p for p in c if any(a + .5 < p[0] < e - .5 and b + .2 < p[1] < f - .2 for a, b, e, f in in_hall)])
         paths = [self.grid.path(a, b) for a in self.site.stops.values() for b in self.open_exits()]
@@ -344,6 +347,7 @@ class Team:
         info = dict(r.job_info)
         self.log.append((self.t, "cover", dict(old=r.i, new=n.i, job=name)))
         if name in ("guide", "tour") and r.guest is not None and "leg" in info:
+            r.job_info["swap"] = True
             self.give(n, "take_over", jobs.take_over(n, self, r.i), old=r.i, job=name, **{k: v for k, v in info.items() if k in ("stop", "stops", "lang", "leg")})
             return True
         if name in ("guide", "tour"):
@@ -426,6 +430,10 @@ class Team:
         elif k == "done":
             self.jobs.pop(r.i, None)
             r.face = {"mode": "eyes"}
+            for n in self.robots:                                         # it arrived before the helper came: no swap needed
+                if n.job_name == "take_over" and n.job_info["old"] == r.i:
+                    n.stop_job()
+                    self.jobs.pop(n.i, None)
             if d["job"] == "take_over" and d["ok"]:
                 self._handover(r, d["info"])
             elif d["job"] == "billboard" and d["ok"]:

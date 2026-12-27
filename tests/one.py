@@ -26,6 +26,6 @@ if __name__ == "__main__":
     name, a, b = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
     kinds = [[k] for k in (S.HARD if sys.argv[4:] == ["all"] else [" ".join(sys.argv[4:])])] if name == "hard" else [[]]
     todo = [(name, k, e) for e in kinds for k in range(a, b)]
-    with ProcessPoolExecutor(6) as ex:
+    with ProcessPoolExecutor(int(os.environ.get("PROCS", 6))) as ex:
         for q, d in zip(todo, ex.map(job, todo)):
             print(*q[2], q[1], d, flush=True)

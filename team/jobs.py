@@ -59,7 +59,7 @@ def track_guest(r):
 
 def find_guest(r, seconds, near=2.6, around=None):
     """Look with the camera for a person close by. Returns True when found."""
-    end = r.t + seconds
+    begin, end = r.t, r.t + seconds
     r.look = True
     turn = 0
     while r.t < end:
@@ -71,6 +71,11 @@ def find_guest(r, seconds, near=2.6, around=None):
                 r.guest = min(c, key=lambda q: np.hypot(*(q - o)))
                 r.guest_t = r.t
                 r.look = False
+                return True
+        if r.t - begin > 2.5:                              # someone right in front is too tall for the picture: use the legs in the LiDAR
+            c = [q for q in r.clusters() for x, y in r.to_robot(q) if .35 < np.hypot(x, y) < 1.35 and abs(np.arctan2(y, x)) < 1.2]
+            if c:
+                r.guest, r.guest_t, r.look = min(c, key=lambda q: np.hypot(*(q - r.p[:2]))), r.t, False
                 return True
         turn += 1
         if turn % 170 == 0 and around is None:
@@ -93,7 +98,10 @@ def lead(r, team, goal, silent=False):
         state["wait"] = lost > 2.0 or gap > G["behind"] + (0 if state["wait"] else .7)
         if state["wait"]:
             return 0.0
-        return float(np.clip(1.35 - .45 * max(gap - 1.3, 0), .4, 1.0))
+        slow = .5 if r.job_info.get("swap") else 1.0           # a team mate is coming to take over
+        if "lead" in r.policies:
+            return slow * r.policies["lead"](gap, r.loc.v)
+        return slow * float(np.clip(1.35 - .45 * max(gap - 1.3, 0), .4, 1.0))
     go = r.goto(goal[:2], speed=speed, tol=.25, yaw=None, keep=keep, patience=120)
     r.light = "green"
     waited = 0.0
@@ -307,7 +315,8 @@ def survey(r, team, kind, rect):
     x0, y0, x1, y1 = rect
     lines, up, y = [], True, y0
     while y <= y1 + .01:
-        lines += [(x0, y), (x1, y)] if up else [(x1, y), (x0, y)]
+        row = [(x, y) for x in np.linspace(x0, x1, max(int((x1 - x0) / 1.2), 1) + 1)]      # many small steps, so furniture hides only a small part
+        lines += row if up else row[::-1]
         up, y = not up, y + .8
     r.face = {"mode": "busy"}
     r.job_info["sampling"] = kind
@@ -347,15 +356,21 @@ def rounds(r, team, route):
 def emergency(r, team, spot, facing):
     """Stand clear of the path and point to the nearest open exit, in three languages."""
     r.light = "amber"
-    yield from r.goto(np.array(spot[:2]), tol=.12, yaw=facing)
-    k = 0
+    go, k, spoken = r.goto(np.array(spot[:2]), tol=.2, yaw=facing), 0, -9
     while True:
+        try:
+            next(go)
+        except StopIteration:
+            r.job_info["placed"] = True
+        yield
+        if r.t - spoken < 5:
+            continue
+        spoken = r.t                                       # the arrow shows from the first second, also while driving
         d = team.exit_direction(r.p[:2])
         r.face = {"mode": "arrow", "angle": float(wrap(d - r.p[2])), "text": TEXT["exit"][("en", "hi", "pa")[k % 3]]}
         lang = ("en", "hi", "pa")[k % 3]
         speak(r, team, "exit", lang)
         k += 1
-        yield from r.wait(5)
 
 
 def go_to(r, team, xy, yaw=None):

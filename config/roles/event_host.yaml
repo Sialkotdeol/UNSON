@@ -18,7 +18,7 @@ facts:
     q: [where is the washroom, toilet location, nearest restroom bathroom, loo ladies gents men women, शौचालय कहाँ है, वॉशरूम किधर है, ਵਾਸ਼ਰੂਮ ਕਿੱਥੇ ਹੈ, ਪਖਾਨਾ ਬਾਥਰੂਮ ਕਿੱਧਰ ਹੈ]
     a: {en: "The washrooms are in the corridor, after the auditorium, on the left.", hi: "शौचालय गलियारे में ऑडिटोरियम के बाद बाईं ओर हैं।", pa: "ਵਾਸ਼ਰੂਮ ਗਲਿਆਰੇ ਵਿੱਚ ਆਡੀਟੋਰੀਅਮ ਤੋਂ ਬਾਅਦ ਖੱਬੇ ਪਾਸੇ ਹਨ।"}
   food:
-    q: [where is the food court, where can I eat lunch, hungry food dinner, food stall snacks tea coffee canteen, खाना कहाँ मिलेगा, फ़ूड कोर्ट कहाँ है, चाय नाश्ता भोजन, ਖਾਣਾ ਕਿੱਥੇ ਮਿਲੇਗਾ, ਫੂਡ ਕੋਰਟ ਕਿੱਥੇ ਹੈ, ਚਾਹ ਨਾਸ਼ਤਾ]
+    q: [where is the food court, where can I eat lunch, I am hungry, food stall snacks tea coffee canteen, खाना कहाँ मिलेगा, फ़ूड कोर्ट कहाँ है, चाय नाश्ता भोजन, भूख लगी है, ਖਾਣਾ ਕਿੱਥੇ ਮਿਲੇਗਾ, ਫੂਡ ਕੋਰਟ ਕਿੱਥੇ ਹੈ, ਚਾਹ ਨਾਸ਼ਤਾ, ਭੁੱਖ ਲੱਗੀ ਹੈ]
     a: {en: "The food court is at the back of the welcome hall. It is open from 9 to 5.", hi: "फ़ूड कोर्ट स्वागत हॉल के पीछे है। यह 9 से 5 बजे तक खुला है।", pa: "ਫੂਡ ਕੋਰਟ ਸਵਾਗਤ ਹਾਲ ਦੇ ਪਿਛਲੇ ਪਾਸੇ ਹੈ। ਇਹ 9 ਤੋਂ 5 ਵਜੇ ਤੱਕ ਖੁੱਲ੍ਹਾ ਹੈ।"}
   water:
     q: [where is drinking water, I am thirsty water bottle refill, पीने का पानी कहाँ है, प्यास लगी है पानी, ਪੀਣ ਵਾਲਾ ਪਾਣੀ ਕਿੱਥੇ ਹੈ, ਪਿਆਸ ਲੱਗੀ ਹੈ ਪਾਣੀ]

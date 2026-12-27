@@ -11,7 +11,7 @@ class Stage:
     def __init__(self, run, team, live=False, vision=True):
         self.run, self.team, self.w, self.live = run, team, run.world, live
         self.guest = {}                                 # robot -> person who follows it
-        self.vision = Vision(4 if live else 3) if vision else None
+        self.vision = Vision(4 if live else 1) if vision else None
         self.cams = Cameras(self.w) if vision else None
         self.pictures = {}                              # robot -> last camera picture with boxes
         self.last_shot = np.full(self.w.n, -9.0)
