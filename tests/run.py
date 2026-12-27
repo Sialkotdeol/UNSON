@@ -79,7 +79,7 @@ def main(quick, only):
     for name in ("Answer questions",) if not only else ():
         d, _ = S.answers()
         rows.append(dict(name=name, ok=d["ok"], result=f"{d['right']} of {d['asked']} right, slowest {d['slowest_s'] * 1000:.0f} ms", fails=[dict(k=0, why=d["why"])] if d["wrong"] else []))
-    with ProcessPoolExecutor(int(os.environ.get("PROCS", 6))) as ex:
+    with ProcessPoolExecutor(int(os.environ.get("PROCS", 6)), max_tasks_per_child=3) as ex:
         for i, f in enumerate(as_completed([ex.submit(job, a) for a in todo])):
             n, d = f.result()
             res.setdefault(n, []).append(d)
