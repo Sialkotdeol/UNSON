@@ -92,7 +92,7 @@ class Robot:
         self.scan_n += 1
         if self.sketch and abs(self.loc.w) < 1.0:                  # draw the new place, but not from a blurred scan
             n = self.sketch.grid
-            self.sketch.add(self.scan_pose, r, self.low_points())
+            self.sketch.add(self.scan_pose, r, self.low_points(), self.safety.drop_points() @ rot(self.p[2]).T + self.p[:2])
             if self.sketch.grid is not n:
                 self.loc.use(self.sketch)
                 self.grid = self.sketch.grid

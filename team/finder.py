@@ -63,6 +63,7 @@ class Finder:
         return self.answer(box, s)
 
     def answer(self, box, s):
+        s = np.where(box[:, 1] - box[:, 3] / 2 > 290, 0, s)          # the empty edge at the bottom of the wide lens is not a thing
         i = int(s.argmax())
         x, y, w, h = map(float, box[i])
         down = np.radians(max((y + h / 2 - 180) * .25, 2))      # it stands on the floor: how far down is its lower edge?

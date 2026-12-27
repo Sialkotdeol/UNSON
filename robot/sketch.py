@@ -13,11 +13,13 @@ class Sketch:
         self.d, self.stops = {"pits": [], "rounds": []}, {}
         n = 2 * (np.ceil(np.asarray(size) / self.nres).astype(int) + 1)       # paper size only: nothing is drawn yet
         self.odds = np.zeros(n, np.float32)                                  # below 0 = free, above 0 = something is there
+        self.edges = set()                                                   # where the floor ends: never forgotten
         self.k = 0
         self.refresh()
 
-    def add(self, p, ranges, low=()):
-        """One LiDAR turn from pose p. low: points of low things and stairs that the LiDAR cannot see."""
+    def add(self, p, ranges, low=(), drops=()):
+        """One LiDAR turn from pose p. low: things the LiDAR cannot see. drops: where the floor ends."""
+        self.edges |= {tuple(c) for c in np.round(np.reshape(drops, (-1, 2)) / self.nres).astype(int)}
         a = p[2] + np.arange(len(ranges)) * 2 * np.pi / len(ranges)
         o = p[:2] - .03 * np.array([np.cos(p[2]), np.sin(p[2])])
         way = np.c_[np.cos(a), np.sin(a)]
@@ -50,6 +52,8 @@ class Sketch:
             c = np.round(np.asarray(q) / self.nres).astype(int)
             if ((c >= 0) & (c < solid.shape)).all():
                 solid[tuple(c)] = True
+        for x, y in self.edges:                                             # and a little around it: a stair is wide
+            solid[max(x - 2, 0):x + 3, max(y - 2, 0):y + 3] = True
         solid[0, :] = solid[-1, :] = solid[:, 0] = solid[:, -1] = True
         self.known = free | solid
         self.solid, self.clear = solid, distance_transform_edt(~solid) * self.nres

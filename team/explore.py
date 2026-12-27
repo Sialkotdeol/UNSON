@@ -101,7 +101,7 @@ def look_for(r, thing, heading=None, limit=300):
     r.seeking, r.sought, r.all_things, r.looks = thing, None, True, []
     seen, wrong, used, end = np.zeros(r.grid.shape, bool), [], None, r.t + limit
     go = target = None
-    tried = 0
+    tried = far = 0
     try:
         yield from fresh_look(r)
         while r.t < end:
@@ -120,6 +120,10 @@ def look_for(r, thing, heading=None, limit=300):
                         wrong.append(q)
                     else:
                         heading = np.arctan2(*(q - r.p[:2])[::-1])      # seen, but not reached: look for a way in that direction
+                    go, used = None, r.sought
+                elif a["score"] > .55 and far < 5 and all(np.hypot(*(q - o)) > 1.5 for o in wrong):      # clear, but far away: drive that way first
+                    far += 1
+                    yield from approach(r, q, 3.5)
                     go, used = None, r.sought
                 mark_seen(r, seen, np.array(a["from"]))
                 if target is not None and seen[tuple(target[2].T)].mean() > .7 and not (r.sketch and r.sketch.edge[tuple(target[2].T)].mean() > .3):
