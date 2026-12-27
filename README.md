@@ -2,7 +2,7 @@
 
 Five small indoor robots that work as one team, in a live simulation. Unified Network of Intelligent Service-Oriented Nodes.
 
-![HELLO](results/pictures/hello.jpg)
+![The robot model](results/phase0/front.png)
 
 ## Start
 

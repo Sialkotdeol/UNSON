@@ -2,7 +2,7 @@
 
 Simulation only. No real robot exists yet, and nothing here shows that a robot is safe near people. A qualified person must check the real one.
 
-The test numbers are in [results/report.md](results/report.md), written by `./unison.sh test`.
+**The complete test set has not finished yet.** It stopped after 38 of 482 trials. [results/report.md](results/report.md) is from one small quick test only. `./unison.sh test` writes the full report.
 
 ## Changes from the brief
 - The folder had no robot model, pictures or voice app, so everything is made from scratch.
