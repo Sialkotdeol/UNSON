@@ -80,6 +80,13 @@ To make the camera test fair, plants, bins and a red door in the robots' camera 
 - Stair edge: passes when the robot stops at least 10 cm before the edge. The old rule expected an emergency lock, which is no longer needed.
 - A few trials started with a person standing inside the robot, or the robot inside a wall. Those starts were fixed.
 
+## What the last complete test found (36 of 41 goals)
+- **Finding a named thing.** It took a cardboard box for a suitcase. Fixed after the test: the thing must now beat other likely names and have the right colour. The 6 test cases then all passed, and 4 of 6 new ones.
+- **Four robots on duty.** 81% of the 6-hour day, the goal is 95%. The 60 W charger is part of the reason: one trial with 80 W gave 89%, one with 100 W gave 87%.
+- **Following directions with a floor plan.** 6 of 9. It still takes other things for a round table.
+- **Words.** 19 of 20 in 30 s, the slowest took 31.5 s.
+- **Day show.** 2 of 3. In one show a person touched a robot.
+
 ## Weak points of the design
 - **Word line.** Robots stand 0.33 m apart and must line up carefully, so the longest words can need a little more than 30 s. A spacing of 0.40 m would help.
 - **LiDAR.** It misses low boxes and glass, and has a small blind slice behind the mast. The low sensor in front covers this. Behind the robot nothing does.

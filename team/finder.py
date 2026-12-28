@@ -5,10 +5,9 @@ import numpy as np
 from common.site import ROOT
 
 FILES = [ROOT / "models/ai/dino.onnx", ROOT / "models/ai/dino_tokenizer.json"]
-SURE = .42                                       # measured: suitcases score .42 to .92, an empty hall up to .30
 OTHERS = ["desk", "wall", "box", "person", "table", "column", "plant", "trash bin", "bench", "door", "window"]      # what it could be instead
 HUE = {"red": 0, "orange": 14, "yellow": 28, "green": 60, "blue": 110, "purple": 145}                                # OpenCV: 0 to 180
-SURE_MARK = .38                                  # for landmark(): things that are there score mostly .41 to .85, others up to .40
+SURE = .38                                       # things that are there score mostly .41 to .85, others up to .40
 THINGS = ["suitcase", "backpack", "cardboard box", "chair", "bottle", "umbrella"]
 MEAN, STD = np.array([.485, .456, .406]) * 255, np.array([.229, .224, .225]) * 255
 
@@ -37,12 +36,7 @@ class Finder:
         return 1 / (1 + np.exp(-logit[0][:, :ids.shape[1]])), box[0] * [w, h, w, h], ids[0]
 
     def find(self, img, thing):
-        """Best match for one thing: dict(score, bearing, distance, box)."""
-        p, box, _ = self.scores(img, f"a {thing}.")
-        return self.answer(box, p.max(1))
-
-    def landmark(self, img, thing):
-        """Like find, but the thing must win against other likely names, and have the colour that was asked for."""
+        """Best match for one thing: dict(score, bearing, distance, box). It must win against other likely names, and have the colour that was asked for."""
         words = thing.split()
         names = [thing] + [o for o in OTHERS if not set(o.split()) & set(words)]
         p, box, _ = self.scores(img, " ".join(n + "." for n in names))

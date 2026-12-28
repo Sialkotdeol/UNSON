@@ -100,7 +100,7 @@ export class People {
     this.list.forEach((p, i) => {
       const q = list[i]; p.root.visible = !!q; if (!q) return;
       p.pose(...q, now); const d = Math.hypot(q[0] - c.x, q[1] + c.z, c.y - 1); p.near.visible = d < far; p.far.visible = !p.near.visible;
-      if (this.clear && Math.hypot(q[0] - c.x, q[1] + c.z) < 1.1 && c.y < 2.3) p.root.visible = false;      // nobody stands right in front of the lens
+      if (this.clear && Math.hypot(q[0] - c.x, q[1] + c.z) < 1.5 && c.y < 2.3) p.root.visible = false;      // nobody stands right in front of the lens
     });
   }
 }

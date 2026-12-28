@@ -3,7 +3,7 @@ The object finder says what is in the picture. Where to look next, and every mov
 import numpy as np
 from scipy.ndimage import label
 
-from team.finder import SURE_MARK as SURE
+from team.finder import SURE
 
 wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
 

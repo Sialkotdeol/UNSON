@@ -165,7 +165,7 @@ class Stage:
                 img, p, thing, scan = self.cams.shot(r.i), r.p.copy(), r.seeking, r.scan.copy()
 
                 def f():
-                    a = (self.finder.landmark if r.all_things else self.finder.find)(img, thing)
+                    a = self.finder.find(img, thing)
                     s = scan if r.all_things else r.to_robot(r.strangers()) if len(r.strangers()) else np.zeros((0, 2))      # distance from the LiDAR when it sees something there
                     k = np.abs(np.arctan2(s[:, 1], s[:, 0]) - a["bearing"]) < .06
                     n = float(np.median(np.hypot(*s[k].T)) if r.all_things else np.hypot(*s[k].T).min()) + .08 if k.sum() >= 2 else a["distance"]
@@ -174,7 +174,7 @@ class Stage:
                     g = p[2] + a["bearing"]
                     r.sought = {**a, "t": t, "from": p.tolist(), "xy": [float(p[0] + n * np.cos(g)), float(p[1] + n * np.sin(g))]}
                     r.looks.append(r.sought)
-                    if a["score"] > (finder.SURE_MARK if r.all_things else finder.SURE):
+                    if a["score"] > finder.SURE:
                         self.pictures[r.i] = (img, [])
                 self._work(f)
                 return
