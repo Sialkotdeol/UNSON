@@ -124,7 +124,7 @@ class Live:
                           face=r.face, caption=r.caption if r.caption_t > w.t - 7 else "", said=round(r.caption_t, 2), charging=bool(s["charging"]), power=round(s["power"], 1),
                           est=r3(r.p), path=[r3(q) for q in r.path[::3]][:60], module=w.module[r.i], gap=round(r.safety.gap, 2), look=bool(r.look),
                           scan=np.round(r.scan_world()[::2], 2).tolist(), seen=[dict(box=[round(v) for v in f["box"]], xy=r3(f["xy"]), hand=f["hand"], score=round(f["score"], 2)) for f in r.seen] if r.seen_t > w.t - 3 else [],
-                          quiet=r.quiet, ai=list(r.policies), pic=self.pic_seen.get(r.i, 0), own=r.sketch.k // 14 + 1 if r.sketch else 0))
+                          quiet=r.quiet, ai={k: [p.n, p.used] for k, p in r.policies.items()}, pic=self.pic_seen.get(r.i, 0), own=r.sketch.k // 14 + 1 if r.sketch else 0))
         W = T.word
         return dict(k="i", n=self.serial, clock=T.clock_text(), robots=R, alerts=T.alerts[-25:], crowd=T.crowd(), seen_total=len(T.people_seen), on_duty=T.on_duty(), waiting=len(T.waiting),
                     word=None if not W else dict(text=W["text"], ready=bool(W["ready"]), took=W.get("took")), role=T.role_id, role_name=T.role["name"], quiet=T.quiet,

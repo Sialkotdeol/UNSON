@@ -16,11 +16,14 @@ def arcs(v, w):
     return np.stack([x, y], -1), a
 
 
-def choose(target, speed, obstacles, mates, last_w=0.0):
+def choose(target, speed, obstacles, mates, last_w=0.0, idea=None, trust=0.0):
     """target: point to steer at (robot frame). obstacles: (n, 2) points. mates: (m, 5) x, y, vx, vy, gap.
-    Returns v, w and the clearance of the chosen arc."""
+    idea: (v, w) from the trained AI. It is measured like every other arc and used if it is clear and at most `trust` worse than our own best.
+    Returns v, w, the clearance of the chosen arc and whether it was the idea."""
     scale = speed / V[-1]
     vv, ww = [g.ravel() for g in np.meshgrid(V * scale, W, indexing="ij")]
+    if idea is not None:
+        vv, ww = np.append(vv, idea[0]), np.append(ww, idea[1])
     P, heading = arcs(vv, ww)
     clear = np.full(len(vv), 1.0)
     now = 1.0                                         # clearance where we stand
@@ -43,5 +46,7 @@ def choose(target, speed, obstacles, mates, last_w=0.0):
     face = np.abs((np.arctan2(to[:, 1], to[:, 0]) - a + np.pi) % (2 * np.pi) - np.pi)
     cost = 2.2 * dist + .45 * face * (dist > .1) + .6 * np.clip(.32 - clear, 0, 1) * 4 + .05 * np.abs(ww - last_w) - .15 * vv
     cost[(clear < min(.06, now - .005)) & (vv > 0)] = 1e6
+    if idea is not None:
+        cost[-1] = cost[-1] - trust if cost[-1] < 1e6 else 1e6        # also refuses an answer that is not a number
     k = int(np.argmin(cost))
-    return float(vv[k]), float(ww[k]), float(clear[k])
+    return float(vv[k]), float(ww[k]), float(clear[k]), idea is not None and k == len(vv) - 1

@@ -5,7 +5,7 @@ import time
 
 for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ[v] = "1"                # one core per trial, so that trials can share the laptop
-from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import Pool
 
 from tests import scenarios as S
 
@@ -26,6 +26,6 @@ if __name__ == "__main__":
     name, a, b = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
     kinds = [[k] for k in (S.HARD if sys.argv[4:] == ["all"] else [" ".join(sys.argv[4:])])] if name == "hard" else [[]]
     todo = [(name, k, e) for e in kinds for k in range(a, b)]
-    with ProcessPoolExecutor(int(os.environ.get("PROCS", 6))) as ex:
-        for q, d in zip(todo, ex.map(job, todo)):
+    with Pool(int(os.environ.get("PROCS", 4)), maxtasksperchild=3) as ex:        # fresh workers keep the memory free
+        for q, d in zip(todo, ex.imap(job, todo)):
             print(*q[2], q[1], d, flush=True)

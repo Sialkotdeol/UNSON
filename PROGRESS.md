@@ -8,7 +8,7 @@ Test results: [results/report.md](results/report.md).
 - The folder had no robot model, pictures or voice app, so everything is made from scratch.
 - English only. Hindi and Punjabi were removed on request.
 - General questions are answered too, on request. The brief said facts file only. The language model only talks; it cannot move a robot.
-- AI training is paused. Another team member trains the models. How to plug one in: [train/README.md](train/README.md).
+- Four small trained models drive side by side with the normal code, on request. Models from the other team member can replace them: [train/README.md](train/README.md).
 - Built and measured on the ROG Flow X13 (RTX 4050, 6 GB), not the LOQ (RTX 5060, 8 GB).
 - The show takes about 8 minutes, not 2 to 4. The robots really drive the way at 0.45 m/s.
 
@@ -25,7 +25,7 @@ Test results: [results/report.md](results/report.md).
 | 6 Billboard, modules, delivery, survey | Works |
 | 7 Roles, library, tour, rounds, emergency, hard tests | Works |
 | 8 ROS 2 bridge, Nav2 and SLAM on one robot | Works |
-| 9 AI training | Paused. Ready-made AI models are in, see below |
+| 9 AI training | Four driving models work beside the normal code. Compared on 100 new situations each: [train/README.md](train/README.md) |
 | 10 Day show, tests, pictures | Works |
 
 The team uses a light planner in Python. Nav2 can drive one chosen robot (`./unison.sh nav2 1`).
@@ -43,7 +43,16 @@ The team uses a light planner in Python. Nav2 can drive one chosen robot (`./uni
 | Find a thing by name, name a lost thing | Grounding DINO tiny | about 2 to 3 s per picture |
 | Stand in for a broken low sensor | Depth Anything V2 small | robot slows to 0.2 m/s. Per picture it misses about 4 in 10 low boxes or glass doors in the busy event hall, none in the plain test hall |
 
-No model steers a robot. The safety controller always has the last word.
+These models never steer a robot. Four small networks trained by us do help to steer:
+
+| Job | Normal code | Side by side with the AI | AI answer used |
+|---|---|---|---|
+| Moving through people | 99 of 100 | 98 of 100 | 27% |
+| Charging bay | 96 of 100, 1.6 mm off | 96 of 100, 0.5 mm off | 93% |
+| Billboard stand | 100 of 100, 1.8 mm off | 100 of 100, 0.6 mm off | 96% |
+| Leading a guest | 100 of 100 | 100 of 100 | 99% |
+
+The normal code checks every AI answer and takes over when the two differ too much. The safety controller always has the last word.
 
 Tried and left out:
 - **FlowPilot-DST** (camera navigation, UCLA-VAIL). It steered around a box in 3 of 6 cases and around a standing person in 0 of 6. Our own planner is better.

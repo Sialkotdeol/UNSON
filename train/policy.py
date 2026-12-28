@@ -1,4 +1,5 @@
-"""Runs a trained network on a robot. It gets only sensor data, and the safety controller still checks everything it wants."""
+"""Runs a trained network side by side with the normal code. Each step both give an answer. The AI answer is used while it stays
+close to the normal one, otherwise the normal one is used. It gets only sensor data, and the safety controller still checks the result."""
 import numpy as np
 import onnxruntime as ort
 
@@ -46,6 +47,10 @@ def lead_act(a, top=1.0):
 
 # ---------- on the robot ----------
 class Policy:
+    alone = False                                              # only for the comparison: use the AI answer without the check
+    trust = 0.0                                                # how far it may differ from the normal answer
+    n = used = 0                                               # answers given, answers used
+
     def __init__(self, name):
         o = ort.SessionOptions()
         o.intra_op_num_threads = 1
@@ -55,32 +60,41 @@ class Policy:
     def act(self, obs):
         return self.net.run(None, {"obs": np.atleast_2d(obs).astype(np.float32)})[0][0]
 
+    def pick(self, idea, good, normal):
+        self.n, self.used = self.n + 1, self.used + bool(good)
+        return idea if good or self.alone else normal
+
 
 class CrowdPolicy(Policy):
-    def __call__(self, ranges, target, left, v, w, top):
+    trust = .4                                                 # in the cost of robot/drive.py
+
+    def idea(self, ranges, target, left, v, w, top):
         now = sectors(ranges)[0]
         o = crowd_obs(now, now if self.prev is None else self.prev, target, left, v, w, top)
         self.prev = now
-        return map(float, crowd_act(self.act(o), top))
+        return tuple(map(float, crowd_act(self.act(o), top)))
 
 
 class DockPolicy(Policy):
-    def __call__(self, x_left, y, th, v, w, top):
+    trust = .3                                                 # rad/s
+
+    def __call__(self, x_left, y, th, v, w, top, normal):
         a, b = dock_act(self.act(dock_obs(x_left, y, th, v, w)), top)
-        return min(float(a), .012 + max(x_left, 0) * .9), float(b)
+        idea = min(float(a), .012 + max(x_left, 0) * .9), float(b)
+        return self.pick(idea, abs(idea[1] - normal[1]) < self.trust, normal)
 
 
 class LeadPolicy(Policy):
-    k, out = 0, 1.0
+    k, out, trust = 0, 1.0, .3                                 # part of full pace
 
-    def __call__(self, gap, v):
+    def __call__(self, gap, v, normal):
         """Called 50 times a second, decides 10 times a second."""
         if self.k % 5 == 0:
             old = gap if self.prev is None else self.prev
             self.prev = .7 * old + .3 * gap
             self.out = float(lead_act(self.act(lead_obs(self.prev, (self.prev - old) / .1 * .3, v, 0))))
         self.k += 1
-        return self.out
+        return self.pick(self.out, abs(self.out - normal) < self.trust, normal)
 
 
 KINDS = {"crowd": CrowdPolicy, "dock": DockPolicy, "stand": DockPolicy, "lead": LeadPolicy}

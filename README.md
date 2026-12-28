@@ -14,7 +14,7 @@ Five small indoor robots that work as one team, in a live simulation. Unified Ne
 | `./unison.sh ros` | Starts it with ROS 2 topics. See [ros/TOPICS.md](ros/TOPICS.md) |
 | `./unison.sh nav2 1` | After `ros`: Nav2 drives robot 1 |
 | `./unison.sh test` | Runs all tests and writes [results/report.md](results/report.md) |
-| `./unison.sh train` | Trains AI skills (paused: see [train/README.md](train/README.md)) |
+| `./unison.sh train` | Trains the four driving models again. How they work beside the normal code: [train/README.md](train/README.md) |
 | `./unison.sh check` | Quick check of the robot model |
 
 ## Talking to the robots

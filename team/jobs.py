@@ -142,9 +142,10 @@ def lead(r, team, goal, silent=False):
         if r.job_info.get("swap"):                             # a team mate is coming to take over: go slower, and stand still when it is near
             helper = next((q for q in team.robots if q.job_name == "take_over" and q.job_info["old"] == r.i), None)
             slow = 0.0 if helper and np.hypot(*(helper.p[:2] - r.p[:2])) < 4 else .5
+        pace = float(np.clip(1.35 - .45 * max(gap - 1.3, 0), .4, 1.0))
         if "lead" in r.policies:
-            return slow * r.policies["lead"](gap, r.loc.v)
-        return slow * float(np.clip(1.35 - .45 * max(gap - 1.3, 0), .4, 1.0))
+            pace = r.policies["lead"](gap, r.loc.v, pace)
+        return slow * pace
     go = r.goto(goal[:2], speed=speed, tol=.25, yaw=None, keep=keep, patience=120)
     r.light = "green"
     waited = checked = 0.0

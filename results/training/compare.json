@@ -1,0 +1,96 @@
+{
+ "crowd": {
+  "normal": {
+   "success": 99,
+   "touched": 1,
+   "seconds": 28.531
+  },
+  "alone": {
+   "success": 98,
+   "touched": 2,
+   "seconds": 27.806,
+   "ai_used": 0.532
+  },
+  "together": {
+   "success": 98,
+   "touched": 2,
+   "seconds": 28.331,
+   "ai_used": 0.274
+  }
+ },
+ "dock": {
+  "normal": {
+   "success": 96,
+   "touched": 0,
+   "seconds": 11.863,
+   "side_mm": 1.592,
+   "angle": 0.177
+  },
+  "alone": {
+   "success": 96,
+   "touched": 0,
+   "seconds": 11.887,
+   "side_mm": 0.56,
+   "angle": 0.18,
+   "ai_used": 0.985
+  },
+  "together": {
+   "success": 96,
+   "touched": 0,
+   "seconds": 11.882,
+   "side_mm": 0.534,
+   "angle": 0.191,
+   "ai_used": 0.934
+  }
+ },
+ "stand": {
+  "normal": {
+   "success": 100,
+   "touched": 0,
+   "seconds": 11.741,
+   "side_mm": 1.849,
+   "angle": 0.148
+  },
+  "alone": {
+   "success": 100,
+   "touched": 0,
+   "seconds": 11.754,
+   "side_mm": 0.554,
+   "angle": 0.116,
+   "ai_used": 0.992
+  },
+  "together": {
+   "success": 100,
+   "touched": 0,
+   "seconds": 11.756,
+   "side_mm": 0.55,
+   "angle": 0.119,
+   "ai_used": 0.964
+  }
+ },
+ "lead": {
+  "normal": {
+   "success": 100,
+   "touched": 0,
+   "seconds": 29.318,
+   "gap_m": 1.368,
+   "too_far": 0.042
+  },
+  "alone": {
+   "success": 100,
+   "touched": 0,
+   "seconds": 29.497,
+   "gap_m": 1.367,
+   "too_far": 0.042,
+   "ai_used": 0.982
+  },
+  "together": {
+   "success": 100,
+   "touched": 0,
+   "seconds": 29.391,
+   "gap_m": 1.367,
+   "too_far": 0.041,
+   "ai_used": 0.989
+  }
+ }
+}

@@ -5,12 +5,13 @@ import json
 import os
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import Pool
 
 from common.site import ROOT
 
 SECONDS = {"crowd": 900, "dock": 300, "stand": 300, "lead": 240}
 OUT = ROOT / "results/training"
+MODES = ("", "alone", "together")               # normal code, trained AI without the check, both side by side
 
 
 def fit(copies=(256, 512, 1024, 2048)):
@@ -44,11 +45,11 @@ def practise(names, seconds=None):
 def compare(names, n=100):
     from train.compare import one, table
     old = json.load(open(OUT / "compare.json")) if (OUT / "compare.json").is_file() else {}
-    todo = [(s, k, ai) for s in names for k in range(n) for ai in (False, True)]
-    with ProcessPoolExecutor(int(os.environ.get("PROCS", 7))) as ex:
-        res = list(ex.map(one, todo, chunksize=2))
+    todo = [(s, k, ai) for s in names for k in range(n) for ai in MODES]
+    with Pool(int(os.environ.get("PROCS", 4)), maxtasksperchild=20) as ex:
+        res = ex.map(one, todo, chunksize=1)
     for s in names:
-        old[s] = {("ai" if ai else "normal"): table([r for t, r in zip(todo, res) if t[0] == s and t[2] == ai]) for ai in (False, True)}
+        old[s] = {ai or "normal": table([r for t, r in zip(todo, res) if t[0] == s and t[2] == ai]) for ai in MODES}
         print(s, old[s], flush=True)
     json.dump(old, open(OUT / "compare.json", "w"), indent=1)
 

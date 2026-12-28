@@ -1,4 +1,5 @@
-"""Fair comparison: trained AI against the normal code, in the full simulation, on the same 100 situations nobody trained on."""
+"""Fair comparison: normal code, trained AI alone, and both together, in the full simulation, on the same 100 situations nobody trained on."""
+import gc
 import os
 
 for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -81,13 +82,19 @@ SKILLS = {"crowd": crowd, "dock": dock, "stand": lambda k: dock(k, True), "lead"
 
 
 def one(a):
-    skill, k, ai = a
+    skill, k, ai = a                                      # ai: "", "alone" or "together"
+    gc.collect()                                           # clear away the last simulation, or memory fills up
     R, r, W, score, limit = SKILLS[skill](k)
+    r.policies.clear()
     if ai:
         r.policies[skill] = load_policy(skill)
+        r.policies[skill].alone = ai == "alone"
     R.until(lambda: r.job is None or r.safety.latched, limit)
     ok, extra = score()
-    return dict(ok=bool(ok), seconds=R.t, touched=len(W.touch) if W else 0, **extra)
+    touched = len(W.touch) if W else 0
+    if ai:
+        extra["ai_used"] = r.policies[skill].used / max(r.policies[skill].n, 1)
+    return dict(ok=bool(ok), seconds=R.t, touched=touched, **extra)
 
 
 def table(rows):

@@ -45,6 +45,8 @@ class Team:
         self.chat_on, self.thinking = False, []        # general questions that the language model is working on
         self.can_find = False                  # is the object finder there?
         self.on_duty_low = 0.0
+        for k in self.cfg["ai_drivers"]:
+            self.do_policy(k, True)            # trained models drive side by side with the normal code
         self.set_role(role or self.cfg["role"])
         run.hooks.append(self.step)
 

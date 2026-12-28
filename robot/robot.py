@@ -333,10 +333,11 @@ class Robot:
                     held = 0
                     yield from self._side_step(target, obs)
                     continue
-                if "crowd" in self.policies and f > 0 and left > .6:
-                    v, w = self.policies["crowd"](self.ranges, target, left, self.loc.v, self.loc.w, top)
-                else:
-                    v, w, _ = drive.choose(target, max(top, .02), obs, self._mates(goal), w)
+                ai = self.policies.get("crowd") if f > 0 and left > .6 else None
+                idea = ai.idea(self.ranges, target, left, self.loc.v, self.loc.w, top) if ai else None
+                v, w, _, took = drive.choose(target, max(top, .02), obs, self._mates(goal), w, idea, ai.trust if ai else 0)
+                if ai:                                            # both work side by side, the arc check picks one
+                    v, w = ai.pick(idea, took, (v, w))
                 ang = np.arctan2(target[1], target[0])
                 if abs(ang) > 1.0:                                # far off: turn first
                     v, w = 0.0, float(np.clip(2.2 * ang, -1.5, 1.5))
@@ -480,12 +481,11 @@ class Robot:
                 break
             sgn = -1 if backwards else 1
             vv = min(speed, .012 + x_left * .9)
-            if policy:
-                vv, ww = policy(x_left, q[1], wrap(th), v, w, speed)
-                self.want = (sgn * vv, ww)
-            else:
-                aim = np.clip(-4.5 * q[1] * sgn, -.40, .40) if x_left > .025 else 0.0
-                self.want = (sgn * vv, float(np.clip(2.6 * wrap(aim - th), -.7, .7)))
+            aim = np.clip(-4.5 * q[1] * sgn, -.40, .40) if x_left > .025 else 0.0
+            ww = float(np.clip(2.6 * wrap(aim - th), -.7, .7))
+            if policy:                                         # the trained AI steers while it agrees with our own sum
+                vv, ww = policy(x_left, q[1], wrap(th), v, w, speed, (vv, ww))
+            self.want = (sgn * vv, ww)
             yield
         self.want = (0.0, 0.0)
         for _ in range(10):
