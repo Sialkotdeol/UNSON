@@ -34,3 +34,7 @@ bin-release/
 /.venv-speech
 /.venv
 /voice_app/model
+
+# long videos stay on the laptop
+results/*.mp4
+results/*.webm

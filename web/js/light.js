@@ -6,7 +6,7 @@ import { LightProbeGridWebGL } from 'three/addons/lighting/LightProbeGridWebGL.j
 
 // sun: strength and direction; sky and lamp: how much of the baked light is used; out: brightness of the view outside
 export const LOOKS = {
-  day: { sun: 5, col: '#ffe3bd', dir: [-.38, .72, .78], sky: ['#dcebff', 2.2], lamp: ['#fff1de', .8], out: ['#ffffff', 1.9], exp: .9, top: .7 },
+  day: { sun: 5, col: '#ffe3bd', dir: [-.38, .72, .78], sky: ['#dcebff', 2.2], lamp: ['#fff1de', .8], out: ['#ffffff', 1.9], exp: .83, top: .7 },
   evening: { sun: 3.6, col: '#ffb073', dir: [-1.0, .42, .62], sky: ['#c4aeb4', .9], lamp: ['#fff0dc', .85], out: ['#ffc79c', .8], exp: 1.05, top: .8 },
   night: { sun: .12, col: '#8fb0ff', dir: [.5, 1, .6], sky: ['#4a5672', .04], lamp: ['#ffeacf', .27], out: ['#2a3a60', .12], exp: 1.35, top: .3 },
 };

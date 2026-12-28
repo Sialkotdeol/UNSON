@@ -1,35 +1,35 @@
 {
- "when": "28 December 2026, 02:50",
+ "when": "28 December 2026, 05:33",
  "rows": [
   {
    "name": "Answer questions",
    "pass": true,
-   "result": "86 of 100 right, slowest 3 ms"
+   "result": "86 of 100 right, slowest 4 ms"
   },
   {
    "name": "One long run of 30 minutes",
    "pass": true,
-   "result": "1 of 1 (distance m: middle 757, worst 757)"
+   "result": "1 of 1 (distance m: middle 916, worst 916)"
   },
   {
    "name": "The day show",
    "pass": false,
-   "result": "1 of 3 (minutes: middle 8, worst 8)"
+   "result": "2 of 3 (minutes: middle 7.5, worst 7.6)"
   },
   {
    "name": "Full day, 6 simulated hours",
-   "pass": true,
-   "result": "1 of 1 (four on duty: middle 0.964, worst 0.964)"
+   "pass": false,
+   "result": "0 of 1 (four on duty: middle 0.809, worst 0.809)"
   },
   {
    "name": "Form words in 30 s",
    "pass": false,
-   "result": "11 of 20 (seconds: middle 29.5, worst 37)"
+   "result": "19 of 20 (seconds: middle 22.45, worst 31.5)"
   },
   {
    "name": "Guide a guest 10 to 20 m",
-   "pass": false,
-   "result": "44 of 50 (seconds: middle 79.2, worst 151.7)"
+   "pass": true,
+   "result": "47 of 50 (seconds: middle 61.5, worst 177.4)"
   },
   {
    "name": "Stop in time: child",
@@ -53,18 +53,18 @@
   },
   {
    "name": "Stop in time: stair edge",
-   "pass": false,
-   "result": "19 of 20"
+   "pass": true,
+   "result": "20 of 20"
   },
   {
    "name": "Stop in time: edge not on the map",
-   "pass": false,
-   "result": "19 of 20"
+   "pass": true,
+   "result": "20 of 20"
   },
   {
    "name": "Stop in time: stair edge, only the floor sensors under the bumper",
-   "pass": false,
-   "result": "19 of 20"
+   "pass": true,
+   "result": "20 of 20"
   },
   {
    "name": "Stop in time: wet patch",
@@ -103,8 +103,8 @@
   },
   {
    "name": "Dock in a charging bay",
-   "pass": false,
-   "result": "48 of 50 (seconds: middle 17.15, worst 100)"
+   "pass": true,
+   "result": "50 of 50 (seconds: middle 16.9, worst 20.1)"
   },
   {
    "name": "Move the billboard",
@@ -114,52 +114,82 @@
   {
    "name": "Deliver without dropping",
    "pass": true,
-   "result": "12 of 12 (seconds: middle 87.05, worst 102.9)"
+   "result": "12 of 12 (seconds: middle 87.1, worst 101.7)"
   },
   {
    "name": "Cover for a low robot",
-   "pass": false,
-   "result": "5 of 6 (seconds: middle 133.4, worst 180.7)"
+   "pass": true,
+   "result": "6 of 6 (seconds: middle 147.8, worst 174.9)"
   },
   {
    "name": "Re-form a word when one robot fails",
-   "pass": false,
-   "result": "4 of 5 (seconds: middle 40.6, worst 110.6)"
+   "pass": true,
+   "result": "5 of 5 (seconds: middle 35.8, worst 84.8)"
   },
   {
    "name": "1, 5 and 7 robots",
    "pass": true,
-   "result": "3 of 3 (seconds: middle 65.7, worst 70.7)"
+   "result": "3 of 3 (seconds: middle 64.6, worst 96.7)"
   },
   {
    "name": "Change roles, files only",
    "pass": true,
-   "result": "8 of 8 (seconds: middle 22.65, worst 28.3)"
+   "result": "8 of 8 (seconds: middle 22.65, worst 23.2)"
   },
   {
    "name": "Tour and silent library helper",
    "pass": true,
-   "result": "6 of 6 (seconds: middle 225.8, worst 262.8)"
+   "result": "6 of 6 (seconds: middle 153, worst 217.6)"
   },
   {
    "name": "See a raised hand or a queue",
    "pass": true,
-   "result": "10 of 10 (seconds: middle 30.8, worst 36)"
+   "result": "10 of 10 (seconds: middle 31.55, worst 40.7)"
   },
   {
    "name": "Night rounds",
    "pass": true,
-   "result": "5 of 5 (seconds: middle 163.3, worst 169.4)"
+   "result": "5 of 5 (seconds: middle 163.7, worst 169.5)"
   },
   {
    "name": "Emergency mode",
-   "pass": false,
-   "result": "5 of 6 (arrows after s: middle 74.25, worst 81.5)"
+   "pass": true,
+   "result": "6 of 6 (arrows after s: middle 73.6, worst 81.6)"
   },
   {
    "name": "Lost and found",
    "pass": true,
-   "result": "6 of 6 (seconds: middle 140.8, worst 145.8)"
+   "result": "6 of 6 (seconds: middle 139.9, worst 145)"
+  },
+  {
+   "name": "Find a named thing with the camera",
+   "pass": false,
+   "result": "4 of 6 (seconds: middle 33, worst 59.3)"
+  },
+  {
+   "name": "Guide by a spoken wish",
+   "pass": true,
+   "result": "8 of 8 (seconds: middle 65.65, worst 109.1)"
+  },
+  {
+   "name": "Follow directions with a floor plan",
+   "pass": false,
+   "result": "6 of 9 (drove m: middle 11.7, worst 56.7)"
+  },
+  {
+   "name": "Follow directions without a floor plan",
+   "pass": true,
+   "result": "8 of 9 (drove m: middle 8.4, worst 32.6)"
+  },
+  {
+   "name": "Autopilot finds its own work",
+   "pass": true,
+   "result": "4 of 4"
+  },
+  {
+   "name": "Low sensor broken: camera backup",
+   "pass": true,
+   "result": "20 of 20 (seconds: middle 16, worst 20)"
   },
   {
    "name": "Turn to the person who speaks",
@@ -169,7 +199,7 @@
   {
    "name": "Room survey",
    "pass": true,
-   "result": "3 of 3 (floor covered: middle 0.98, worst 0.98)"
+   "result": "3 of 3 (floor covered: middle 0.99, worst 0.98)"
   },
   {
    "name": "Clip-on modules",
