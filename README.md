@@ -2,7 +2,7 @@
 
 Five small indoor robots that work as one team, in a live simulation. Unified Network of Intelligent Service-Oriented Nodes.
 
-![The robot model](results/phase0/front.png)
+![The robots spell HELLO in the event hall](results/pictures/hello.jpg)
 
 ## Start
 
@@ -45,6 +45,7 @@ In the 3D view: drag to turn, scroll to zoom, arrow keys to drive the chosen rob
 | `train/` | AI training and the fair comparison |
 | `config/` | Buildings, roles, speeds and limits. Change these without touching code |
 | `tests/` | All automatic tests |
+| `tools/blender/` | Makes the materials, people and stored light of the 3D view (`build.sh`) |
 
 Status and known problems: [PROGRESS.md](PROGRESS.md). Sources and licences: [CREDITS.md](CREDITS.md).
 

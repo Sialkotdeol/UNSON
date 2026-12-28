@@ -60,7 +60,7 @@ function blend(now) {
   const speed = info?.speed ?? 1, t = (now - offset - .07) * speed; let i = buf.length - 2; while (i > 0 && buf[i].t > t) i--;
   const a = buf[i], b = buf[i + 1], k = Math.max(0, Math.min(1.15, (t - a.t) / Math.max(b.t - a.t, 1e-3)));
   a.r.forEach((q, j) => { if (robots[j] && b.r[j]) robots[j].pose(mix(q, b.r[j], Math.hypot(q[0] - b.r[j][0], q[1] - b.r[j][1]) > .3 ? 1 : k), dt); });
-  people.level = fx.level; people.update(a.p.map((q, j) => { const w = b.p[j]; return q && w ? [lerp(q[0], w[0], k), lerp(q[1], w[1], k), ang(q[2], w[2], k), ang(q[3], w[3], k), lerp(q[4], w[4], k), w[5]] : w; }));
+  people.level = fx.level; people.clear = ['cinema', 'follow'].includes(app.cam.mode); people.update(a.p.map((q, j) => { const w = b.p[j]; return q && w ? [lerp(q[0], w[0], k), lerp(q[1], w[1], k), ang(q[2], w[2], k), ang(q[3], w[3], k), lerp(q[4], w[4], k), w[5]] : w; }));
   a.f.forEach((q, j) => place(free[j], mix(q, b.f[j], k))); b.m.forEach((q, j) => { props[j].visible = !!q; if (q) place(props[j], q); });
 }
 let last = performance.now() / 1000, dt = .016, fps = 60, frames = 0, cine = { t: 0, a: 0 };

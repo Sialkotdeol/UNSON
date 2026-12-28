@@ -17,9 +17,9 @@ Test results: [results/report.md](results/report.md).
 |---|---|
 | 0 Robot model | Done. 3.30 kg. All 7 checks pass |
 | 1 Sensors and safety controller | Done |
-| 2 Browser view and dashboard | Done |
+| 2 Browser view and dashboard | Done, see "The realistic 3D view" |
 | 3 Halls, people, finding its position, planning | Done |
-| 4 Words, bays, battery, cover swaps | Works. Several words need a little more than 30 s |
+| 4 Words, bays, battery, cover swaps | Works. 19 of 20 words in 30 s; the slowest took 31.5 s |
 | 5 Answers, camera detection, raised hand, queue | Works, typed or spoken in English |
 | 6 Billboard, modules, delivery, survey | Works |
 | 7 Roles, library, tour, rounds, emergency, hard tests | Works |
@@ -65,6 +65,14 @@ The LiDAR map is flat. It is not a full 3D model of the room.
 
 To make the camera test fair, plants, bins and a red door in the robots' camera view now look like those in the browser view. Before, a plant was a green tube.
 
+## The realistic 3D view
+- **Light.** Blender works out how lamps, sky and sun bounce around each building and stores it in pictures (`web/textures/light`). Sun, shadows of people and robots, and floor reflections are live.
+- **Surfaces and objects** come from real scans (wood, plaster, plants, clock, garden outside). All are free (CC0), see [CREDITS.md](CREDITS.md).
+- **People** are made with MakeHuman parts. They walk exactly as in the simulation, with the same clothes colours.
+- After changing a floor plan, run `tools/blender/build.sh light` (about 6 minutes, needs Blender). Without it the view still works, with simpler light.
+- Measured on the RTX 4050 at 1920 x 1080, 5 robots, 20 people: Low, Medium, High and Ultra all hold about 60 fps, with roughly 1.1 to 1.9 GB of graphics memory.
+- Only the browser view changed. The robots' own cameras still see the simpler MuJoCo picture.
+
 ## Changes to the 3D design. Please check them
 - Floor sensor that looks ahead, wide low sensor in front, wheel covers, bending mast, arms that fold in, battery 7 cm behind the wheels. Weight 3.30 kg instead of 3.21 kg.
 
@@ -73,7 +81,7 @@ To make the camera test fair, plants, bins and a red door in the robots' camera 
 - A few trials started with a person standing inside the robot, or the robot inside a wall. Those starts were fixed.
 
 ## Weak points of the design
-- **Word line.** Robots stand 0.33 m apart and must line up carefully, so many words need a little more than 30 s. A spacing of 0.40 m would help.
+- **Word line.** Robots stand 0.33 m apart and must line up carefully, so the longest words can need a little more than 30 s. A spacing of 0.40 m would help.
 - **LiDAR.** It misses low boxes and glass, and has a small blind slice behind the mast. The low sensor in front covers this. Behind the robot nothing does.
 - **Camera.** It sits 0.30 m high. The head of a person closer than about 1 m is outside the picture.
 
