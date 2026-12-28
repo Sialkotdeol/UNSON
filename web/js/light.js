@@ -102,7 +102,8 @@ export class Light {
     renderer.toneMapping = tone;
   }
   before() {
-    this.top.shadow.needsUpdate = true; if (!this.site) return;
+    if (!this.site) return; const now = performance.now();       // shadows move about 30 times a second, and never both in the same frame
+    if (now - (this.drawn ?? 0) > 28) { this.drawn = now; this.top.shadow.needsUpdate = true; } else if (now - (this.sunny ?? 0) > 45) { this.sunny = now; this.sun.shadow.needsUpdate = true; }
     if (this.todo >= 0) this.refresh();
     if (this.baked && (this.level === 'high' || this.level === 'ultra') && this.camera.position.y > .02) this.reflect(); else MIRROR.shine.value = 0;
   }

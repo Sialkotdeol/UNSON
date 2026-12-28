@@ -16,6 +16,7 @@ export async function raytrace({ site, built, robots, people, others, camera, fo
   const plain = (m) => { if (!keep.has(m)) { const q = m.clone(); q.onBeforeCompile = () => {}; q.lightMap = null; q.userData = {}; q.name = (m.userData.floor ? 'floor' : 'm') + keep.size; keep.set(m, q); } return keep.get(m); };
   const seen = (root) => root.traverseVisible((o) => {
     if (!o.isMesh || !o.material.isMeshStandardMaterial) return;                 // no name tags, painted glow or overlays: the rays make the real thing
+    if (o.userData.parts) return o.userData.parts.forEach(([g, m]) => put(o, g, plain(m)));      // joined parts of a robot, each with its own material
     if (o.material.side === THREE.BackSide) { const g = o.geometry.clone(), p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) - n.getX(i) * .002, p.getY(i) - n.getY(i) * .002, p.getZ(i) - n.getZ(i) * .002); return put(o, g, plain(o.material)); }      // the back of a banner, just behind its front
     if (!o.isInstancedMesh || !o.instanceColor) return put(o, o.geometry, plain(o.material));
     const by = {}, c = new THREE.Color(), M = new THREE.Matrix4(); for (let i = 0; i < o.count; i++) { o.getColorAt(i, c); (by[c.getHexString()] ??= []).push(i); }

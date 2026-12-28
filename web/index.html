@@ -8,52 +8,75 @@
 </head>
 <body>
 <header>
-  <h1>UNISON</h1><span id="clock"></span><span id="duty" class="pill"></span><span id="voice" class="pill"></span><span id="ros" class="pill" hidden>ROS 2 connected</span><span id="lag" class="pill warn" hidden>Running slower than real time</span>
+  <div class="brand"><i></i><h1>UNISON</h1><span id="place"></span></div>
+  <dl id="kpis"><div><dt>Time</dt><dd id="clock">–</dd></div><div><dt>On duty</dt><dd id="duty">–</dd></div><div><dt>Average battery</dt><dd id="power">–</dd></div></dl>
+  <button data-do="pause" id="pause" class="icon" data-i="pause" title="Pause the simulation"></button>
+  <span id="voice" class="chip"></span><span id="ros" class="chip" hidden>ROS 2 connected</span><span id="lag" class="chip warn" hidden>Slower than real time</span>
   <span class="space"></span>
-  <button id="pinbtn" data-do="pin" hidden>Enter PIN</button><button data-do="release">Release all</button><button id="emergency" data-do="emergency">Emergency</button><button id="stopall" data-do="stopall">STOP ALL</button>
+  <button id="pinbtn" data-do="pin" hidden>Enter PIN</button><button data-do="release" id="release" hidden>Release all</button><button id="emergency" data-do="emergency">Emergency</button><button id="stopall" data-do="stopall">STOP ALL</button>
 </header>
 <main>
-  <section id="view"><canvas id="gl"></canvas>
-    <div id="show" hidden><strong id="showt"></strong><p id="showx"></p><button data-do="daypause" id="daypause">Pause show</button><button data-do="daystop">Take control</button></div>
-    <div id="captions"></div><div id="toast" role="status"></div><div id="net">Connecting to the simulation…</div>
-    <nav id="bar">
-      <span class="group"><button data-do="cam" data-cam="free" class="on">Free</button><button data-do="cam" data-cam="follow">Follow</button><button data-do="cam" data-cam="eye">Robot eye</button><button data-do="cam" data-cam="top">Top</button><button data-do="cam" data-cam="cinema">Cinema</button></span>
-      <span class="group"><button data-do="over" data-over="names">Names</button><button data-do="over" data-over="paths">Paths</button><button data-do="over" data-over="lidar">LiDAR</button><button data-do="over" data-over="zones">Safety zones</button><button data-do="over" data-over="camera">Detections</button><button data-do="over" data-over="heat">Crowd</button></span>
-      <span class="group"><button data-do="photo">Photo</button><button data-do="rays" id="rays" hidden title="Drawn by Blender with real light rays, about a minute">Ray-traced photo</button><button data-do="record">Video</button><button data-do="film" title="Lens blur, motion blur, haze and film grain">Film look</button><button data-do="sound">Voice</button><select id="quality" aria-label="Picture quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select><span id="fps"></span><button data-do="panel">Panel</button></span>
-    </nav>
-  </section>
+  <nav id="rail" aria-label="Sections">
+    <button data-tab="jobs" data-i="jobs" class="on">Jobs</button><button data-tab="talk" data-i="talk">Talk</button><button data-tab="robot" data-i="robot">Robot</button><button data-tab="map" data-i="map">Map</button><button data-tab="world" data-i="world">World</button><button data-tab="trouble" data-i="trouble">Trouble</button><button data-tab="alerts" data-i="alerts">Alerts<b id="nalerts"></b></button>
+  </nav>
   <aside>
-    <div id="cards"></div>
-    <div class="tabs"><button data-tab="jobs" class="on">Jobs</button><button data-tab="see">See</button><button data-tab="world">World</button><button data-tab="trouble">Trouble</button><button data-tab="alerts">Alerts <b id="nalerts"></b></button></div>
     <div class="pane" id="tab-jobs">
-      <form id="spellform" class="row"><input id="word" maxlength="12" aria-label="Word"><button class="main">Spell</button></form><small id="wordinfo"></small>
-      <div class="row"><label>From<select id="start"></select></label><label>To<select id="stop"></select></label></div>
-      <div class="grid"><button data-do="guide" class="main">Guide a guest</button><button data-do="tour">Tour</button><button data-do="deliver">Deliver to</button><button data-do="host">Stand at</button><button data-do="billboard">Move billboard</button><button data-do="rounds">Night rounds</button><button data-do="queue">Help the queue</button><button data-do="charge">All charge</button><button data-do="lost">Look for lost things</button><button data-do="qr">Show QR code</button></div>
-      <div id="rate" hidden><small id="ratewho"></small><div class="row"><button data-do="rate" data-h="1">Happy</button><button data-do="rate">Not happy</button></div></div>
-      <div class="row"><select id="kind" aria-label="Survey kind"><option value="temperature">Temperature</option><option value="air">Air quality</option><option value="wifi">Wi-Fi strength</option></select><button data-do="survey">Survey room</button></div>
-      <form id="findform" class="row"><input id="thing" placeholder="Find a thing, e.g. blue suitcase" maxlength="40"><button>Find</button></form>
-      <form id="sayform" class="row"><input id="saytext" placeholder="Announcement"><select id="saywhen" aria-label="When"><option value="0">Now</option><option value="30">In 30 s</option><option value="120">In 2 min</option></select><button>Say</button></form>
-      <div id="chat"></div><form id="ask" class="row"><input id="q" placeholder="Ask, or: go past the bench to the plant"><button>Ask</button></form>
-      <div class="row"><button data-do="" id="talk">Hold to talk</button><button data-do="listen" id="listen">Listen for “Hey UNISON”</button></div>
-      <div class="row"><button data-do="unknown">Work without a floor plan</button><button data-do="quiet">Quiet</button></div>
+      <h2>Jobs</h2>
+      <div id="rate" class="box" hidden><p id="ratewho"></p><div class="row"><button data-do="rate" data-h="1">Happy</button><button data-do="rate">Not happy</button></div></div>
+      <section class="box"><h3>Go to a place</h3>
+        <label>From<select id="start"></select></label><label>To<select id="stop"></select></label>
+        <button data-do="guide" class="main">Guide a guest</button><div class="row"><button data-do="deliver">Deliver</button><button data-do="host">Stand at</button><button data-do="tour">Full tour</button></div></section>
+      <section class="box"><h3>Spell a word</h3><form id="spellform" class="row"><input id="word" maxlength="12" aria-label="Word"><button class="fit">Spell</button></form><small id="wordinfo"></small></section>
+      <details class="box"><summary>Team jobs</summary><button data-do="billboard">Move the billboard</button><button data-do="queue">Help the food court queue</button><button data-do="rounds">Night rounds</button><button data-do="charge">Send all to charge</button></details>
+      <details class="box"><summary>Search and measure</summary>
+        <form id="findform" class="row"><input id="thing" placeholder="Blue suitcase" aria-label="Thing to find" maxlength="40"><button class="fit">Find</button></form><button data-do="lost">Look for lost things</button>
+        <div class="row"><select id="kind" aria-label="What to measure"><option value="temperature">Temperature</option><option value="air">Air quality</option><option value="wifi">Wi-Fi strength</option></select><button data-do="survey" class="fit">Survey</button></div></details>
     </div>
-    <div class="pane" id="tab-see" hidden>
-      <div class="cam"><img id="cam" alt="Robot camera"><svg viewBox="0 0 640 360" id="boxes"></svg></div><div class="row"><b id="camname"></b><span id="count"></span></div>
-      <figure id="own" hidden><img id="ownmap" alt="The map the robot draws itself"><figcaption>Drawn by the robot itself. White: free. Black: something is there. Amber: here the unknown begins.</figcaption></figure><canvas id="map"></canvas><small>Click the map to send the chosen robot there. Arrow keys drive it, the space bar stops all.</small><div id="crowd"></div>
-      <div class="row"><select id="module" aria-label="Module"><option value="">No module</option><option value="tray">Tray</option><option value="sign">Sign</option><option value="survey">Survey box</option></select><button data-do="module">Clip on</button></div><div class="grid"><button data-do="wave">Wave</button><button data-do="charge1">Charge</button><button data-do="cancel">End job</button></div>
+    <div class="pane" id="tab-talk" hidden>
+      <h2>Talk</h2>
+      <section class="box"><h3>Ask the chosen robot</h3><div id="chat"><small>Ask a question, or say where to go: “go past the bench to the plant”.</small></div><form id="ask" class="row"><input id="q" placeholder="Type here" aria-label="Question"><button class="main fit">Ask</button></form>
+        <button data-do="" id="talk" data-i="mic">Hold to talk</button><button data-do="listen" id="listen" class="switch">Listen for “Hey UNISON”</button></section>
+      <section class="box"><h3>Announcement</h3><form id="sayform"><input id="saytext" placeholder="Text for all guests" aria-label="Announcement"><div class="row"><select id="saywhen" aria-label="When"><option value="0">Now</option><option value="30">In 30 s</option><option value="120">In 2 min</option></select><button class="fit">Announce</button></div></form></section>
+      <section class="box"><h3>Sound</h3><button data-do="sound" class="switch">Robot voices on this laptop</button><button data-do="quiet" class="switch">Quiet mode, captions only</button></section>
     </div>
+    <div class="pane" id="tab-robot" hidden>
+      <h2 id="camname">Robot</h2>
+      <div class="cam"><img id="cam" alt="Robot camera"><svg viewBox="0 0 640 360" id="boxes"></svg><span id="count"></span></div>
+      <dl id="facts"></dl>
+      <div class="row"><button data-do="wave">Wave</button><button data-do="charge1">Charge</button><button data-do="cancel">End job</button></div>
+      <section class="box"><h3>Equipment</h3><div class="row"><select id="module" aria-label="Module"><option value="">No module</option><option value="tray">Tray</option><option value="sign">Sign</option><option value="survey">Survey box</option></select><button data-do="module" class="fit">Clip on</button></div><button data-do="qr">Show QR code on the face</button></section>
+      <section class="box"><button data-do="unknown" class="switch">Work without a floor plan</button><figure id="own" hidden><img id="ownmap" alt="The map the robot draws itself"><figcaption>Drawn by the robot. White: free. Black: something is there. Amber: not seen yet.</figcaption></figure></section>
+      <small>Drive with the arrow keys. The space bar stops all robots.</small>
+    </div>
+    <div class="pane" id="tab-map" hidden><h2>Map</h2><canvas id="map"></canvas><small>Click the map to send the chosen robot there.</small><section class="box"><h3>People seen in each area</h3><div id="crowd"></div></section></div>
     <div class="pane" id="tab-world" hidden>
-      <button data-do="day" class="main wide">Play the event day</button>
-      <label>Role<select id="role"></select></label><label>Hall<select id="hall"><option value="event">Event hall</option><option value="library">Library</option><option value="test">Test hall</option></select></label>
-      <label>Robots<select id="nrobots"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
-      <label>People <b id="npeople"></b><input type="range" id="people" min="0" max="40"></label>
-      <label>Light<select id="light"><option value="auto">By the clock</option><option value="day">Day</option><option value="evening">Evening</option><option value="night">Night</option></select></label><label>Set hour<input type="number" id="hour" min="0" max="23" value="9"></label>
-      <label>Simulation speed<select id="speed"><option value="0.5">½×</option><option value="1">1×</option><option value="2">2×</option></select></label><label>Clock speed<select id="rate"><option value="0">Stopped</option><option value="1">1×</option><option value="10">10×</option><option value="60">60×</option></select></label><label>Battery use<select id="ff"><option value="1">Real</option><option value="10">10×</option><option value="60">60×</option></select></label>
-      <div class="row"><button data-do="pause" id="pause">Pause</button><button data-do="auto">Act by themselves</button><button data-do="autopilot">Autopilot</button></div><h2>Trained AI beside the normal code</h2><div id="ai" class="grid"></div><small>The number shows how often the AI answer was used. The normal code checks every answer and drives the rest of the time.</small>
+      <h2>World</h2>
+      <button data-do="day" class="main" data-i="play">Play the event day</button>
+      <section class="box"><h3>Place</h3><label>Role<select id="role"></select></label><label>Hall<select id="hall"><option value="event">Event hall</option><option value="library">Library</option><option value="test">Test hall</option></select></label>
+        <label>Robots<select id="nrobots"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label>People<input type="range" id="people" min="0" max="40"><b id="npeople"></b></label></section>
+      <details class="box"><summary>Time and light</summary><label>Light<select id="light"><option value="auto">By the clock</option><option value="day">Day</option><option value="evening">Evening</option><option value="night">Night</option></select></label><label>Set the hour<input type="number" id="hour" min="0" max="23" value="9"></label>
+        <label>Simulation speed<select id="speed"><option value="0.5">½×</option><option value="1">1×</option><option value="2">2×</option></select></label><label>Clock speed<select id="clockrate"><option value="0">Stopped</option><option value="1">1×</option><option value="10">10×</option><option value="60">60×</option></select></label><label>Battery use<select id="ff"><option value="1">Real</option><option value="10">10×</option><option value="60">60×</option></select></label></details>
+      <section class="box"><h3>Working by themselves</h3><button data-do="auto" class="switch">Help guests without being asked</button><button data-do="autopilot" class="switch">Autopilot</button></section>
+      <details class="box"><summary>Trained AI drivers</summary><div id="ai"></div><small>The number shows how often the AI answer was used. The normal code checks every answer.</small></details>
     </div>
-    <div class="pane" id="tab-trouble" hidden><p>These act on the chosen robot. Highlighted ones stay until you press again.</p><div id="trouble" class="grid"></div></div>
-    <div class="pane" id="tab-alerts" hidden><ul id="alerts"></ul><h2>Lost and found</h2><div id="lost"></div><button data-do="report" class="wide">Open the daily report</button><h2>Questions without an answer</h2><ul id="unanswered"></ul><h2>Last tests</h2><ul id="results"></ul></div>
+    <div class="pane" id="tab-trouble" hidden><h2>Trouble maker</h2><small>Switches stay on until you press them again.</small><div id="trouble"></div></div>
+    <div class="pane" id="tab-alerts" hidden><h2>Alerts</h2><ul id="alerts"></ul>
+      <details class="box"><summary>Lost and found</summary><div id="lost"></div></details><details class="box"><summary>Questions without an answer</summary><ul id="unanswered"></ul></details><details class="box"><summary>Last tests</summary><ul id="results"></ul></details><button data-do="report">Open the daily report</button></div>
   </aside>
+  <div id="stage">
+    <section id="view"><canvas id="gl"></canvas>
+      <div id="show" hidden><strong id="showt"></strong><p id="showx"></p><button data-do="daypause" id="daypause">Pause show</button><button data-do="daystop">Take control</button></div>
+      <div id="bar">
+        <span class="seg"><button data-do="cam" data-cam="free" class="on">Free</button><button data-do="cam" data-cam="follow">Follow</button><button data-do="cam" data-cam="eye">Robot eye</button><button data-do="cam" data-cam="top">Top</button><button data-do="cam" data-cam="cinema">Cinema</button></span>
+        <details class="pop"><summary data-i="layers" title="Layers" aria-label="Layers"></summary><div><h3>Show in the picture</h3><button data-do="over" data-over="names" class="switch">Names</button><button data-do="over" data-over="paths" class="switch">Paths</button><button data-do="over" data-over="lidar" class="switch">LiDAR points</button><button data-do="over" data-over="zones" class="switch">Safety zones</button><button data-do="over" data-over="camera" class="switch">People detected</button><button data-do="over" data-over="heat" class="switch">Crowd level</button></div></details>
+        <details class="pop"><summary data-i="photo" title="Photo and video" aria-label="Photo and video"></summary><div><h3>Photo and video</h3><button data-do="photo">Save a photo</button><button data-do="rays" id="rays" hidden title="Drawn by Blender with real light rays, about a minute">Ray-traced photo</button><button data-do="record">Record a video</button></div></details>
+        <details class="pop"><summary data-i="gear" title="Picture settings" aria-label="Picture settings"></summary><div><h3>Picture <span id="fps"></span></h3><label>Quality<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><button data-do="film" class="switch" title="Lens blur, motion blur, haze and film grain">Film look</button></div></details>
+        <button data-do="panel" class="icon" data-i="full" title="Hide or show the side panel" aria-label="Hide or show the side panel"></button>
+      </div>
+      <div id="captions"></div><div id="toast" role="status"></div><div id="net">Connecting to the simulation…</div>
+    </section>
+    <div id="cards" aria-label="Robots"></div>
+  </div>
 </main>
 <script type="module" src="/js/main.js"></script>
 </body>

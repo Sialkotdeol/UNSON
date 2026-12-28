@@ -136,9 +136,9 @@ def build_xml(site, n_people):
                  '<geom type="box" size=".02 .215 .008" pos="-.05 0 .008" rgba=".06 .23 .26 1"/>'
                  '<geom type="box" size=".025 .02 .006" pos="-.03 0 .006" rgba=".06 .23 .26 1"/></body>')
     W.append('<geom type="box" pos="0 0 -4" size="40 40 .1" rgba="0 0 0 0"/>')       # hidden shelf for parked things
-    W.append(f'<body name="board" pos="0 0 1"><freejoint name="board"/>{board_geoms()}</body>')
-    W.append('<body name="parcel" pos="1 0 -3.8"><freejoint name="parcel"/><geom type="box" size=".03 .025 .02" mass=".1" rgba=".72 .52 .33 1" friction=".45 .005 .0001"/></body>')
-    W.append('<body name="bottle" pos="2 0 -3.8"><freejoint name="bottle"/><geom type="cylinder" size=".022 .045" mass=".2" rgba=".3 .65 .8 1" friction=".45 .005 .0001"/></body>')
+    W.append(f'<body name="board" pos="0 0 1" sleep="never"><freejoint name="board"/>{board_geoms()}</body>')
+    W.append('<body name="parcel" pos="1 0 -3.8" sleep="never"><freejoint name="parcel"/><geom type="box" size=".03 .025 .02" mass=".1" rgba=".72 .52 .33 1" friction=".45 .005 .0001"/></body>')
+    W.append('<body name="bottle" pos="2 0 -3.8" sleep="never"><freejoint name="bottle"/><geom type="cylinder" size=".022 .045" mass=".2" rgba=".3 .65 .8 1" friction=".45 .005 .0001"/></body>')
     chair = "".join(f'<geom type="cylinder" size=".011 .22" pos="{a} {b} .22" rgba=".2 .2 .2 1"/>' for a in (.19, -.19) for b in (.19, -.19))
     shapes = {
         "low_box": '<geom type="box" size=".20 .15 .07" pos="0 0 .07" rgba=".72 .52 .33 1"/>',

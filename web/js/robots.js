@@ -2,12 +2,25 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { C, FONT, canvas, texture, label } from './textures.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { worn } from './surface.js';
 
 const LIGHT = { green: C.green, amber: C.amber, red: C.red, blue: '#4aa3ff' };
 let model = null, QR = null;                  // QR: the code for the guests' page
 export const setQR = (q) => { QR = q; };
-export async function loadRobot() { model = (await new GLTFLoader().loadAsync('/assets/unison_robot.glb')).scene; }
+export async function loadRobot() {
+  model = (await new GLTFLoader().loadAsync('/assets/unison_robot.glb')).scene; const nodes = []; model.traverse((o) => { if (!o.isMesh) nodes.push(o); }); nodes.forEach(join);
+}
+// The plain parts of one moving piece become one mesh: far less to draw. Colour and finish (roughness, metal) are stored in the corners.
+const OWN = /white|yellow|glass|light_ring|screen|mast_ball/;
+function join(node) {
+  const parts = node.children.filter((o) => o.isMesh && !(OWN.test(o.name) && (node.name === 'base' || !/white/.test(o.name)))); if (parts.length < 2) return;
+  const geo = mergeGeometries(parts.map((o) => {
+    o.updateMatrix(); let g = o.geometry.clone().applyMatrix4(o.matrix); if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
+    const n = g.attributes.position.count, { color: c, roughness: r, metalness: m } = o.material, fill = (v) => new THREE.BufferAttribute(new Float32Array(n * v.length).map((_, i) => v[i % v.length]), v.length); return g.setAttribute('color', fill([c.r, c.g, c.b])).setAttribute('finish', fill([r, m]));
+  })), one = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true })); one.name = node.name + '.plain'; one.userData.parts = parts.map((o) => [o.geometry, o.material]);
+  parts.forEach((o) => o.removeFromParent()); node.add(one);
+}
 
 const glowTex = texture(canvas(128, 128, (g) => { const q = g.createRadialGradient(64, 64, 4, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(.4, 'rgba(255,255,255,.28)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }));
 const shadowTex = texture(canvas(128, 128, (g) => { const q = g.createRadialGradient(64, 64, 14, 64, 64, 64); q.addColorStop(0, 'rgba(0,0,0,.62)'); q.addColorStop(.6, 'rgba(0,0,0,.25)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }));
@@ -16,12 +29,12 @@ export const blob = (r, o = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeom
 export class RobotView {
   constructor(i, name) {
     this.i = i; this.name = name; this.info = null; this.key = ''; this.blink = 2 + i; this.spin = 0;
-    this.root = new THREE.Group();
+    this.root = new THREE.Group(); this.small = [];
     const base = model.getObjectByName('base').clone(true);
     this.root.add(base); this.node = { base };
     base.traverse((o) => {
       this.node[o.name] = o;
-      if (o.isMesh) { o.castShadow = !/light_ring|screen|dot/.test(o.name); o.receiveShadow = true; }
+      if (o.isMesh) { o.geometry.computeBoundingSphere(); const r = o.geometry.boundingSphere.radius; o.castShadow = r > .03 && !/light_ring|screen|dot/.test(o.name); o.receiveShadow = true; if (r < .02) this.small.push(o); }
     });
     const find = (n) => { let r = null; base.traverse((o) => { if (o.name.replace(/[._]/g, '') === n.replace(/[._]/g, '')) r = o; }); return r; };
     this.lidar = find('lidar'); this.mast = find('mast'); this.wl = find('wheel_left'); this.wr = find('wheel_right');
@@ -41,10 +54,11 @@ export class RobotView {
     this.glow.position.set(.24, 0, .004); this.glow.renderOrder = 2; this.shade = blob(.2, .8); this.shade.position.set(-.01, 0, .003);
     this.floor = new THREE.Group(); this.floor.add(this.glow, this.shade); this.root.add(this.floor);
     this.mods = this.makeModules(); base.add(...Object.values(this.mods));
-    this.tag = this.makeTag(); this.root.add(this.tag);
+    this.tag = this.makeTag();
     this.draw(0);
   }
 
+  detail(on) { if (on !== this.fine) { this.fine = on; this.small.forEach((o) => { o.visible = on; }); } }      // screws and other tiny parts are left out from far away
   makeModules() {
     const teal = new THREE.MeshStandardMaterial({ color: C.teal, roughness: .4 }), navy = new THREE.MeshStandardMaterial({ color: C.navy, roughness: .45 }), amber = new THREE.MeshStandardMaterial({ color: C.amber, roughness: .4 });
     const b = (p, w, d, h, x, y, z, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; p.add(q); };
@@ -57,7 +71,7 @@ export class RobotView {
   }
   makeTag() {
     this.tc = canvas(512, 128, () => {}); this.tt = texture(this.tc);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tt, transparent: true, depthTest: false, toneMapped: false })); s.scale.set(.30, .075, 1); s.position.z = .56; s.renderOrder = 20; s.layers.set(1); return s;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tt, transparent: true, depthTest: false, toneMapped: false })); s.scale.set(.30, .075, 1); s.position.z = .56; return s;
   }
 
   pose(a, dt) {   // a: x y z, w x y z, wheels, arms

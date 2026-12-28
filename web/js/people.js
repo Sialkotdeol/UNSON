@@ -7,7 +7,7 @@ import { rim, skin } from './surface.js';
 
 const FAR = { low: 3, medium: 7, high: 12, ultra: 20 };      // metres from the camera where the simple model starts
 const SHADES = [null, [.62, .78, 1.12], [1.15, .82, .66], [.72, 1.02, .8]];      // clothes of a second and third copy of the same person
-const models = {}, loader = new GLTFLoader(); let move = null, turns = null, steps = null;
+const SHADOW = {}, models = {}, loader = new GLTFLoader(); let move = null, turns = null, steps = null;
 
 export async function loadPeople() {
   const [m, b, w] = await Promise.all([fetch('/assets/people/motion.json').then((r) => r.json()), fetch('/assets/people/motion.bin').then((r) => r.arrayBuffer()), fetch('/assets/people/walk.json').then((r) => r.json())]);
@@ -52,7 +52,9 @@ function sample(clip, f, k, q) {
 class Person {
   constructor(look, i) {
     const m = models[look.id], mat = material(m, look); this.look = look; this.k = i * 3.7; this.root = new THREE.Group(); this.body = clone(m.scene); this.root.add(this.body); this.root.scale.setScalar(look.h / 1.75);
-    this.body.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = true; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, .9), 1.25); this[o.name] = o; } });
+    this.body.traverse((o) => { if (o.isMesh) { o.material = mat; o.receiveShadow = true; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, .9), 1.25); this[o.name] = o; } });
+    // the simple model throws the shadow, also when the detailed one is drawn
+    const s = this.shade = new THREE.SkinnedMesh(this.far.geometry, SHADOW[look.id] ??= new THREE.MeshBasicMaterial({ map: m.map, alphaTest: .35, colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide })); s.bind(this.far.skeleton, this.far.bindMatrix); s.castShadow = true; s.boundingSphere = this.far.boundingSphere; this.far.parent.add(s);
     const by = {}; this.body.traverse((b) => { if (b.isBone) by[b.name.replace(/_/g, ' ')] = b; }); this.bones = move.bones.map((n) => by[n]); this.loose = move.bones.map((n, k) => n.endsWith('Hand') && this.bones[k].quaternion.clone()); this.arm = move.bones.map((n) => ARM.includes(n));
     // the farthest bones of the feet and how high they are when the soles touch the floor
     this.body.updateMatrixWorld(true); const inv = this.body.matrixWorld.clone().invert(); this.soles = ['L Foot', 'R Foot', 'L Toe0', 'R Toe0'].map((n) => [by[n], D.setFromMatrixPosition(by[n].matrixWorld).applyMatrix4(inv).z]); this.hand = this.talk = this.size = 0;

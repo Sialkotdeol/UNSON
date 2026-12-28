@@ -183,6 +183,10 @@ class People:
             self.talk[i] = False
         if do == "stand" and s["until"] < 1e8 and not s.get("waits") and len(robots) and np.hypot(*(robots[:, :2] - self.p[i]).T).min() < .75:
             s["until"] = min(s["until"], self.t + 1.5)              # politely make room for a waiting robot
+        if do == "hand" and len(robots):                              # whoever calls a robot looks at it
+            d = robots[:, :2] - self.p[i]
+            d = d[np.hypot(*d.T).argmin()]
+            self.face[i] = np.arctan2(d[1], d[0])
         if do in ("stand", "hand"):
             if self.t > s["until"]:
                 self.state[i] = dict(do="walk", goal=self._somewhere(i), until=self.t + 90)

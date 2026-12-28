@@ -10,10 +10,10 @@ import { NOISE } from './surface.js';
 
 // ao, fog, dof: number of samples per pixel, 0 = off
 export const LEVELS = {
-  low: { scale: .8, msaa: 0, ao: 0, fog: 0, taa: false, dof: 0, bloom: false, shadow: 1024, sun: 1024 },
+  low: { scale: .9, msaa: 2, ao: 0, fog: 0, taa: false, dof: 0, bloom: false, shadow: 1024, sun: 1024 },
   medium: { scale: 1, msaa: 2, ao: 6, fog: 6, taa: true, dof: 0, bloom: true, shadow: 2048, sun: 2048 },
-  high: { scale: 1, msaa: 4, ao: 10, fog: 12, taa: true, dof: 32, bloom: true, shadow: 4096, sun: 4096 },
-  ultra: { scale: 1.5, msaa: 4, ao: 18, fog: 20, taa: true, dof: 48, bloom: true, shadow: 8192, sun: 4096 },
+  high: { scale: 1, msaa: 2, ao: 10, fog: 12, taa: true, dof: 32, bloom: true, shadow: 4096, sun: 4096 },
+  ultra: { scale: 1.25, msaa: 4, ao: 18, fog: 20, taa: true, dof: 48, bloom: true, shadow: 8192, sun: 4096 },
 };
 const MOVERS = 14;            // moving things whose motion is known: the nearest robots and people
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -59,12 +59,16 @@ void main(){vec2 e=1./size;vec3 c=T(textureLod(tNow,vUv,0.).rgb),m=c,s=c*c;float
  float k=p.x<0.||p.y<0.||p.x>1.||p.y>1.?0.:keep*(1.-.35*smoothstep(1.,14.,length((p-vUv)*size)))*(1.-.22*alive);
  gl_FragColor=vec4(U(mix(c,o,k)),1.);}`;
 
-// a real lens: things nearer or farther than the focus are soft (depth of field)
-const FOCUS = `${COMMON}uniform float focus,blur;
-float C(float z){return min(blur*abs(1./focus-1./z)*size.y,size.y*.013);}
-void main(){float z=Z(vUv),own=C(z),g=Grain(gl_FragCoord.xy),n=1.,big=size.y*.013;vec3 c=textureLod(tNow,vUv,0.).rgb;
- for(int i=0;i<N;i++){float r=sqrt((float(i)+.5)/float(N))*big,t=(float(i)+g)*2.39996;vec2 q=vUv+vec2(cos(t),sin(t))*r/size;float y=Z(q),k=C(y);if(y>z)k=min(k,own);float w=smoothstep(r-1.,r+1.,k);c+=min(textureLod(tNow,q,0.).rgb,vec3(12.))*w;n+=w;}
- gl_FragColor=vec4(c/n,1.);}`;
+// a real lens: things nearer or farther than the focus are soft (depth of field).
+// The blur is worked out on a picture of half the size (soft things need no detail), then mixed with the sharp one.
+const RING = `${COMMON}uniform float focus,blur;
+float C(float z){return min(blur*abs(1./focus-1./z)*size.y,size.y*.013);}`;
+const FOCUS = `${RING}
+void main(){float z=Z(vUv),own=C(z),g=Grain(gl_FragCoord.xy),n=1.,big=size.y*.013,soft=0.;vec3 c=min(textureLod(tNow,vUv,0.).rgb,vec3(12.));
+ for(int i=0;i<N;i++){float r=sqrt((float(i)+.5)/float(N))*big,t=(float(i)+g)*2.39996;vec2 q=vUv+vec2(cos(t),sin(t))*r/size;float y=Z(q),k=C(y);if(y>z)k=min(k,own);float w=smoothstep(r-1.5,r+1.5,k);c+=min(textureLod(tNow,q,0.).rgb,vec3(12.))*w;n+=w;if(y<z)soft+=w*k;}
+ gl_FragColor=vec4(c/n,max(own,soft/n));}`;
+const MIX = `${RING}uniform sampler2D tSoft;
+void main(){vec4 s=textureLod(tSoft,vUv,0.);gl_FragColor=vec4(mix(textureLod(tNow,vUv,0.).rgb,s.rgb,smoothstep(.6,2.4,max(s.a*step(1.5,s.a),C(Z(vUv))))),1.);}`;
 // fast things leave a short trail, as long as the shutter of a film camera is open (motion blur)
 const TRAIL = `${COMMON}${BEFORE}uniform float shutter;
 void main(){vec2 v=(vUv-Before(vUv,textureLod(tDepth,vUv,0.).x))*shutter;float s=length(v*size),g=Grain(gl_FragCoord.xy);if(s>size.y*.03)v*=size.y*.03/s;
@@ -76,7 +80,7 @@ const GRADE = { uniforms: { tDiffuse: { value: null }, grain: { value: 0 }, fram
   float H(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   void main(){vec2 e=1./size;vec3 c=texture2D(tDiffuse,vUv).rgb;
    if(sharp>0.)c=clamp(c+(c*4.-texture2D(tDiffuse,vUv+vec2(e.x,0.)).rgb-texture2D(tDiffuse,vUv-vec2(e.x,0.)).rgb-texture2D(tDiffuse,vUv+vec2(0.,e.y)).rgb-texture2D(tDiffuse,vUv-vec2(0.,e.y)).rgb)*sharp,0.,1.);
-   c=mix(c,c*c*(3.-2.*c),.55);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.18);vec2 d=vUv-.5;c*=1.-dot(d,d)*.28;
+   c=mix(c,c*c*(3.-2.*c),.75);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.24);vec2 d=vUv-.5;c*=1.-dot(d,d)*.28;
    vec2 p=gl_FragCoord.xy+vec2(mod(frame,61.)*17.,mod(frame,53.)*29.);float a=H(p)+H(p+71.)-1.;
    c+=a*(grain*(.35+1.3*sqrt(max(l,0.))*(1.-l))+1./255.);gl_FragColor=vec4(c,1.);}` };
 
@@ -84,20 +88,21 @@ const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i
 
 export class Effects {
   constructor(renderer, scene, camera) {
-    Object.assign(this, { renderer, scene, camera }); this.level = null; this.film = true; this.frame = 0; this.quad = new FullScreenQuad(); this.movers = []; this.sun = null;
+    Object.assign(this, { renderer, scene, camera }); this.level = null; this.film = true; this.ease = 1;       // ease: below 1 the picture is drawn a little smaller, to stay smooth
+    this.frame = 0; this.quad = new FullScreenQuad(); this.movers = []; this.sun = null;
     this.look = { focus: 3, blur: 0 };       // set by the camera: is a lens wanted, and where is it focused
     const v = (x) => ({ value: x }); this.none = new THREE.Texture();
-    this.u = { tNow: v(null), tDepth: v(null), tOld: v(null), size: v(new THREE.Vector2()), near: v(.05), far: v(160), frame: v(0), inv: v(new THREE.Matrix4()), eye: v(new THREE.Vector3()), old: v(new THREE.Matrix4()), keep: v(0), proj: v(1),
+    this.u = { tNow: v(null), tDepth: v(null), tOld: v(null), tSoft: v(null), size: v(new THREE.Vector2()), near: v(.05), far: v(160), frame: v(0), inv: v(new THREE.Matrix4()), eye: v(new THREE.Vector3()), old: v(new THREE.Matrix4()), keep: v(0), proj: v(1),
       moved: v(Array.from({ length: MOVERS }, () => new THREE.Matrix4())), body: v(Array.from({ length: MOVERS }, () => new THREE.Vector4())), movers: v(0), sunny: v(0), haze: v(0), sunCol: v(new THREE.Color()), sunDir: v(new THREE.Vector3(0, 1, 0)), air: v(new THREE.Color()), lo: v(new THREE.Vector3()), hi: v(new THREE.Vector3(1, 1, 1)), sunM: v(new THREE.Matrix4()), tSun: v(null), focus: v(3), blur: v(0), shutter: v(0) };
   }
   shader(fragmentShader, defines = {}) { return new THREE.ShaderMaterial({ uniforms: this.u, defines, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false }); }
   set(name, w, h, exact = 0) {
-    this.level = name; const L = this.L = LEVELS[name], ratio = exact || Math.min(devicePixelRatio, 2) * L.scale;
+    this.level = name; const L = this.L = LEVELS[name], ratio = exact || Math.min(devicePixelRatio, 2) * L.scale * this.ease;
     this.renderer.setPixelRatio(ratio); this.renderer.setSize(w, h);
-    for (const q of [this.composer, this.target, ...(this.rts ?? []), this.air, this.taa, this.lens, this.trail]) if (q) q.dispose();
+    for (const q of [this.composer, this.target, ...(this.rts ?? []), this.air, this.taa, this.lens, this.mix, this.trail]) if (q) q.dispose();
     const W = Math.round(w * ratio), H = Math.round(h * ratio), rt = (o) => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false, ...o }), deep = L.ao || L.taa;
     this.target = rt({ depthBuffer: true, samples: L.msaa, depthTexture: deep ? new THREE.DepthTexture(W, H) : null }); this.rts = deep ? [rt(), rt(), rt(), rt()] : []; this.u.size.value.set(W, H); this.fresh = true;
-    this.air = deep && this.shader(AIR, { AO: L.ao, FOG: L.fog }); this.taa = L.taa && this.shader(TAA); this.lens = L.dof && this.shader(FOCUS, { N: L.dof }); this.trail = L.dof && this.shader(TRAIL);
+    this.air = deep && this.shader(AIR, { AO: L.ao, FOG: L.fog }); this.taa = L.taa && this.shader(TAA); this.lens = L.dof && this.shader(FOCUS, { N: L.dof }); this.mix = L.dof && this.shader(MIX); this.half?.dispose(); this.half = L.dof ? new THREE.WebGLRenderTarget(W >> 1, H >> 1, { type: THREE.HalfFloatType, depthBuffer: false }) : null; this.trail = L.dof && this.shader(TRAIL);
     const c = this.composer = new EffectComposer(this.renderer, rt()); c.setPixelRatio(1); c.setSize(W, H);
     this.first = new ShaderPass({ uniforms: { tDiffuse: { value: null }, src: { value: null } }, vertexShader: GRADE.vertexShader, fragmentShader: 'varying vec2 vUv;uniform sampler2D src;void main(){gl_FragColor=texture2D(src,vUv);}' }); c.addPass(this.first);
     if (L.bloom) c.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .12, .45, 1.8));
@@ -115,7 +120,7 @@ export class Effects {
       this.track(); const map = this.sun?.shadow.map; u.tSun.value = map?.depthTexture ?? null; if (map) u.sunM.value.copy(this.sun.shadow.matrix); if (!map) u.haze.value = 0;
       if (this.fresh) { u.old.value.copy(steady); u.keep.value = 0; } else u.keep.value = .9;
       now = this.pass(this.air, now, this.rts[0]);
-      if (L.dof && this.film && this.look.blur > 0) { u.focus.value = this.look.focus; u.blur.value = this.look.blur; now = this.pass(this.lens, now, this.rts[3]); }
+      if (L.dof && this.film && this.look.blur > 0) { u.focus.value = this.look.focus; u.blur.value = this.look.blur; u.tSoft.value = this.pass(this.lens, now, this.half).texture; now = this.pass(this.mix, now, this.rts[3]); }
       if (L.taa) { u.tOld.value = this.rts[1].texture; now = this.pass(this.taa, now, this.rts[2]); [this.rts[1], this.rts[2]] = [this.rts[2], this.rts[1]]; }
       if (L.dof && this.film && !this.fresh) { u.shutter.value = Math.min(1.5, .0208 / Math.max(dt, .004)); now = this.pass(this.trail, now, this.rts[0]); }
       u.old.value.copy(steady); this.fresh = false;

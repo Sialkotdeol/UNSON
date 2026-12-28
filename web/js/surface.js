@@ -24,6 +24,10 @@ export function worn(mat, k = 1) {
   if (mat.userData.worn) return mat; mat.userData.worn = true;
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHere; varying float vHigh;').replace('#include <project_vertex>', '#include <project_vertex>\nvHere = transformed; vHigh = ( modelMatrix * vec4( transformed, 1. ) ).y;');
+    if (mat.vertexColors) {                                    // joined parts of a robot: each corner knows its own finish
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 finish; varying vec2 vFinish;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFinish;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vFinish.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;');
+    }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vHere; varying float vHigh;${NOISE}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         { float smudge = fbm3( vHere * 28. ), fine = noise3( vHere * vec3( 900., 140., 300. ) ), dust = smoothstep( .09, .0, vHigh ) * fbm3( vHere * 60. );
@@ -33,5 +37,5 @@ export function worn(mat, k = 1) {
         { vec3 q = vHere * 170.; float a = noise3( q ), far = smoothstep( 4., .6, length( vViewPosition ) ); normal = normalize( normal + ( vec3( noise3( q + vec3( .6, 0, 0 ) ), noise3( q + vec3( 0, .6, 0 ) ), noise3( q + vec3( 0, 0, .6 ) ) ) - a ) * .035 * far * ${k.toFixed(2)} ); }`);
     rim(s, .8);
   };
-  mat.customProgramCacheKey = () => 'worn' + k; return mat;
+  mat.customProgramCacheKey = () => 'worn' + k + !!mat.vertexColors; return mat;
 }

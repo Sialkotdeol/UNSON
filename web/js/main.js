@@ -26,33 +26,32 @@ function setSite(d) {
   setQR(d.qr);
   if (built) world.clear();
   site = d; buf.length = 0; offset = null; built = buildSite(d); world.add(built.root);
-  robots = d.robots.map((n, i) => { const r = new RobotView(i, n); world.add(r.root); return r; });
+  tagged.clear(); robots = d.robots.map((n, i) => { const r = new RobotView(i, n); world.add(r.root); tagged.add(r.tag); return r; });
   people = new People(d.people, camera); cloth = new Banners(d); free = makeFree(); props = makeProps(); over = new Overlays(d); if (ui.prefs.over) Object.assign(over.on, ui.prefs.over);
   world.add(people.root, cloth.root, ...free, ...props, over.root); props.forEach((p) => { p.visible = false; });
   light.setSite(d, built, [people.root, over.root, cloth.root, ...free, ...props, ...robots.map((r) => r.root)]); light.look('day'); resize(); shadows(); fx.sun = light.sun; fx.u.lo.value.set(0, 0, -d.size[1]); fx.u.hi.value.set(d.size[0], d.height, 0);
   fx.movers = [...robots.map((r) => [r.node.base, .26, .5]), ...people.list.map((p) => [p.root, .42, 2.1])]; renderer.compile(scene, camera);
-  if (!homeDone) { home(); homeDone = true; } else home();
+  built.root.traverse((o) => { o.matrixAutoUpdate = false; o.updateMatrix(); }); home();
 }
-let homeDone = false;
-const TOP = 1;             // layer 1: name tags, drawn last so that they stay sharp
-const home = () => { const w = V(...(site.site === 'test' ? [7, 5] : [4.2, 5.6]), .3); controls.target.copy(w); camera.position.copy(w).add(new THREE.Vector3(-3.4, 1.55, 3.6)); };
+const names = new THREE.Scene(), tagged = new THREE.Group(); tagged.rotation.x = -Math.PI / 2; names.add(tagged);      // name tags, drawn last so that they stay sharp
+scene.matrixWorldAutoUpdate = false;       // the places of all parts are worked out once per frame, not for every picture
+const home = () => { const w = V(...(site.site === 'test' ? [7, 5] : [4.2, 5.6]), .5); controls.target.copy(w); camera.position.copy(w).add(new THREE.Vector3(-3.1, 1.15, 3.3)); };
 function shadows() { const L = fx.set(ui.prefs.quality, view.clientWidth, view.clientHeight); for (const [l, n] of [[light.sun, L.sun], [light.top, L.shadow]]) { l.shadow.mapSize.set(n, l === light.top ? n / 2 : n); l.shadow.map?.dispose(); l.shadow.map = null; } light.level = fx.level; light.sun.shadow.needsUpdate = true; }
 
 // ---------- connection ----------
 let ws; const send = (cmd, extra = {}) => ws?.readyState === 1 && ws.send(JSON.stringify({ cmd, ...extra, pin: ui.pin }));
-export const app = { send, get site() { return site; }, get info() { return info; }, cam: { mode: 'free', robot: 0 }, over: () => over, home, shadows: () => shadows(), record, photo, film(on) { fx.film = on; }, rays };
+export const app = { send, get site() { return site; }, get info() { return info; }, cam: { mode: 'free', robot: 0 }, over: () => over, home, fresh() { fx.ease = 1; pace.tries = 0; shadows(); }, record, photo, film(on) { fx.film = on; }, rays };
 const ui = new UI(app);
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.k === 's') { if (site && m.n === site.serial) { m.at = performance.now() / 1000; const o = m.at - m.t / (info?.speed ?? 1); offset = offset === null || Math.abs(o - offset) > .4 ? o : Math.min(offset + .0004, o * .02 + offset * .98); buf.push(m); if (buf.length > 40) buf.shift(); } }
-    else if (m.k === 'i') { if (site && m.n === site.serial) { info = m; light.look(m.daylight); ui.update(m); over.update(m, robots); sunTick = true; } }
+    else if (m.k === 'i') { if (site && m.n === site.serial) { info = m; light.look(m.daylight); ui.update(m); over.update(m, robots); } }
     else if (m.k === 'site') needPeople(m.d.people).then(() => { setSite(m.d); ui.setSite(m.d); }); else if (m.k === 'reply') ui.reply(m); else if (m.k === 'hello') ui.hello(m.local);
   };
   ws.onclose = () => { ui.offline(); setTimeout(connect, 1200); }; ws.onopen = () => ui.online();
 }
-let sunTick = true;
 
 // ---------- drawing ----------
 const lerp = (a, b, k) => a + (b - a) * k, ang = (a, b, k) => { let d = (b - a) % 6.28318531; if (d > Math.PI) d -= 6.28318531; if (d < -Math.PI) d += 6.28318531; return a + d * k; };
@@ -93,7 +92,7 @@ function cinema(now) {
 }
 function cutaway() {        // hide outer walls between the camera and the rooms
   const inside = camera.position.y < site.height - .05 && camera.position.x > 0 && camera.position.x < site.size[0] && camera.position.z < 0 && camera.position.z > -site.size[1];
-  for (const r of robots) if (r.xy) { const d = camera.position.distanceTo(tmp.copy(V(r.xy[0], r.xy[1], .4))); r.tag.scale.set(.052 * Math.min(6, Math.max(1.6, d)) * 1.6, .013 * Math.min(6, Math.max(1.6, d)) * 1.6, 1); }   // tags keep about the same size on screen
+  for (const r of robots) if (r.xy) { const d = camera.position.distanceTo(tmp.copy(V(r.xy[0], r.xy[1], .4))); r.detail(d < 8); r.tag.scale.set(.052 * Math.min(6, Math.max(1.6, d)) * 1.6, .013 * Math.min(6, Math.max(1.6, d)) * 1.6, 1); }   // tags keep about the same size on screen
   built.lamp.visible = camera.position.y < site.height;
   for (const w of built.outer) w.g.visible = inside || tmp.copy(camera.position).sub(w.p).dot(w.n) < .05;
 }
@@ -106,16 +105,15 @@ function lens() {
   u.haze.value = m === 'top' || !fx.film ? 0 : HAZE; u.sunny.value += ((inside ? 1 : 0) - u.sunny.value) * Math.min(1, dt * 3); u.sunCol.value.copy(light.sun.color).multiplyScalar(light.sun.intensity); u.sunDir.value.copy(light.sun.position).sub(light.sun.target.position).normalize(); u.air.value.copy(light.air);
 }
 const HAZE = .007;         // a little dust in the air, per metre
-function tags() { camera.layers.set(TOP); renderer.autoClear = false; renderer.setRenderTarget(null); renderer.render(scene, camera); renderer.autoClear = true; camera.layers.set(0); }
+function tags() { renderer.autoClear = false; renderer.setRenderTarget(null); renderer.render(names, camera); renderer.autoClear = true; }
 function frame() {
   requestAnimationFrame(frame); if (drawing && performance.now() / 1000 - last < .12) return;      // leave the graphics card to Blender
   const now = performance.now() / 1000; dt = Math.min(.1, now - last); last = now; if (!site) return;
-  frames++; fps += (1 / Math.max(dt, 1e-3) - fps) * .03;
+  frames++; keepPace(dt); fps += (1 / Math.max(dt, 1e-3) - fps) * .03;
   blend(now); if (info) robots.forEach((r, i) => info.robots[i] && r.update(info.robots[i], now, dt)); info && built.bays.forEach((m, i) => m.emissive.set(info.robots[i]?.charging ? '#34d3a6' : '#4aa3ff'));
   if (over) over.bots.forEach((b, i) => robots[i].xy && b.zone.position.set(robots[i].xy[0], robots[i].xy[1], 0));
   cameras(now); if (controls.enabled) controls.update(); cutaway(); lens(); cloth.update(dt, people.now ?? []);
-  if (sunTick || frames % 3 === 0) { light.sun.shadow.needsUpdate = true; sunTick = false; }
-  const eye = app.cam.mode === 'eye' ? robots[app.cam.robot] : null; if (eye) eye.root.visible = false; light.before(); fx.render(dt); tags(); if (eye) eye.root.visible = true;
+  const eye = app.cam.mode === 'eye' ? robots[app.cam.robot] : null; if (eye) eye.root.visible = false; const tag = eye?.tag.visible; if (eye) eye.tag.visible = false; scene.updateMatrixWorld(); light.before(); fx.render(dt); tags(); if (eye) { eye.root.visible = true; eye.tag.visible = tag; }
   if (wantPhoto) { wantPhoto = false; cv.toBlob((b) => save(b, 'png')); } if (frames % 30 === 0) ui.fps(fps);
 }
 const save = (b, x) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `unison-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${x}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
@@ -133,8 +131,15 @@ function record() {         // 1080p video of the 3D view
   rec.onstop = () => { save(new Blob(parts, { type }), type.includes('mp4') ? 'mp4' : 'webm'); rec = null; fixed = null; resize(); }; rec.start(1000); return true;
 }
 let fixed = null;
+// Smooth movement comes first: when the laptop cannot keep up for 3 seconds the picture gets a little smaller, and grows back when there is time again.
+const pace = { n: 0, t: 0, good: 0, tries: 0 };
+function keepPace(d) {
+  if (d >= .1 || fixed || drawing || document.hidden) { pace.n = pace.t = 0; return; } pace.n++; pace.t += d; if (pace.t < 3) return;
+  const f = pace.n / pace.t; pace.n = pace.t = 0; pace.good = f > 57 ? pace.good + 1 : 0;
+  if (f < 46 && fx.ease > .66) { fx.ease = Math.max(.66, fx.ease * .86); resize(); } else if (pace.good >= 6 && fx.ease < 1 && pace.tries < 3) { pace.tries++; pace.good = 0; fx.ease = Math.min(1, fx.ease / .86); resize(); }
+}
 function resize() { const w = fixed?.[0] ?? view.clientWidth, h = fixed?.[1] ?? view.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); fx.set(ui.prefs.quality, w, h, fixed ? 1 : 0); cv.style.width = cv.style.height = '100%'; }
 new ResizeObserver(() => site && resize()).observe(view);
-window.unison = { people: () => people, fx, scene, renderer, voice: ui.voice, light, built: () => built, app, camera, controls, robots: () => robots, stats: () => ({ fps, frames, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, quality: fx.level }), V, ui };
+window.unison = { people: () => people, fx, scene, renderer, voice: ui.voice, light, built: () => built, app, camera, controls, robots: () => robots, stats: () => ({ fps, frames, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, quality: fx.level, ease: fx.ease }), V, ui };
 await document.fonts.load('700 40px "Noto Sans"'); await Promise.all([loadRobot(), loadPeople(), loadThings()]);
 renderer.info.autoReset = true; connect(); frame();

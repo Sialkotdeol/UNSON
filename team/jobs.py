@@ -320,7 +320,11 @@ def help_person(r, team, xy):
     d = np.array(xy) - r.p[:2]
     n = np.hypot(*d)
     if n > 1.1:
-        if (yield from r.goto(np.array(xy) - d / n * .95, tol=.25)) is False:
+        a = np.arctan2(-d[1], -d[0]) + np.linspace(0, 2 * np.pi, 16, endpoint=False)      # places around the person: the nearest one with enough room
+        ring = np.array(xy) + .95 * np.c_[np.cos(a), np.sin(a)]
+        room = [r.grid.clear[tuple(np.clip((p / r.grid.res).round().astype(int), 0, np.array(r.grid.shape) - 1))] for p in ring]
+        spot = min(range(16), key=lambda k: (room[k] < .38, min(k, 16 - k)))
+        if (yield from r.goto(ring[spot], tol=.25)) is False:
             return False
     d = np.array(xy) - r.p[:2]
     yield from r.turn_to(np.arctan2(d[1], d[0]), tol=.1)
