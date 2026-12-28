@@ -1,0 +1,342 @@
+UNISON: FINAL LIST
+Unified Network of Intelligent Service-Oriented Nodes
+"Five robots. One team. Many roles."
+
+Ishminder Singh, Project Leader
+Angadveer Singh Deol, Co-lead
+Chandigarh University, 28 December 2026
+
+This list replaces all earlier lists. It fits the final budget of Rs 1,75,000,
+which does not change. If it differs from the proposal, this list is newer.
+Section 20 says what to change in the proposal text.
+
+
+1. FINAL DECISIONS
+
+1.  Five identical robots. Any robot can replace another.
+2.  The number of robots is a setting. More can join later.
+3.  Each robot can work alone or as part of the team.
+4.  English only, for listening, speaking and all text.
+5.  MuJoCo for the simulation. ROS 2 Lyrical on Ubuntu 26.04.
+6.  LOQ (Ishminder): simulation, testing and AI training.
+7.  ROG (Angad): everything else, including running the real robots and the
+    demos.
+8.  Everything runs offline, without the internet.
+9.  Glass is marked with tape (see 81 to 83).
+
+
+2. MOVING BY ITSELF
+
+10. Move by itself in any indoor scenario, with no remote control.
+11. In a new place with no map: explore, build the map, read the door signs,
+    share the map with the team, then start work.
+12. Know its own position, and find it again after being moved, pushed or
+    restarted.
+13. Avoid people, furniture, walls and the other robots. Predict where people
+    are walking.
+14. If a way is blocked, wait, find another way, or ask for help. Never push.
+15. Do not block doors, exits or narrow corridors while waiting.
+
+
+3. WELCOMING GUESTS
+
+16. Greet guests with any words the operator types, such as "Welcome" or
+    "Hello", on the screens, by voice, or both.
+17. Greet people who arrive, but do not repeat it to the same group.
+18. Line up and spell words, one letter on each screen. Five robots form any
+    five-letter word. Longer words split or scroll.
+19. If a robot is missing, the others form the word again.
+20. Dance together as a welcome, using wheels, arms, lights, face and sound.
+    At least five dances.
+21. Dance only in a clear space, at least 1 m from people. Stop if someone
+    walks in.
+22. Make announcements: timed session reminders and live messages, on one
+    robot or all five.
+
+
+4. ESCORTING AND TOURS
+
+23. A guest can say OR tap a place on the screen.
+24. Repeat the place back, then lead at walking pace.
+25. Check with the camera that the guest is following. Wait if they stop.
+26. If the guest is gone, tell the operator and go back to work.
+27. Handle groups of up to 10, slow walkers, and guests who change their mind.
+28. Another robot can take over halfway.
+29. Give campus tours and explain each stop.
+
+
+5. ANSWERING QUESTIONS
+
+30. Answer questions about any scenario, using that scenario's facts file.
+31. Facts about places, times, people and rules come only from that file.
+32. Answer live questions too, such as "What is next?" or "Which area is less
+    busy?"
+33. General questions may be answered by the AI and are marked "General
+    answer".
+34. If the answer is not known, say so and call a volunteer. Never make it up.
+35. Understand follow-up questions, such as "Where is that?"
+36. Answer in real time. The voice starts within 1 second for half of the
+    questions and within 2 seconds for 95%.
+37. Health questions always get a fixed first-aid reply.
+38. Show captions on the screen.
+
+
+6. SEEING AND SENSING
+
+39. Find people, notice a raised hand and go to that person.
+40. Count how busy each area is and send help there.
+41. Use every built-in sensor: LiDAR, camera, motion sensor, wheel sensors,
+    stair sensors, bumpers, microphones, touch screen, battery meter and
+    charging contacts.
+42. If a sensor fails, notice it, slow down or stop, and tell the operator.
+
+
+7. TEAMWORK, DECISIONS AND CHARGING
+
+43. Share jobs smartly, using real travel time, battery, urgency, crowd and
+    equipment. Plan again when something changes.
+44. Order of importance: emergency, person waiting, guiding, words and
+    announcements, delivery, rounds and surveys.
+45. Show why each robot got its job.
+46. Choose the best action for each situation, with safety first. If unsure,
+    ask instead of guessing.
+47. The language model never controls movement.
+48. Charge by themselves. Go back at 20% battery. Below 10%, park and call for
+    help.
+49. Cover for each other, with at least four robots on duty through a 6-hour
+    day.
+50. The charging bays are within about 8 m of the word line.
+
+
+8. ROLES
+
+51. Change role with only a new map, facts file and routine. No code changes.
+52. Three demo roles: event host, campus tour guide and library helper.
+53. Library: lead readers to a section, answer rules and timings, and use
+    quiet mode with captions only.
+54. Later roles, with new files only:
+      Museum               present exhibits and take questions
+      Office reception     greet visitors and walk them to the right room
+      Hospital reception   give directions, never medical advice
+      Shop or mall         show offers and lead customers to a counter
+      Classroom or lab     teach robotics, ROS 2, swarm behaviour and AI
+
+
+9. ARMS, MODULES AND OTHER JOBS
+
+55. Two simple arms, one small motor each, for waving, greeting and dancing.
+    Lifting a billboard is NOT in the budget. It stays in the simulation only,
+    as a later upgrade.
+56. A module bay with power and USB on every robot. A tray, sign or sensor
+    clips on in seconds. Print one tray and one sign for the team to share.
+57. Deliver small items on the tray, up to about 300 g. Confirm this weight
+    on robot 1.
+58. Room surveys: temperature, air quality or Wi-Fi maps. Simulation only for
+    now, because the sensors are not in the budget.
+59. After-hours rounds: follow a route and report people or blocked corridors.
+60. Emergencies: show exit arrows, repeat instructions, keep the path clear,
+    and use another exit if one is blocked.
+
+
+10. SAFETY STOPS
+
+61. Slow down within 0.6 m of an obstacle and stop within 0.3 m.
+62. Stop at stairs, on contact, when lifted or tipped, and with the red
+    button. There is no rear stair sensor, so never reverse near stairs.
+    Turn around instead. Reverse only slowly, and only at the charging bays or
+    over floor just driven on.
+63. Stop 0.3 seconds after commands are lost, for example if Wi-Fi fails.
+64. These stops run on the robot itself. If the Raspberry Pi freezes, the
+    Pico stops the wheels.
+65. No single fault may cause a collision, a crash or a stopped event. If
+    unsure, a robot stops safely. We call this fail-safe.
+
+
+11. FACE, VOICE AND LIGHT
+
+66. The screen shows letters, eyes, menus, arrows and captions.
+67. The light ring shows the status: green ready, amber busy, red stopped,
+    blue charging.
+
+
+12. OPERATOR DASHBOARD
+
+68. A live 3D view with very good graphics, a map and the camera pictures.
+69. Every robot's job, battery, speed, sensors and faults.
+70. Manual control of any robot, then back to automatic. The safety stops stay
+    on.
+71. STOP ALL and EMERGENCY buttons, always visible.
+72. Volunteer calls make a sound, show the place, and stay until accepted.
+73. Keep a log of decisions and faults, so problems can be replayed.
+74. The dashboard and manual control need a PIN.
+
+
+13. PRIVACY
+
+75. No recording of video or sound by default. No face recognition.
+76. Voices and video stay on our laptop. Delete voice clips after answering.
+77. At events, put up a sign saying the robots use cameras and microphones.
+78. Get the owner's permission at every new place.
+
+
+14. LIMITS
+
+79. Indoor only, on flat floors, one floor at a time.
+80. The LiDAR sees only at one height, about 34 cm. It misses lower objects
+    and clear glass. Keep low objects off the route, or mark that area no-go.
+
+Glass
+81. Put a matte tape band, 10 cm tall, across the full width of all glass,
+    from 29 to 39 cm above the floor. Measure the LiDAR height on robot 1
+    first. Tape comes from the Rs 800 tools and consumables money.
+82. Test the black tape with the real LiDAR from 0.3 to 2 m, straight on and
+    at an angle. Black reflects little laser light, so it may be missed. If it
+    fails even once, use matte white tape, or white with a black line.
+83. Also mark all glass as no-go on the map, in case the tape is missed or
+    comes off.
+
+
+15. THE ROBOT
+
+84. Size: about 32 cm tall, 40 cm to the antenna tip. Weight: aim for 1.7 to
+    2 kg. The present 3D design is 3.2 kg, because it uses about 2 kg of
+    plastic. Print thinner walls and fewer extra parts, so one robot uses
+    about 0.6 to 0.7 kg.
+85. Speed: 0.45 m/s normal, 0.55 m/s limit.
+86. Raspberry Pi 4 (1 GB) for the sensors, the screen and the laptop link.
+    Raspberry Pi Pico for the motors and safety stops.
+87. YDLIDAR X2 (360 degrees, 8 m), 160 degree camera (720p, 15 fps), MPU-6050
+    motion sensor, two motors with wheel sensors, 65 mm wheels.
+88. Two stair sensors, both at the front, and two bumper switches.
+89. 5-inch touch screen, two-microphone board with noise and echo removal,
+    3 W speaker, light ring.
+90. Battery: 11.1 V, 7,500 mAh (83 Wh), with protection circuit, fuse and
+    battery meter.
+91. Two SG90 arm motors, one at each shoulder. No elbow motors.
+92. One shared charging box with five bays, contacts and five 12.6 V chargers.
+    Budget: Rs 1,000 for the box. Use simple wood or board, and print only
+    the contact guides.
+
+
+16. LAPTOPS, SOFTWARE AND NETWORK
+
+93. One laptop does the heavy thinking for all robots. On demo day this is the
+    ROG.
+94. Everything used on demo day must fit the ROG's 6 GB graphics card. Test it
+    there early.
+95. AI: Whisper (hearing), Qwen2.5 3B (answers), an English voice, YOLO
+    (seeing people), all running locally.
+96. Private Wi-Fi router with battery backup. Laptop connected by cable.
+97. Same versions of Ubuntu, ROS 2, MuJoCo and Python packages on both laptops.
+98. Angad: driving code, Pico, wiring, 3D printing, charging and buying.
+    Ishminder: simulation, voice, vision, job sharing, dashboard and AI
+    training. Equal work, as split in UNISON_Workflow.txt.
+99. Agree on ROS 2 topic names and message types before writing code.
+100. Keep all code in one private GitHub project.
+
+
+17. SIMULATION AND TRAINING
+
+101. The simulation includes every function in this list and uses the BUDGET
+     robot by default: two arm motors, two stair sensors, about 2 kg. The
+     bigger 3D design is a separate "upgrade" setting.
+102. Robots use only simulated sensors with real noise. No hidden positions.
+103. Train in random buildings. Test in different random buildings the robots
+     have never seen, with no map and no help.
+104. Never train or tune on the final test buildings.
+105. Compare trained AI with normal code, and keep the better one.
+106. Add the college building later, as one more map file.
+
+
+18. TESTS AND PASS MARKS
+
+From the proposal
+107. Words: 20 words of 3 to 12 letters, from the bays, each in under 30
+     seconds and readable from 8 m.
+108. Guiding: 50 trips of 10 to 20 m with people walking past. 45 or more
+     arrive without help.
+109. Answers: 100 recorded questions in crowd noise from 5 speakers. 85 or
+     more right, first word in under 3 seconds.
+110. Roles: tour guide, then library helper, each ready within one working day.
+111. Full day: 6 hours, 4 robots on duty, at most 1 rescue.
+112. Safety: sudden person, chair leg, stair edge, taped glass and lost Wi-Fi.
+     Stops in time every time.
+
+Added by us
+113. Random buildings: 80 of 100 finished without help, and no person hit.
+114. Dances: no touching or tipping, robots less than 0.1 seconds apart.
+115. Manual control: takes over within 0.3 seconds, and the job is not lost.
+116. Decisions: 45 of 50 tricky situations right, and no unsafe choice.
+117. Job sharing: less waiting than "nearest robot goes".
+118. Failures: every failure on our list tried 20 times, then an 8-hour
+     simulated run with random failures.
+119. Report real results, including failures. Never fake a pass.
+
+
+19. PLAN, MONEY AND FINAL WORK
+
+120. 16 weeks:
+       5 Jan to 14 Feb    simulation, build robot 1, map a real hall, and
+                          robot 1 guides a person 15 m
+       15 to 21 Feb       review with our teacher, Phase 2 begins
+       22 Feb to 7 Mar    robots 2 and 3 are built, three robots spell a
+                          word, Phase 3 begins
+       8 to 21 Mar        robots 4 and 5, docking and charging
+       22 Mar to 11 Apr   6-hour run and all tests
+       12 to 25 Apr       live demos
+121. Final budget, Rs 1,75,000 in total: Rs 50,000, then Rs 63,000, then
+     Rs 62,000. Each later phase is released only after we show working results.
+122. The event day we will show:
+       8:45   all five leave the bays, dance, and spell HELLO
+       9:15   two guide guests, three answer questions at the doors
+       11:00  every screen announces the next session, one robot charges
+       1:00   two go to the food court, where the cameras see a queue
+       4:30   the team spells a goodbye word, then returns to charge
+123. Final work: five working robots, the dashboard, the simulation, three
+     live demos, a test report, a demo video and a final report.
+124. Keep a recorded video as a backup for the live demo.
+125. Our own code and design, NOT COPIED. Name every library and source with
+     its licence, and follow the college's rule on AI help.
+126. A qualified person checks the real robot before it runs near people, and
+     a team member is always present.
+127. Batteries: use the right charger and never charge without someone nearby.
+
+
+20. BUDGET RULES AND CHANGES TO THE PROPOSAL
+
+The budget is final. Do not add parts to it.
+
+    Five robots at Rs 31,176 each     1,55,880
+    Shared equipment                    11,864
+    Spare money (contingency)            7,256
+    Total                             1,75,000
+
+How to stay inside it
+A.   Build and test robot 1 fully before buying the other robots' parts,
+     except the hard-to-find ones in D.
+B.   The spare Rs 7,256 is for shipping, price changes and breakages only.
+     Upgrades come last, and only if money is left after robot 5 works.
+C.   Get written prices now for the items that are only estimates: body
+     printing, charging box, switches, cables, speaker and light ring.
+D.   Order the hard-to-find parts for all robots as early as each phase's
+     money allows. On 23 and 24 December the Pico, the drive motors and the
+     XL4015 converters were sold out at our listed shops. Check the stock
+     again and find a second shop.
+E.   Print one robot body and weigh it before printing the other four.
+F.   These cost nothing extra: manual control, dancing, all software and the
+     simulation.
+
+If money is left at the end, upgrade in this order
+     1. Rear stair sensor: Rs 132 each, Rs 660 for five
+     2. Better camera, as in the proposal: Rs 6,205 for five
+     3. Arms that lift a billboard: price not known yet
+
+Text to change in the proposal (the budget stays the same)
+     In the proposal                     Change to
+     ----------------------------------  ----------------------------------
+     English, Hindi and Punjabi          English only. Remove the
+                                         translation test and NLLB
+     Gazebo and ROS 2 Jazzy              MuJoCo and ROS 2 Lyrical
+     Weight about 1.7 kg                 About 1.7 to 2 kg, to be measured
+     Glass test                          Glass marked with tape
+     Not mentioned                       Add dancing and manual control
