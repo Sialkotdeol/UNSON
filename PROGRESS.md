@@ -78,12 +78,29 @@ The LiDAR map is flat. It is not a full 3D model of the room.
 To make the camera test fair, plants, bins and a red door in the robots' camera view now look like those in the browser view. Before, a plant was a green tube.
 
 ## The realistic 3D view
-- **Light.** Blender works out how lamps, sky and sun bounce around each building and stores it in pictures (`web/textures/light`). Sun, shadows of people and robots, and floor reflections are live.
-- **Surfaces and objects** come from real scans (wood, plaster, plants, clock, garden outside). All are free (CC0), see [CREDITS.md](CREDITS.md).
+Every technique, and where it is. "Film look" is a button under the picture.
+
+| Technique | How it is used | Where |
+|---|---|---|
+| PBR metal/roughness, normal maps | Every surface; wood and plaster are real scans | `web/js/building.js`, `web/js/robots.js` |
+| Real-world scale | 1 unit = 1 m, same as MuJoCo | everywhere |
+| HDRI lighting | A photo of a garden lights the rooms and shows in reflections | `web/js/light.js` |
+| Global illumination | Blender follows the bouncing light once and stores it (`web/textures/light`) | `tools/blender/` |
+| Planar reflection, roughness variation | Polished floor with uneven shine | `web/js/light.js` |
+| Procedural noise | Smudges and dust on the robots, haze, floor | `web/js/surface.js` |
+| Subsurface scattering, Fresnel rim light | Skin; edges of people, clothes and robots | `web/js/surface.js` |
+| Ambient occlusion, volumetric fog | Dark corners; sunbeams in light haze | `web/js/effects.js` |
+| Depth of field, motion blur, film grain | Film look: strong in Cinema, weak in Follow and Free | `web/js/effects.js` |
+| Bloom, AgX tone mapping, TAA and MSAA | Glowing lights, film colours, smooth edges | `web/js/effects.js` |
+| Verlet integration | Hanging cloth banners that move with the air and passing people | `web/js/cloth.js` |
+| Ray tracing | **Ray-traced photo** button: Blender draws this moment with real light rays, about a minute | `web/js/raytrace.js`, `tools/blender/photo.py` |
+
+- The live picture is not ray-traced: it uses stored ray-traced light. The photo button needs Blender and is hidden without it. If the graphics card is out of memory, the processor draws the photo, slower.
+- The banners are only decoration, above everything a robot can touch. The robots' own cameras still see the simpler MuJoCo picture.
 - **People** are made with MakeHuman parts. They walk exactly as in the simulation, with the same clothes colours.
 - After changing a floor plan, run `tools/blender/build.sh light` (about 6 minutes, needs Blender). Without it the view still works, with simpler light.
-- Measured on the RTX 4050 at 1920 x 1080, 5 robots, 20 people: Low, Medium, High and Ultra all hold about 60 fps, with roughly 1.1 to 1.9 GB of graphics memory.
-- Only the browser view changed. The robots' own cameras still see the simpler MuJoCo picture.
+- Speed on the RTX 4050 at 1920 x 1080, 5 robots, 20 people, without the screen's 60 fps limit: Low 136 to 301, Medium 151 to 229, High 67 to 180, Ultra 48 to 91 fps, depending on the camera.
+- `results/show.mp4` was made before these changes.
 
 ## Changes to the 3D design. Please check them
 - Floor sensor that looks ahead, wide low sensor in front, wheel covers, bending mast, arms that fold in, battery 7 cm behind the wheels. Weight 3.30 kg instead of 3.21 kg.

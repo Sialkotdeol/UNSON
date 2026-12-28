@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { C, FONT, canvas, texture, label } from './textures.js';
+import { worn } from './surface.js';
 
 const LIGHT = { green: C.green, amber: C.amber, red: C.red, blue: '#4aa3ff' };
 let model = null, QR = null;                  // QR: the code for the guests' page
@@ -29,6 +30,7 @@ export class RobotView {
     for (const [n, o] of [['base.white', { roughness: .28, clearcoat: .5, clearcoatRoughness: .25 }], ['base.yellow', { roughness: .36, clearcoat: .35, clearcoatRoughness: .3 }], ['base.glass', { roughness: .05, clearcoat: 1, envMapIntensity: 1.6 }]]) {
       const q = find(n); if (q) q.material = new THREE.MeshPhysicalMaterial({ color: q.material.color, ...o });
     }
+    base.traverse((o) => { if (o.isMesh && !/light_ring|screen|mast_ball/.test(o.name)) worn(o.material, /glass/.test(o.name) ? .35 : 1); });
     this.cv = canvas(800, 480, () => {}); this.g = this.cv.getContext('2d');
     this.tex = texture(this.cv, { aniso: 16 }); this.tex.generateMipmaps = true; this.tex.flipY = false;
     this.screen = find('base.screen');
@@ -55,7 +57,7 @@ export class RobotView {
   }
   makeTag() {
     this.tc = canvas(512, 128, () => {}); this.tt = texture(this.tc);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tt, transparent: true, depthTest: false, toneMapped: false })); s.scale.set(.30, .075, 1); s.position.z = .56; s.renderOrder = 20; return s;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tt, transparent: true, depthTest: false, toneMapped: false })); s.scale.set(.30, .075, 1); s.position.z = .56; s.renderOrder = 20; s.layers.set(1); return s;
   }
 
   pose(a, dt) {   // a: x y z, w x y z, wheels, arms

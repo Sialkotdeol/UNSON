@@ -12,7 +12,7 @@ export function makeFree() {
   const s = new THREE.Shape([[-.1485, -.069], [.1485, -.069], [.1485, .069], [-.1485, .069]].map((p) => new THREE.Vector2(...p)));
   for (const k of [1, -1]) s.holes.push(new THREE.Path([[k * .125 - .01, .009], [k * .125 + .01, .009], [k * .125 + .01, .039], [k * .125 - .01, .039]].map((p) => new THREE.Vector2(...p))));
   const g = new THREE.ExtrudeGeometry(s, { depth: .003, bevelEnabled: false }).translate(0, 0, -.0015), uv = g.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / .297 + .5, uv.getY(i) / .138 + .5);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (g.attributes.normal.getZ(i) < -.5 ? -1 : 1) * uv.getX(i) / .297 + .5, uv.getY(i) / .138 + .5);      // printed on both sides, readable from both
   g.rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
   const art = texture(canvas(1188, 552, (c) => {
     c.fillStyle = C.amber; c.fillRect(0, 0, 1188, 552); c.fillStyle = C.navy; c.fillRect(0, 440, 1188, 112); c.textAlign = 'center'; c.fillStyle = C.navy; c.font = `800 190px ${FONT}`; c.fillText('HALL B', 594, 235);

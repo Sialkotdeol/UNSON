@@ -203,6 +203,8 @@ class Team:
         return self.assign("survey", rect[:2], lambda r: jobs.survey(r, self, kind, rect), robot, need="survey")
 
     def do_billboard(self, to=None, robot=None):
+        if any(r.job_name == "billboard" for r in self.robots) or any(w[0] == "billboard" for w in self.waiting):
+            return "A robot is already moving the billboard"              # two robots at one stand push each other over
         names = list(self.site.stands)
         a = self.board_at
         b = to if to in names else next(n for n in names if n != a)

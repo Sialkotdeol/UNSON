@@ -9,6 +9,8 @@ import logging
 import os
 import queue
 import socket
+import struct
+import subprocess
 import threading
 import time
 import urllib.request
@@ -28,6 +30,7 @@ from voice_app import chat
 from voice_app.commands import awake
 
 log = logging.getLogger("unison")
+BLENDER = os.environ.get("BLENDER", os.path.expanduser("~/.local/share/unison-tools/blender-5.3.1-linux-x64/blender"))      # only for ray-traced photos
 r3 = lambda v: [round(float(x), 4) for x in v]
 
 
@@ -83,7 +86,7 @@ class Live:
                     exits=d["exits"], exit_signs=d["exit_signs"], bays=[r3(b) for b in s.bays], stands={k: r3(v) for k, v in s.stands.items()}, zones=d["zones"],
                     robots=[r.name for r in self.run.robots], people=[dict(h=float(P.h[i]), **{k: str(v) for k, v in P.look[i].items()}) for i in range(P.n)],
                     roles=self.team.roles(), role=self.team.role_id, role_name=self.team.role["name"], tour=list(self.team.role["tour"]), word=self.team.role["word"],
-                    props=PROPS, items=ITEMS, qr=self.qr(), policies=[p.stem for p in (ROOT / "models").glob("policy_*.onnx")])
+                    props=PROPS, items=ITEMS, qr=self.qr(), rays=os.path.isfile(BLENDER), policies=[p.stem for p in (ROOT / "models").glob("policy_*.onnx")])
 
     def qr(self):
         """The code for the guests' page. Phones reach it only when the program was started with --wifi."""
@@ -348,6 +351,41 @@ def serve(live, port, pin, public):
             return web.Response(status=503)
         return web.Response(body=b, content_type="audio/wav")
 
+    drawing = asyncio.Lock()
+
+    async def raytrace(req):
+        """A photo of this moment, drawn by Blender with real light rays. Body: length of the text, text (camera, light), scene."""
+        if req.remote not in ("127.0.0.1", "::1"):
+            return web.Response(status=403)
+        if drawing.locked():
+            return web.Response(status=503, text="One photo at a time, please")
+        async with drawing:
+            d, parts = ROOT / ".run/photo", []
+            d.mkdir(parents=True, exist_ok=True)
+            async for part in req.content.iter_chunked(1 << 20):       # about 40 MB
+                parts.append(part)
+            body = b"".join(parts)
+            n = struct.unpack("<I", body[:4])[0]
+            (d / "info.json").write_bytes(body[4:4 + n])
+            (d / "scene.glb").write_bytes(body[4 + n:])
+            (d / "photo.png").unlink(missing_ok=True)
+            cmd = ["nice", BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", ROOT / "tools/blender/photo.py", "--", d / "scene.glb", d / "info.json", d / "photo.png"]
+
+            def draw():
+                with open(d / "log.txt", "w") as f:
+                    for chip, rays in (("GPU", "64"), ("CPU", "16")):                   # the graphics card can be out of memory: then the processor does it, slower
+                        code = subprocess.run([*cmd, rays, chip, ROOT / "web/textures/outside.webp"], stdout=f, stderr=subprocess.STDOUT, timeout=300).returncode
+                        if not code:
+                            break
+                return code
+            try:
+                code = await asyncio.get_running_loop().run_in_executor(None, draw)
+            except (OSError, subprocess.TimeoutExpired):
+                code = 1
+            if code or not (d / "photo.png").is_file():
+                return web.Response(status=500, text="The photo did not work. See .run/photo/log.txt")
+            return web.Response(body=(d / "photo.png").read_bytes(), content_type="image/png")
+
     async def results(req):
         p = ROOT / "results/summary.json"
         return web.Response(text=p.read_text() if p.is_file() else "{}", content_type="application/json")
@@ -360,7 +398,7 @@ def serve(live, port, pin, public):
         return res
     app = web.Application(middlewares=[fresh], client_max_size=2 << 20)
     app.add_routes([web.get("/", lambda r: web.FileResponse(ROOT / "web/index.html")), web.get("/ws", ws), web.get("/guest", lambda r: web.FileResponse(ROOT / "web/guest.html")), web.get("/guest.json", lambda r: web.json_response(live.guest())),
-                    web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost|map)?\d+}.jpg", cam), web.get("/results.json", results), web.post("/hear", hear), web.get("/say", say),
+                    web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost|map)?\d+}.jpg", cam), web.get("/results.json", results), web.post("/hear", hear), web.get("/say", say), web.post("/raytrace", raytrace),
                     web.static("/js", ROOT / "web/js"), web.static("/textures", ROOT / "web/textures"), web.static("/vendor", ROOT / "web/vendor"), web.static("/fonts", ROOT / "web/fonts"),
                     web.static("/assets", ROOT / "assets/glb"), web.static("/css", ROOT / "web/css")])
     try:

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { rim, skin } from './surface.js';
 
 const CAST = ['m1', 'm2', 'm3', 'm4', 'm5', 'w1', 'w2', 'w3', 'c1', 'c2'], models = {};
 const FAR = { low: 0, medium: 5, high: 9, ultra: 16 };      // metres from the camera where the simple model starts
@@ -32,6 +33,7 @@ function material(m, look) {
   const mat = new THREE.MeshStandardMaterial({ map: m.map, normalMap: m.normalMap, alphaTest: .42, roughness: .85, envMapIntensity: .7 });
   const v = (hex) => { const c = new THREE.Color(hex); return new THREE.Vector3(c.r, c.g, c.b); };
   const tint = { value: [v(look.shirt), v(look.trousers), v(look.skin), v(look.hair)] }, mean = { value: m.mean };
+  mat.userData = { tint, mean };
   mat.onBeforeCompile = (s) => {
     s.uniforms.tint = tint; s.uniforms.mean = mean;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 part; varying float vPart;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = part.x * 4.;');
@@ -42,7 +44,8 @@ function material(m, look) {
           else if (p == 2) diffuseColor.rgb = tint[1] * clamp(l / dot(mean[1], w), .25, 2.2);
           else if (p == 3) diffuseColor.rgb = c * mix(vec3(1.), tint[2] / mean[2], .7);
           else if (p == 4) diffuseColor.rgb = mix(c, tint[3] * clamp(l / dot(mean[3], w), .3, 2.5), .85); }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{ int p = int(vPart + .5); roughnessFactor = p == 3 ? .52 : p == 4 ? .48 : p == 0 ? .5 : .9; }');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{ int p = int(vPart + .5); roughnessFactor = p == 3 ? .52 : p == 4 ? .48 : p == 0 ? .5 : .9; skinny = p == 3 ? 1. : 0.; }');
+    skin(s); rim(s, .7);
   };
   mat.customProgramCacheKey = () => 'person'; return mat;
 }
@@ -97,8 +100,9 @@ export class People {
   constructor(looks, camera) { this.root = new THREE.Group(); this.camera = camera; this.level = 'high'; this.list = looks.map((l, i) => { const p = new Person(l, i); this.root.add(p.root); return p; }); }
   update(list) {
     const now = performance.now() / 1000, c = this.camera.position, far = FAR[this.level] ?? 9;
+    this.now = [];
     this.list.forEach((p, i) => {
-      const q = list[i]; p.root.visible = !!q; if (!q) return;
+      const q = list[i]; p.root.visible = !!q; if (!q) return; this.now.push([q[0], q[1], q[4]]);
       p.pose(...q, now); const d = Math.hypot(q[0] - c.x, q[1] + c.z, c.y - 1); p.near.visible = d < far; p.far.visible = !p.near.visible;
       if (this.clear && Math.hypot(q[0] - c.x, q[1] + c.z) < 1.5 && c.y < 2.3) p.root.visible = false;      // nobody stands right in front of the lens
     });

@@ -6,7 +6,7 @@ Everything UNISON uses that we did not make ourselves.
 |---|---|---|
 | MuJoCo, MuJoCo Warp | https://github.com/google-deepmind/mujoco, https://github.com/google-deepmind/mujoco_warp | Apache 2.0 |
 | NVIDIA Warp | https://github.com/NVIDIA/warp | Apache 2.0 |
-| three.js r188 (in `web/vendor/three`) | https://threejs.org | MIT |
+| three.js r188 with its GLTFExporter (in `web/vendor/three`) | https://threejs.org | MIT |
 | Blender 5.3 (makes the objects, people and stored light; not included) | https://www.blender.org | GPL, only the tool; what it makes is ours |
 | MPFB 2 add-on for Blender (not included) | https://static.makehumancommunity.org/mpfb.html | GPL, only the tool |
 | Bodies, skins, hair and clothes of the people (in `assets/glb/people`) | MakeHuman asset packs, https://static.makehumancommunity.org/assets/assetpacks.html | CC0 |

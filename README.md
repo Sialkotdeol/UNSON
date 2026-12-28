@@ -29,6 +29,10 @@ Phones on the same Wi-Fi can look with `./unison.sh start --wifi`. Controls from
 
 In the 3D view: drag to turn, scroll to zoom, arrow keys to drive the chosen robot, space bar to stop all.
 
+**Film look** switches lens blur, motion blur, haze and film grain on and off. **Ray-traced photo** draws the moment you see with real light rays (about a minute). It needs Blender 5.3; set `BLENDER` to its path if the button is missing.
+
+![Ray-traced photo of the corridor](results/pictures/raytraced.jpg)
+
 ## On a new laptop
 
 1. Install Ubuntu 26.04, ROS 2 Lyrical and `uv`.

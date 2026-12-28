@@ -2,6 +2,7 @@
 // bounced sun. The sun itself and all shadows of people and robots are live. A grid of probes gives moving things the light of the place where they are.
 import * as THREE from 'three';
 import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
+import { NOISE } from './surface.js';
 import { LightProbeGridWebGL } from 'three/addons/lighting/LightProbeGridWebGL.js';
 
 // sun: strength and direction; sky and lamp: how much of the baked light is used; out: brightness of the view outside
@@ -41,7 +42,8 @@ function stored(mat, floor) {
       float d = .0011 * exp2( l ); for ( int i = 0; i < 4; i ++ ) { float t = float( i ) * 1.571 + 6.283 * fract( 52.98 * fract( dot( gl_FragCoord.xy, vec2( .0671, .00584 ) ) ) ); m += textureLod( tMirror, uv + vec2( cos( t ), sin( t ) ) * d, max( l - .6, 0. ) ).rgb * .25; }
       radiance = mix( radiance, m, shine ); }` : 'radiance *= clamp( dot( stored, vec3( .333 ) ) * .6, .12, 1. );';
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;').replace('#include <project_vertex>', '#include <project_vertex>\nvWorld = ( modelMatrix * vec4( transformed, 1. ) ).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; uniform sampler2D tLamp, tSky, tSun, tMirror; uniform vec3 range, cLamp, cSky, cSun; uniform mat4 mirror; uniform float shine;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; uniform sampler2D tLamp, tSky, tSun, tMirror; uniform vec3 range, cLamp, cSky, cSun; uniform mat4 mirror; uniform float shine;' + (floor ? NOISE : ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (floor ? '\nroughnessFactor *= mix( .7, 1.45, smoothstep( .3, .7, fbm3( vWorld * vec3( .7, 1., .7 ) ) ) ) * mix( .92, 1.1, noise3( vWorld * 9. ) );      // where many people walk, the polish is dull' : ''))
       .replace('#include <lights_fragment_begin>', 'float shade = 1.; vec3 stored = vec3( 0. );\n' + begin).replace('#include <lights_fragment_maps>', maps + '\n' + wet);
   };
   mat.customProgramCacheKey = () => (floor ? 'stored-floor' : 'stored');
@@ -55,7 +57,7 @@ export class Light {
     this.pmrem = new THREE.PMREMGenerator(renderer); this.pics = new THREE.TextureLoader();
     const t = this.pics.load('/textures/outside.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     this.out = new GroundedSkybox(t, 7, 95, 64); this.out.position.y = 7 - .8; this.out.rotation.y = 2.2; this.out.renderOrder = -10; scene.add(this.out);
-    this.mirrorCam = new THREE.PerspectiveCamera(); this.rt = null; this.probe = null; this.todo = -1;
+    this.mirrorCam = new THREE.PerspectiveCamera(); this.rt = null; this.probe = null; this.todo = -1; this.air = new THREE.Color();
   }
   async setSite(d, built, moving) {
     this.site = d; this.built = built; this.moving = moving; this.name = ''; this.baked = false; this.todo = -1;
@@ -81,6 +83,7 @@ export class Light {
     top.color.set(L.lamp[0]); top.intensity = this.baked ? L.top : L.top * 2.6; sky.intensity = this.baked ? 0 : L.lamp[1] * 1.4 + .15;
     this.built.lamps.forEach((m) => { m.emissive.set(L.lamp[0]); m.emissiveIntensity = Math.max(.35, 7 * L.lamp[1]); });
     PIC.cLamp.value.copy(lin(...L.lamp)); PIC.cSky.value.copy(lin(...L.sky)); PIC.cSun.value.copy(lin(L.col, L.sun));
+    this.air.set(L.lamp[0]).multiplyScalar(L.lamp[1] * .07).add(new THREE.Color(L.sky[0]).multiplyScalar(L.sky[1] * .02));      // how bright haze is without sun
     if (this.baked) { const k = name === 'evening' ? 'sun_evening' : 'sun_day'; PIC.tSun.value = this.maps[k]; PIC.range.value.set(this.range.lamp, this.range.sky, this.range[k]); }
     sun.shadow.needsUpdate = true; this.todo = 0;
   }
