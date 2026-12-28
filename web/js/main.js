@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildSite, loadThings } from './building.js';
 import { Light } from './light.js';
 import { RobotView, loadRobot, setQR } from './robots.js';
-import { People, loadPeople } from './people.js';
+import { People, loadPeople, needPeople } from './people.js';
 import { Banners } from './cloth.js';
 import { Effects } from './effects.js';
 import { makeFree, makeProps, Overlays } from './things.js';
@@ -48,7 +48,7 @@ function connect() {
     const m = JSON.parse(e.data);
     if (m.k === 's') { if (site && m.n === site.serial) { m.at = performance.now() / 1000; const o = m.at - m.t / (info?.speed ?? 1); offset = offset === null || Math.abs(o - offset) > .4 ? o : Math.min(offset + .0004, o * .02 + offset * .98); buf.push(m); if (buf.length > 40) buf.shift(); } }
     else if (m.k === 'i') { if (site && m.n === site.serial) { info = m; light.look(m.daylight); ui.update(m); over.update(m, robots); sunTick = true; } }
-    else if (m.k === 'site') { setSite(m.d); ui.setSite(m.d); } else if (m.k === 'reply') ui.reply(m); else if (m.k === 'hello') ui.hello(m.local);
+    else if (m.k === 'site') needPeople(m.d.people).then(() => { setSite(m.d); ui.setSite(m.d); }); else if (m.k === 'reply') ui.reply(m); else if (m.k === 'hello') ui.hello(m.local);
   };
   ws.onclose = () => { ui.offline(); setTimeout(connect, 1200); }; ws.onopen = () => ui.online();
 }
@@ -63,7 +63,7 @@ function blend(now) {
   const speed = info?.speed ?? 1, t = (now - offset - .07) * speed; let i = buf.length - 2; while (i > 0 && buf[i].t > t) i--;
   const a = buf[i], b = buf[i + 1], k = Math.max(0, Math.min(1.15, (t - a.t) / Math.max(b.t - a.t, 1e-3)));
   a.r.forEach((q, j) => { if (robots[j] && b.r[j]) robots[j].pose(mix(q, b.r[j], Math.hypot(q[0] - b.r[j][0], q[1] - b.r[j][1]) > .3 ? 1 : k), dt); });
-  people.level = fx.level; people.clear = ['cinema', 'follow'].includes(app.cam.mode); people.update(a.p.map((q, j) => { const w = b.p[j]; return q && w ? [lerp(q[0], w[0], k), lerp(q[1], w[1], k), ang(q[2], w[2], k), ang(q[3], w[3], k), lerp(q[4], w[4], k), w[5]] : w; }));
+  people.level = fx.level; people.clear = ['cinema', 'follow'].includes(app.cam.mode); people.update(a.p.map((q, j) => { const w = b.p[j]; return q && w ? [lerp(q[0], w[0], k), lerp(q[1], w[1], k), ang(q[2], w[2], k), ang(q[3], w[3], k), lerp(q[4], w[4], k), w[5]] : w; }), dt);
   a.f.forEach((q, j) => place(free[j], mix(q, b.f[j], k))); b.m.forEach((q, j) => { props[j].visible = !!q; if (q) place(props[j], q); });
 }
 let last = performance.now() / 1000, dt = .016, fps = 60, frames = 0, cine = { t: 0, a: 0 };
@@ -105,7 +105,7 @@ function lens() {
   const inside = camera.position.y < site.height && camera.position.x > 0 && camera.position.x < site.size[0] && camera.position.z < 0 && camera.position.z > -site.size[1], u = fx.u;
   u.haze.value = m === 'top' || !fx.film ? 0 : HAZE; u.sunny.value += ((inside ? 1 : 0) - u.sunny.value) * Math.min(1, dt * 3); u.sunCol.value.copy(light.sun.color).multiplyScalar(light.sun.intensity); u.sunDir.value.copy(light.sun.position).sub(light.sun.target.position).normalize(); u.air.value.copy(light.air);
 }
-const HAZE = .014;         // a little dust in the air, per metre
+const HAZE = .007;         // a little dust in the air, per metre
 function tags() { camera.layers.set(TOP); renderer.autoClear = false; renderer.setRenderTarget(null); renderer.render(scene, camera); renderer.autoClear = true; camera.layers.set(0); }
 function frame() {
   requestAnimationFrame(frame); if (drawing && performance.now() / 1000 - last < .12) return;      // leave the graphics card to Blender
@@ -135,6 +135,6 @@ function record() {         // 1080p video of the 3D view
 let fixed = null;
 function resize() { const w = fixed?.[0] ?? view.clientWidth, h = fixed?.[1] ?? view.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); fx.set(ui.prefs.quality, w, h, fixed ? 1 : 0); cv.style.width = cv.style.height = '100%'; }
 new ResizeObserver(() => site && resize()).observe(view);
-window.unison = { fx, scene, renderer, voice: ui.voice, light, built: () => built, app, camera, controls, robots: () => robots, stats: () => ({ fps, frames, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, quality: fx.level }), V, ui };
+window.unison = { people: () => people, fx, scene, renderer, voice: ui.voice, light, built: () => built, app, camera, controls, robots: () => robots, stats: () => ({ fps, frames, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, quality: fx.level }), V, ui };
 await document.fonts.load('700 40px "Noto Sans"'); await Promise.all([loadRobot(), loadPeople(), loadThings()]);
 renderer.info.autoReset = true; connect(); frame();

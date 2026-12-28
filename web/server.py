@@ -112,9 +112,9 @@ class Live:
             q, j = w.rq[i], w.jq[i]
             R.append(r3(d.qpos[q:q + 7]) + r3([d.qpos[j[k]] for k in ("wheel_left", "wheel_right", "shoulder_left", "elbow_left", "shoulder_right", "elbow_right")] + [d.qpos[a] for a in w.mast[i]]))
         return dict(k="s", n=self.serial, t=round(w.t, 3), clock=round(self.team.clock, 1), r=R,
-                    p=[[*r3(P.p[i]), round(float(P.yaw[i]), 3), round(float(P.phase[i]) % (2 * np.pi), 3), round(float(P.speed[i]), 3), int(P.hand[i])] if P.active[i] else 0 for i in range(P.n)],
+                    p=[[*r3(P.p[i]), round(float(P.yaw[i]), 3), round(float(P.phase[i]) % (2 * np.pi), 3), round(float(P.speed[i]), 3), 1 if P.hand[i] else 2 * int(P.talk[i])] if P.active[i] else 0 for i in range(P.n)],
                     f=[r3(d.qpos[w.free[k]:w.free[k] + 7]) for k in ("board", *ITEMS)],
-                    m=[0 if d.mocap_pos[w.prop[k]][2] < -5 else r3([*d.mocap_pos[w.prop[k]], *d.mocap_quat[w.prop[k]]]) for k in PROPS])
+                    m=[0 if (q := w.prop_at(k)) is None else r3(q) for k in PROPS])
 
     def slow(self):
         T, w = self.team, self.run.world

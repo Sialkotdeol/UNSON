@@ -97,7 +97,7 @@ Every technique, and where it is. "Film look" is a button under the picture.
 
 - The live picture is not ray-traced: it uses stored ray-traced light. The photo button needs Blender and is hidden without it. If the graphics card is out of memory, the processor draws the photo, slower.
 - The banners are only decoration, above everything a robot can touch. The robots' own cameras still see the simpler MuJoCo picture.
-- **People** are made with MakeHuman parts. They walk exactly as in the simulation, with the same clothes colours.
+- **People** are 22 detailed computer-made characters from Microsoft Rocketbox. They move with recorded human movements, and their steps match what the robots' sensors see.
 - After changing a floor plan, run `tools/blender/build.sh light` (about 6 minutes, needs Blender). Without it the view still works, with simpler light.
 - Speed on the RTX 4050 at 1920 x 1080, 5 robots, 20 people, without the screen's 60 fps limit: Low 136 to 301, Medium 151 to 229, High 67 to 180, Ultra 48 to 91 fps, depending on the camera.
 - `results/show.mp4` was made before these changes.

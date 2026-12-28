@@ -1,0 +1,222 @@
+[
+{
+"id": "Male_Adult_02",
+"size": "tall",
+"gait": "m",
+"shirt": "#AA9681",
+"trousers": "#25201B",
+"skin": "#AF7E65",
+"hair": "#211811",
+"style": "short"
+},
+{
+"id": "Male_Adult_03",
+"size": "tall",
+"gait": "m",
+"shirt": "#4A3931",
+"trousers": "#191918",
+"skin": "#A46D58",
+"hair": "#8B735E",
+"style": "short"
+},
+{
+"id": "Male_Adult_04",
+"size": "tall",
+"gait": "m",
+"shirt": "#292E2A",
+"trousers": "#2E2F23",
+"skin": "#6E4633",
+"hair": "#211812",
+"style": "short"
+},
+{
+"id": "Male_Adult_06",
+"size": "tall",
+"gait": "m",
+"shirt": "#9E2A28",
+"trousers": "#272627",
+"skin": "#A57057",
+"hair": "#3B281A",
+"style": "short"
+},
+{
+"id": "Male_Adult_08",
+"size": "tall",
+"gait": "m",
+"shirt": "#8798AE",
+"trousers": "#262A30",
+"skin": "#A76E56",
+"hair": "#2E1E13",
+"style": "short"
+},
+{
+"id": "Male_Adult_09",
+"size": "tall",
+"gait": "m",
+"shirt": "#2B2A30",
+"trousers": "#4F5A60",
+"skin": "#AF7D5F",
+"hair": "#221D1B",
+"style": "short"
+},
+{
+"id": "Male_Adult_10",
+"size": "tall",
+"gait": "m",
+"shirt": "#6B221F",
+"trousers": "#2D2120",
+"skin": "#AB754E",
+"hair": "#130A02",
+"style": "short"
+},
+{
+"id": "Male_Adult_12",
+"size": "tall",
+"gait": "m",
+"shirt": "#363D46",
+"trousers": "#515E67",
+"skin": "#5B3929",
+"hair": "#1A1610",
+"style": "short"
+},
+{
+"id": "Male_Adult_14",
+"size": "tall",
+"gait": "m",
+"shirt": "#6D6D64",
+"trousers": "#8B795F",
+"skin": "#B2735C",
+"hair": "#80573F",
+"style": "short"
+},
+{
+"id": "Male_Adult_17",
+"size": "tall",
+"gait": "m",
+"shirt": "#012E6C",
+"trousers": "#202C35",
+"skin": "#7E5335",
+"hair": "#181714",
+"style": "short"
+},
+{
+"id": "Business_Male_02",
+"size": "tall",
+"gait": "m",
+"shirt": "#2C2D36",
+"trousers": "#212229",
+"skin": "#BE8667",
+"hair": "#0F0D0A",
+"style": "short"
+},
+{
+"id": "Business_Female_01",
+"size": "small",
+"gait": "f",
+"shirt": "#1D1C1D",
+"trousers": "#151618",
+"skin": "#94603F",
+"hair": "#18120C",
+"style": "long"
+},
+{
+"id": "Female_Adult_01",
+"size": "small",
+"gait": "f",
+"shirt": "#C16F74",
+"trousers": "#3E4B58",
+"skin": "#B17B60",
+"hair": "#976B44",
+"style": "long"
+},
+{
+"id": "Female_Adult_03",
+"size": "small",
+"gait": "f",
+"shirt": "#96486A",
+"trousers": "#24201F",
+"skin": "#986757",
+"hair": "#17120F",
+"style": "long"
+},
+{
+"id": "Female_Adult_05",
+"size": "small",
+"gait": "f",
+"shirt": "#C69C99",
+"trousers": "#4A535A",
+"skin": "#9D6C54",
+"hair": "#1F1812",
+"style": "long"
+},
+{
+"id": "Female_Adult_07",
+"size": "small",
+"gait": "f",
+"shirt": "#33211B",
+"trousers": "#2E211C",
+"skin": "#AF7A60",
+"hair": "#2B1A10",
+"style": "long"
+},
+{
+"id": "Female_Adult_08",
+"size": "small",
+"gait": "f",
+"shirt": "#968F79",
+"trousers": "#3A4B56",
+"skin": "#9C6D57",
+"hair": "#2E1F16",
+"style": "long"
+},
+{
+"id": "Female_Adult_09",
+"size": "small",
+"gait": "f",
+"shirt": "#5E5245",
+"trousers": "#20201A",
+"skin": "#A46E54",
+"hair": "#443323",
+"style": "long"
+},
+{
+"id": "Female_Adult_14",
+"size": "small",
+"gait": "f",
+"shirt": "#827868",
+"trousers": "#232829",
+"skin": "#99664E",
+"hair": "#453322",
+"style": "long"
+},
+{
+"id": "Female_Adult_17",
+"size": "small",
+"gait": "f",
+"shirt": "#A69C7D",
+"trousers": "#6A9194",
+"skin": "#BA8366",
+"hair": "#926D4A",
+"style": "long"
+},
+{
+"id": "Female_Child_01",
+"size": "child",
+"gait": "f",
+"shirt": "#B908A3",
+"trousers": "#979DA7",
+"skin": "#AA7458",
+"hair": "#866846",
+"style": "long"
+},
+{
+"id": "Male_Child_01",
+"size": "child",
+"gait": "m",
+"shirt": "#1D5A8F",
+"trousers": "#4D6078",
+"skin": "#B0755D",
+"hair": "#1C120B",
+"style": "short"
+}
+]

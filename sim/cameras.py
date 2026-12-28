@@ -39,7 +39,7 @@ class Cameras:
         w, P = self.w, self.w.people
         q, mat = np.zeros(4), np.zeros(9)
         for i in np.flatnonzero(P.active):
-            J, yaw = pose(P.h[i], P.phase[i], P.speed[i], P.hand[i]), float(P.yaw[i])
+            J, yaw = pose(P.h[i], P.phase[i], P.speed[i], P.hand[i], P.gait[i]), float(P.yaw[i])
             c, s = np.cos(yaw), np.sin(yaw)
             for part, mesh, col in w.upper[i]:
                 x, y, z, pitch = J[part]

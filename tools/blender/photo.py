@@ -15,19 +15,14 @@ for m in bpy.data.materials:
     t, b = m.node_tree, m.node_tree.nodes["Principled BSDF"]; new, link = t.nodes.new, t.links.new
     if m.name.startswith("floor"): b.inputs["Coat Weight"].default_value, b.inputs["Coat Roughness"].default_value = .8, .09      # polish
     look = d["people"].get(m.name.split(".")[0])
-    if look:                                             # the colours of this person's shirt, trousers, skin and hair, like web/js/people.js
-        tex = b.inputs["Base Color"].links[0].from_socket; at = new("ShaderNodeAttribute"); at.attribute_name = "_PART"; now = tex; W = (.3, .59, .11)
-        lum = new("ShaderNodeVectorMath"); lum.operation = "DOT_PRODUCT"; link(tex, lum.inputs[0]); lum.inputs[1].default_value = W
-        for i, (tint, mean) in enumerate(zip(*look)):
-            v = new("ShaderNodeVectorMath")
-            if i == 2: v.operation = "MULTIPLY"; link(tex, v.inputs[0]); v.inputs[1].default_value = [1 + .7 * (a / c - 1) for a, c in zip(tint, mean)]
-            else:
-                k = new("ShaderNodeMath"); k.operation = "MULTIPLY"; link(lum.outputs["Value"], k.inputs[0]); k.inputs[1].default_value = 1 / sum(a * w for a, w in zip(mean, W))
-                c = new("ShaderNodeClamp"); link(k.outputs[0], c.inputs[0]); c.inputs[1].default_value, c.inputs[2].default_value = .3, 2.2; v.operation = "SCALE"; v.inputs[0].default_value = tint; link(c.outputs[0], v.inputs["Scale"])
-            on = new("ShaderNodeMath"); on.operation = "COMPARE"; link(at.outputs["Fac"], on.inputs[0]); on.inputs[1].default_value, on.inputs[2].default_value = i + 1, .5
-            mix = new("ShaderNodeMix"); mix.data_type = "RGBA"; link(on.outputs[0], mix.inputs[0]); link(now, mix.inputs[6]); link(v.outputs[0], mix.inputs[7]); now = mix.outputs[2]
-            if i == 2: b.inputs["Subsurface Radius"].default_value = (1, .35, .2); b.inputs["Subsurface Scale"].default_value = .004; half = new("ShaderNodeMath"); half.operation = "MULTIPLY"; link(on.outputs[0], half.inputs[0]); half.inputs[1].default_value = .5; link(half.outputs[0], b.inputs["Subsurface Weight"])
-        link(now, b.inputs["Base Color"])
+    if look:                                             # the tint of this person's clothes and soft skin, like web/js/people.js
+        tex = b.inputs["Base Color"].links[0].from_socket; at = new("ShaderNodeAttribute"); at.attribute_name = "_PART"
+        cloth = new("ShaderNodeMath"); cloth.operation = "LESS_THAN"; link(at.outputs["Fac"], cloth.inputs[0]); cloth.inputs[1].default_value = 2.5
+        dye = new("ShaderNodeVectorMath"); dye.operation = "MULTIPLY"; link(tex, dye.inputs[0]); dye.inputs[1].default_value = look
+        mix = new("ShaderNodeMix"); mix.data_type = "RGBA"; link(cloth.outputs[0], mix.inputs[0]); link(tex, mix.inputs[6]); link(dye.outputs[0], mix.inputs[7]); link(mix.outputs[2], b.inputs["Base Color"])
+        on = new("ShaderNodeMath"); on.operation = "COMPARE"; link(at.outputs["Fac"], on.inputs[0]); on.inputs[1].default_value, on.inputs[2].default_value = 3, .5
+        half = new("ShaderNodeMath"); half.operation = "MULTIPLY"; link(on.outputs[0], half.inputs[0]); half.inputs[1].default_value = .4; link(half.outputs[0], b.inputs["Subsurface Weight"])
+        b.inputs["Subsurface Radius"].default_value = (1, .35, .2); b.inputs["Subsurface Scale"].default_value = .004
     elif not b.inputs["Roughness"].links and b.inputs["Transmission Weight"].default_value == 0 and b.inputs["Alpha"].default_value == 1 and b.inputs["Roughness"].default_value < .7:      # smudges
         g = new("ShaderNodeTexCoord"); n = new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 18; n.inputs["Detail"].default_value = 5; r = new("ShaderNodeMapRange"); q = b.inputs["Roughness"].default_value
         link(g.outputs["Object"], n.inputs["Vector"]); link(n.outputs[0], r.inputs[0]); r.inputs[1].default_value, r.inputs[2].default_value, r.inputs[3].default_value, r.inputs[4].default_value = .3, .7, q * .7, min(1, q * 1.4); link(r.outputs[0], b.inputs["Roughness"])

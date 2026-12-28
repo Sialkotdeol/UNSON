@@ -1,163 +1,107 @@
-"""Makes the people of the 3D view with MakeHuman's CC0 parts. Run by tools/blender/build.sh.
-Every person becomes one mesh with one texture and a small skeleton, facing +x, z up, arms hanging down.
-The red vertex colour says what a corner belongs to (0 other, .25 shirt, .5 trousers, .75 skin, 1 hair), so the view can use the simulation's colours."""
-import math, os, sys
+"""Prepares the people of the 3D view from Microsoft's Rocketbox avatars (MIT). Run by tools/blender/build.sh.
+Every person becomes one mesh with one picture and 22 bones, facing +x, z up, 1.75 tall, with a simple copy for far away.
+Vertex colour, red: what a corner belongs to (0 other, .25 shirt, .5 trousers, .75 skin, 1 hair).
+Usage: blender -b --python people.py -- FOLDER_WITH_AVATARS OUT_FOLDER CAST_JSON [NAME ...]"""
+import json, math, os, sys
 import bpy, numpy as np
-from mathutils import Matrix, Vector, Quaternion
-from bl_ext.user_default.mpfb.services import HumanService, LocationService, TargetService
-
-OUT = sys.argv[sys.argv.index("--") + 1]; ONLY = sys.argv[sys.argv.index("--") + 2:]
-DATA = LocationService.get_user_data()
-CAST = {   # gender (1 = man), age (.5 = 25 years), weight, race mix (asian, caucasian, african), skin, clothes, shoes, hair
-    "m1": (1, .50, .50, (.4, .5, .1), "young_asian_male", ["namuhekam_male_polo_shirt", "cortu_cargo_pants"], "shoes04", "short04"),
-    "m2": (1, .55, .55, (.3, .6, .1), "young_caucasian_male", ["male_casualsuit03"], "shoes05", "short01"),
-    "m3": (1, .50, .45, (.2, .1, .7), "young_african_male", ["male_casualsuit06"], "shoes06", "afro01"),
-    "m4": (1, .78, .60, (.3, .6, .1), "old_caucasian_male", ["male_casualsuit05"], "shoes01", "short02"),
-    "m5": (1, .62, .55, (.4, .5, .1), "middleage_asian_male", ["male_elegantsuit01"], "shoes03", "short03"),
-    "w1": (0, .50, .48, (.4, .5, .1), "young_asian_female", ["female_casualsuit01"], "shoes05", "ponytail01"),
-    "w2": (0, .55, .50, (.4, .5, .1), "cutoff3d_indian_female_skin", ["toigo_fisherman_sweater", "toigo_wool_pants"], "toigo_ballet_flats", "braid01"),
-    "w3": (0, .50, .52, (.2, .1, .7), "young_african_female", ["female_casualsuit01"], "toigo_ballet_flats", "bob01"),
-    "c1": (1, .20, .50, (.4, .5, .1), "young_asian_male", ["male_casualsuit04"], "shoes06", "short01"),
-    "c2": (0, .20, .50, (.4, .5, .1), "young_asian_female", ["female_casualsuit01"], "shoes05", "braid01"),
-}
-# places in the 2048 texture: x, y, size
-TILE = {"body": (0, 1024, 1024), "cloth0": (1024, 1024, 1024), "cloth1": (0, 0, 1024), "hair": (1024, 512, 512), "shoes": (1536, 512, 512), "eyes": (1024, 256, 256), "brows": (1280, 256, 256), "lashes": (1536, 256, 256)}
-TRIS = {"body": 4200, "cloth0": 5200, "cloth1": 3000, "hair": 3600, "shoes": 1400, "eyes": 300, "brows": 200, "lashes": 200}
+from mathutils import Matrix, Quaternion
+SRC, OUT, LIST, *ONLY = sys.argv[sys.argv.index("--") + 1:]
+CAST = {f"Male_Adult_{k}": ("tall", "m") for k in ("02", "03", "04", "06", "08", "09", "10", "12", "14", "17")} | {"Business_Male_02": ("tall", "m"), "Business_Female_01": ("small", "f")} \
+    | {f"Female_Adult_{k}": ("small", "f") for k in ("01", "03", "05", "07", "08", "09", "14", "17")} | {"Female_Child_01": ("child", "f"), "Male_Child_01": ("child", "m")}
+KEEP = ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head"] + [f"{s} {b}" for s in "LR" for b in ("Clavicle", "UpperArm", "Forearm", "Hand", "Thigh", "Calf", "Foot", "Toe0")]
+SIZE = 2560, 1024                                   # the shared picture: body, head, then hair and eyelashes
+TILE = {"body": (0, 1024), "head": (1024, 1024), "opacity": (2048, 512)}      # x, width
 
 
-def find(kind, name, ext):
-    d = os.path.join(DATA, kind, name)
-    return next(os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith(ext))
-
-
-def picture(mhmat, key):
-    """The texture that a MakeHuman material names."""
-    for line in open(mhmat, errors="ignore"):
-        w = line.split()
-        if len(w) > 1 and w[0] == key:
-            p = os.path.join(os.path.dirname(mhmat), " ".join(w[1:]))
-            if os.path.exists(p):
-                im = bpy.data.images.load(p); im.colorspace_settings.name = "Non-Color"      # plain numbers: they are only copied
-                a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a)
-                a = a.reshape(im.size[1], im.size[0], 4)
-                bpy.data.images.remove(im); return a
-
-
-def resized(a, x0, y0, x1, y1, n):
-    """Cuts a part (in uv) out of a picture and averages it down to n x n."""
-    h, w = a.shape[:2]; k = 3
-    u = (np.arange(n * k) + .5) / (n * k)
-    xs, ys = np.clip(((x0 + u * (x1 - x0)) * w).astype(int), 0, w - 1), np.clip(((y0 + u * (y1 - y0)) * h).astype(int), 0, h - 1)
-    return a[ys][:, xs].reshape(n, k, n, k, 4).mean((1, 3))
-
-
-def shells(me, waist):
-    """True for the corners of a suit that belong to its upper garment. Shirt and trousers are separate shells."""
-    top = list(range(len(me.vertices)))
-    def root(i):
-        while top[i] != i: top[i] = top[top[i]]; i = top[i]
-        return i
-    seen = {}
-    for v in me.vertices: seen.setdefault(tuple(round(c, 4) for c in v.co), v.index); top[root(v.index)] = root(seen[tuple(round(c, 4) for c in v.co)])
-    for e in me.edges: top[root(e.vertices[0])] = root(e.vertices[1])
-    z = {}
-    for v in me.vertices: z.setdefault(root(v.index), []).append(v.co.z)
-    print("shells", [(len(q), round(sum(q) / len(q) - waist, 2)) for q in z.values() if len(q) > 60])
-    return [sum(z[root(i)]) / len(z[root(i)]) > waist for i in range(len(me.vertices))]
+def picture(path, w, h, alpha):
+    im = bpy.data.images.load(path); im.colorspace_settings.name = "Non-Color"; im.scale(w, h)                 # plain numbers: they are only copied
+    a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); a = a.reshape(h, w, 4)
+    if not alpha: a[..., 3] = 1
+    else:                                            # colour the empty pixels like the hair, so that its edges do not get a white line
+        solid = a[..., 3] > .5; a[..., :3][~solid & (a[..., 3] < .1)] = a[..., :3][solid].mean(0) if solid.any() else .2
+    return a
 
 
 def person(name):
-    gender, age, weight, race, skin, clothes, shoes, hair = CAST[name]
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.preferences.addon_enable(module="bl_ext.user_default.mpfb")
-    m = TargetService.get_default_macro_info_dict()
-    m.update(gender=gender, age=age, weight=weight, race=dict(zip(("asian", "caucasian", "african"), race)), proportions=.65, muscle=.5)
-    body = HumanService.create_human(macro_detail_dict=m)
-    rig = HumanService.add_builtin_rig(body, "game_engine")
-    parts, mats = {"body": body}, {"body": find("skins", skin, ".mhmat")}
-    def add(key, kind, what, ext=".mhclo", mat=None):
-        parts[key] = HumanService.add_mhclo_asset(find(kind, what, ext), body, asset_type=kind.capitalize(), subdiv_levels=0, material_type="NONE")
-        mats[key] = mat or find(kind, what, ".mhmat")
-    for i, c in enumerate(clothes): add(f"cloth{i}", "clothes", c)
-    add("shoes", "clothes", shoes); add("hair", "hair", hair)
-    add("eyes", "eyes", "low-poly", mat=os.path.join(DATA, "eyes/materials/brown.mhmat")); add("brows", "eyebrows", "eyebrow001"); add("lashes", "eyelashes", "eyelashes01")
-
-    # arms down and a little relaxed; then this becomes the resting pose
+    size, gait = CAST[name]; d = f"{SRC}/{name}/"
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=d + name + ".fbx")
+    rig = next(o for o in bpy.data.objects if o.type == "ARMATURE"); one = max((o for o in bpy.data.objects if o.type == "MESH"), key=lambda o: len(o.data.polygons)); rig.animation_data_clear()
+    pre = next(b.name for b in rig.data.bones if b.name.endswith("Pelvis"))[:-6]                         # the children's bones have another first name
+    for g in one.vertex_groups: g.name = g.name.replace(pre, "Bip01 ")
+    for b in rig.data.bones: b.name = b.name.replace(pre, "Bip01 ")
+    for b in rig.pose.bones: b.matrix_basis = Matrix()
+    bpy.context.view_layer.update(); bone = lambda b: rig.matrix_world @ rig.data.bones["Bip01 " + b].head_local
+    toe = sum(((bone(s + " Toe0") - bone(s + " Foot")) for s in "LR"), start=bone("Pelvis") * 0); T = Matrix.Rotation(-math.atan2(toe.y, toe.x), 4, "Z")
+    M = T @ one.matrix_world; R = T @ rig.matrix_world; low, top = (f((M @ v.co).z for v in one.data.vertices) for f in (min, max)); mid = T @ bone("Pelvis")
+    S = Matrix.Scale(1.75 / (top - low), 4) @ Matrix.Translation((-mid.x, -mid.y, -low))
+    one.parent = None; one.data.transform(S @ M); one.matrix_world = Matrix(); rig.data.transform(S @ R); rig.matrix_world = Matrix()
+    for o in list(bpy.data.objects):
+        if o not in (rig, one): bpy.data.objects.remove(o)
+    # relaxed fingers: a small bend for all, then they become part of the hand
     bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="POSE")
-    def point(bone, direction):
-        b = rig.pose.bones[bone]; bpy.context.view_layer.update()
-        now = (b.tail - b.head).normalized(); q = now.rotation_difference(Vector(direction).normalized()).to_matrix().to_4x4()
-        b.matrix = Matrix.Translation(b.head) @ q @ Matrix.Translation(-b.head) @ b.matrix; bpy.context.view_layer.update()
-    for s, k in (("l", 1), ("r", -1)):
-        point("thigh_" + s, (k * .015, 0, -1)); point("calf_" + s, (k * .01, .03, -1)); point("foot_" + s, (k * .12, -1, -.62))
-        point("upperarm_" + s, (k * .16, .03, -1)); point("lowerarm_" + s, (k * .06, -.16, -1)); point("hand_" + s, (0, -.08, -1))
-        for f in ("index", "middle", "ring", "pinky"):
-            for j, bend in (("01", .25), ("02", .55), ("03", .7)):
-                if f"{f}_{j}_{s}" in rig.pose.bones: point(f"{f}_{j}_{s}", (-k * bend * .9, -.1, -1))
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-    dep = bpy.context.evaluated_depsgraph_get(); made = []
-    waist = (rig.matrix_world @ rig.pose.bones["pelvis"].head).z + .075
-    color, normal = np.zeros((2048, 2048, 4), np.float32), np.zeros((2048, 2048, 4), np.float32); normal[:] = (.5, .5, 1, 1); color[..., 3] = 1
-    for key, o in parts.items():
-        me = bpy.data.meshes.new_from_object(o.evaluated_get(dep), preserve_all_data_layers=True, depsgraph=dep); me.transform(o.matrix_world)
-        q = bpy.data.objects.new(key, me); bpy.context.scene.collection.objects.link(q)
-        if not q.vertex_groups: [q.vertex_groups.new(name=g.name) for g in o.vertex_groups]
-        bpy.ops.object.select_all(action="DESELECT"); q.select_set(True); bpy.context.view_layer.objects.active = q
-        me.calc_loop_triangles(); n = len(me.loop_triangles)
-        if n > TRIS[key]:
-            d = q.modifiers.new("d", "DECIMATE"); d.ratio = TRIS[key] / n; bpy.ops.object.modifier_apply(modifier="d"); me = q.data
-        if key == "cloth0" and len(clothes) == 2:                 # the shirt hangs a little outside the trousers
-            for v in me.vertices: v.co += v.normal * (.008 if v.co.z < waist + .12 else .004)
-        if key == "shoes":                                        # socks stay inside the trousers
-            low = min(v.co.z for v in me.vertices)
-            for side in (-1, 1):
-                leg = [v for v in me.vertices if v.co.x * side > 0 and v.co.z > low + .085]
-                if leg: mx, my = [sum(v.co[k] for v in leg) / len(leg) for k in (0, 1)]
-                for v in leg: v.co.x, v.co.y = mx + (v.co.x - mx) * .7, my + (v.co.y - my) * .7
-        # colours into the shared texture, only the part that is used
-        uv = np.empty(len(me.loops) * 2, np.float32); layer = me.uv_layers.active or me.uv_layers[0]; layer.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)
-        lo, hi = np.clip(uv.min(0) - .004, 0, 1), np.clip(uv.max(0) + .004, 0, 1); x, y, size = TILE[key]
-        art = picture(mats[key], "diffuseTexture"); bump = picture(mats[key], "normalmapTexture")
-        color[y:y + size, x:x + size] = resized(art, *lo, *hi, size) if art is not None else (.5, .5, .5, 1)
-        if key not in ("hair", "brows", "lashes"): color[y:y + size, x:x + size, 3] = 1
-        if bump is not None: normal[y:y + size, x:x + size] = resized(bump, *lo, *hi, size)
-        uv = (np.clip(uv, lo, hi) - lo) / (hi - lo) * (size - 4) / 2048 + (np.array([x, y]) + 2) / 2048
-        for l in list(me.uv_layers):
-            if l != layer: me.uv_layers.remove(l)
-        me.uv_layers[0].name = "uv"; me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
-        for a in list(me.color_attributes): me.color_attributes.remove(a)
-        ca = me.color_attributes.new("part", "FLOAT_COLOR", "POINT"); two = len(clothes) == 2
-        up = shells(me, waist) if key == "cloth0" and not two else None
-        for v, c in zip(me.vertices, ca.data):
-            r = .75 if key == "body" else 1 if key in ("hair", "brows") else 0
-            if key.startswith("cloth"): r = (.25 if key == "cloth0" else .5) if two else (.25 if up[v.index] else .5)
-            c.color = (r, 0, 0, 1)
-        me.materials.clear(); made.append(q)
-    for o in parts.values(): bpy.data.objects.remove(o)
+    for b in rig.pose.bones:
+        if "Finger" in b.name:
+            f = b.name.split("Finger")[1]; b.rotation_mode = "QUATERNION"; b.rotation_quaternion = Quaternion((0, 0, 1), (-.12 if f[0] == "0" else .22 + .04 * int(f[0])))
+    bpy.context.view_layer.update(); mod = next(m for m in one.modifiers if m.type == "ARMATURE"); mod.object = rig
+    bpy.ops.object.mode_set(mode="OBJECT"); bpy.context.view_layer.objects.active = one; one.select_set(True); bpy.ops.object.modifier_apply(modifier=mod.name)
     bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="POSE"); bpy.ops.pose.armature_apply(selected=False); bpy.ops.object.mode_set(mode="OBJECT")
+    # 22 bones are enough: fingers move with the hand, the face with the head
+    me = one.data; names = [g.name for g in one.vertex_groups]; to = {}
+    for n in names:
+        b = rig.data.bones.get(n)
+        while b and b.name[6:] not in KEEP: b = b.parent
+        to[n] = b.name if b else "Bip01 Pelvis"
+    W = np.zeros((len(me.vertices), len(KEEP)), np.float32)
+    for v in me.vertices:
+        for g in v.groups: W[v.index, KEEP.index(to[names[g.group]][6:])] += g.weight
+    one.vertex_groups.clear()
+    for k, n in enumerate(KEEP):
+        g = one.vertex_groups.new(name=n)
+        for i in np.flatnonzero(W[:, k] > .004): g.add([int(i)], float(W[i, k]), "REPLACE")
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="EDIT")
+    for b in list(rig.data.edit_bones):
+        if b.name[6:] not in KEEP: rig.data.edit_bones.remove(b)
+        else: b.name = b.name[6:]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # three pictures become one
+    color, normal = np.zeros((SIZE[1], SIZE[0], 4), np.float32), np.full((SIZE[1] // 2, SIZE[0] // 2, 4), (.5, .5, 1, 1), np.float32); color[..., 3] = 1
+    slot = [next((k for k in TILE if k in m.name), "body") for m in me.materials]; uv = np.empty(len(me.loops) * 2, np.float32); layer = me.uv_layers[0]; layer.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2) % 1.0
+    of = np.empty(len(me.loops), int); vert = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", vert)
+    for p in me.polygons: of[p.loop_start:p.loop_start + p.loop_total] = p.material_index
+    for k, (x, w) in TILE.items():
+        if not os.path.exists(d + k + "_color.png"): continue                     # some have no loose hair
+        color[:, x:x + w] = picture(d + k + "_color.png", w, SIZE[1], k == "opacity")
+        if k != "opacity": normal[:, x // 2:(x + w) // 2] = picture(d + k + "_normal.png", w // 2, SIZE[1] // 2, False)
+    kind = np.array(slot)[of]; art = np.empty((len(uv), 4), np.float32)
+    for k, (x, w) in TILE.items():
+        q = kind == k; uv[q, 0] = (uv[q, 0] * (w - 4) + x + 2) / SIZE[0]
+    at = np.clip((uv * SIZE).astype(int), 0, np.array(SIZE) - 1); art = color[at[:, 1], at[:, 0]]; layer.data.foreach_set("uv", uv.ravel()); layer.name = "uv"
+    share = lambda *b: sum(W[:, KEEP.index(k)] for k in b); both = lambda *b: [f"{s} {k}" for s in "LR" for k in b]
+    hand, legs, feet = share(*both("Hand")), share("Pelvis", *both("Thigh", "Calf")), share(*both("Foot", "Toe0")); vk = np.full(len(me.vertices), "body", object); vk[vert] = kind
+    part = np.where(vk == "head", .75, np.where(vk == "opacity", 1, np.where(hand > .5, .75, np.where(feet > .5, 0, np.where(legs > .5, .5, .25)))))
+    while me.uv_layers[1:]: me.uv_layers.remove(me.uv_layers[-1])
+    for a in list(me.color_attributes): me.color_attributes.remove(a)
+    ca = me.color_attributes.new("part", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", np.c_[part, part * 0, part * 0, part * 0 + 1].astype(np.float32).ravel())
+    # the simulation dresses its simple people (robot cameras) in the average colours of these clothes
+    z = np.array([v.co for v in me.vertices]); lp = part[vert]; nx = np.array([v.normal.x for v in me.vertices])[vert]
+    def mean(q): return "#%02X%02X%02X" % tuple(int(v * 255) for v in np.median(art[q, :3], 0)) if q.sum() > 5 else None
+    face = (lp == .75) & (kind == "head") & (nx > .3) & (z[vert, 2] < 1.66) & (z[vert, 2] > 1.55); hair = (kind == "opacity") & (art[:, 3] > .5) & (z[vert, 2] > 1.6); scalp = (kind == "head") & (z[vert, 2] > 1.71)
+    look = dict(id=name, size=size, gait=gait, shirt=mean((lp == .25) & (hand[vert] < .05)), trousers=mean(lp == .5), skin=mean(face) or mean(lp == .75), hair=mean(hair if hair.sum() > 150 else scalp) or "#2A1C14", style="long" if gait == "f" else "short")
 
     def image(n, a):
-        im = bpy.data.images.new(n, 2048, 2048, alpha=True); im.colorspace_settings.name = "sRGB" if n == "color" else "Non-Color"
-        im.pixels.foreach_set(a.ravel()); im.pack(); return im
+        im = bpy.data.images.new(n, a.shape[1], a.shape[0], alpha=True); im.colorspace_settings.name = "sRGB" if n == "color" else "Non-Color"; im.pixels.foreach_set(a.ravel()); im.pack(); return im
     mat = bpy.data.materials.new(name); mat.use_nodes = True; t = mat.node_tree; b = t.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = .8
     c = t.nodes.new("ShaderNodeTexImage"); c.image = image("color", color); t.links.new(c.outputs["Color"], b.inputs["Base Color"]); t.links.new(c.outputs["Alpha"], b.inputs["Alpha"])
     g = t.nodes.new("ShaderNodeTexImage"); g.image = image("normal", normal); nm = t.nodes.new("ShaderNodeNormalMap"); t.links.new(g.outputs["Color"], nm.inputs["Color"]); t.links.new(nm.outputs["Normal"], b.inputs["Normal"])
-    bpy.ops.object.select_all(action="DESELECT")
-    for q in made: q.select_set(True)
-    bpy.context.view_layer.objects.active = made[0]; bpy.ops.object.join(); one = made[0]; one.name = one.data.name = "near"; one.data.materials.append(mat)
-    for p in one.data.polygons: p.use_smooth = True; p.material_index = 0
-    # faces +x like the simulation, 1.75 units tall
-    top = max(v.co.z for v in one.data.vertices); T = Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Scale(1.75 / top, 4)
-    one.data.transform(T); rig.data.transform(T)
-    far = one.copy(); far.data = one.data.copy(); far.name = far.data.name = "far"; bpy.context.scene.collection.objects.link(far)
-    bpy.ops.object.select_all(action="DESELECT"); far.select_set(True); bpy.context.view_layer.objects.active = far
-    d = far.modifiers.new("d", "DECIMATE"); d.ratio = .22; bpy.ops.object.modifier_apply(modifier="d")
+    me.materials.clear(); me.materials.append(mat); one.name = me.name = "near"
+    for p in me.polygons: p.material_index = 0; p.use_smooth = True
+    far = one.copy(); far.data = me.copy(); far.name = far.data.name = "far"; bpy.context.scene.collection.objects.link(far)
+    bpy.ops.object.select_all(action="DESELECT"); far.select_set(True); bpy.context.view_layer.objects.active = far; m = far.modifiers.new("d", "DECIMATE"); m.ratio = .28; bpy.ops.object.modifier_apply(modifier="d")
     for q in (one, far): q.parent = rig; a = q.modifiers.new("Armature", "ARMATURE"); a.object = rig
     for q in (rig, one, far): q.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", use_selection=True, export_yup=False, export_animations=False, export_image_format="WEBP", export_image_quality=82,
-                              export_vertex_color="ACTIVE", export_all_vertex_colors=True, export_active_vertex_color_when_no_material=True, export_influence_nb=4)
-    print("MADE", name, [len(q.data.polygons) for q in (one, far)], round(top, 2))
+    bpy.ops.export_scene.gltf(filepath=f"{OUT}/{name}.glb", export_format="GLB", use_selection=True, export_yup=False, export_animations=False, export_image_format="WEBP", export_image_quality=85, export_vertex_color="ACTIVE", export_all_vertex_colors=True, export_active_vertex_color_when_no_material=True, export_influence_nb=4)
+    print("MADE", name, [len(q.data.polygons) for q in (one, far)], "height", round(top - low, 2), look); return look
 
 
-for n in ONLY or CAST: person(n)
+looks = [person(n) for n in ONLY or CAST]
+if not ONLY: json.dump(looks, open(LIST, "w"), indent=0)

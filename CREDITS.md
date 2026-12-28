@@ -8,8 +8,7 @@ Everything UNISON uses that we did not make ourselves.
 | NVIDIA Warp | https://github.com/NVIDIA/warp | Apache 2.0 |
 | three.js r188 with its GLTFExporter (in `web/vendor/three`) | https://threejs.org | MIT |
 | Blender 5.3 (makes the objects, people and stored light; not included) | https://www.blender.org | GPL, only the tool; what it makes is ours |
-| MPFB 2 add-on for Blender (not included) | https://static.makehumancommunity.org/mpfb.html | GPL, only the tool |
-| Bodies, skins, hair and clothes of the people (in `assets/glb/people`) | MakeHuman asset packs, https://static.makehumancommunity.org/assets/assetpacks.html | CC0 |
+| People and their recorded movements (in `assets/glb/people`, made smaller by `tools/blender/people.py` and `motion.py`) | Microsoft Rocketbox, https://github.com/microsoft/Microsoft-Rocketbox | MIT, Copyright (c) Microsoft Corporation |
 | Laminate Floor 02, Oak Veneer 01, Painted Plaster Wall (in `web/textures`) | https://polyhaven.com/textures | CC0 |
 | Pachira Aquatica 01, Korean Fire Extinguisher 01, Wall Clock, Security Camera 01, Tea Set 01 (in `assets/glb/props`) | https://polyhaven.com/models | CC0 |
 | Suburban Garden panorama (`web/textures/outside.webp`) | https://polyhaven.com/hdris | CC0 |

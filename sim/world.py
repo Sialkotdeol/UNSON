@@ -16,12 +16,17 @@ TICK = 0.02                # one control step: 50 Hz
 RAYS = 360
 SEG = {"torso": ["torso", "skin", "eyes", "hair"], "uarm": ["upper_arm"], "farm": ["forearm"], "thigh": ["thigh"], "shin": ["shin", "shoe"]}
 PROPS = ["low_box", "chair", "barrier", "glass", "wet", "box_b", "bag"]
+LOOSE = {"low_box": 1.5, "chair": 4.0, "box_b": 3.0, "bag": 6.0}     # kg. These can be pushed; the others stand firm
+STALL, FREE = .5, 27.0    # wheel motor: turning force at standstill (N m), and speed without load (rad/s)
+PARTS = 5                 # people's legs move in this many small steps per tick, so that a leg pushes instead of jumping into a robot
 ITEMS = ["parcel", "bottle"]
 MODULES = {"tray": .09, "sign": .06, "survey": .15}
 BOARD_Z = .081             # board centre when it rests on a stand
 FLOORS = {"terrazzo": ".84 .82 .77", "wood": ".66 .50 .36", "tile": ".80 .83 .83", "carpet": ".28 .38 .44"}
 
 
+# centre of mass and inertia of the loose things
+INERTIA = {"low_box": ("0 0 .07", ".014 .022 .031"), "box_b": ("0 0 .22", ".13 .13 .09"), "chair": ("-.04 0 .42", ".33 .33 .12"), "bag": ("0 0 .26", ".19 .14 .08")}
 LEGS = ("thigh_l", "thigh_r", "shin_l", "shin_r")
 
 
@@ -146,7 +151,11 @@ def build_xml(site, n_people):
                + "".join(f'<geom type="cylinder" size=".03 .015" pos="0 {y} .03" euler="1.5708 0 0" rgba=".1 .1 .1 1"/><geom type="cylinder" size=".007 .12" pos="0 {.7 * y} .74" rgba=".75 .75 .78 1"/>' for y in (.12, -.12))
                + '<geom type="capsule" size=".014 .085" pos="0 0 .86" euler="1.5708 0 0" rgba=".1 .1 .1 1"/>',
         "wet": '<geom type="cylinder" size=".7 .0004" pos="0 0 .0004" rgba=".55 .75 .9 .5" friction=".12 .001 .0001" priority="3"/>'}
-    W += [f'<body name="prop_{k}" mocap="true" pos="0 0 -9">{shapes[k]}</body>' for k in PROPS]
+    for j, k in enumerate(PROPS):
+        if k in LOOSE:                                       # its weight is spread over its shapes
+            W.append(f'<body name="prop_{k}" pos="{4 + j} 0 -3.89"><freejoint name="{k}"/><inertial pos="{INERTIA[k][0]}" mass="{LOOSE[k]}" diaginertia="{INERTIA[k][1]}"/>{shapes[k].replace("<geom ", '<geom friction=".4 .005 .0001" priority="1" ')}</body>')
+        else:
+            W.append(f'<body name="prop_{k}" mocap="true" pos="0 0 -9">{shapes[k]}</body>')
     for i in range(n_people):
         L, k, s = P.look[i], P.kind[i], P.h[i] / 1.75
         col = {"torso": L["shirt"], "skin": L["skin"], "eyes": "#1A1A1A", "hair": L["hair"], "upper_arm": L["shirt"], "forearm": L["skin"],
@@ -192,12 +201,12 @@ class World:
             f = spec.worldbody.add_frame()
             f.attach_body(child.body("base"), f"r{i}_", "")
         self.m = m = spec.compile()
+        m.opt.enableflags |= mujoco.mjtEnableBit.mjENBL_SLEEP          # things that lie still cost no time until something touches them
         self.d = d = mujoco.MjData(m)
         self.grid = Grid(self.site.solid, self.site.clear, self.site.nres, .22)
         self.people = People(self.site, self.grid, self.max_people, np.random.default_rng(seed + 1))
-        self.people.look = People(self.site, self.grid, self.max_people, np.random.default_rng(1)).look
         ref = People(self.site, self.grid, self.max_people, np.random.default_rng(1))
-        self.people.h, self.people.kind = ref.h, ref.kind
+        self.people.h, self.people.kind, self.people.look, self.people.gait = ref.h, ref.kind, ref.look, ref.gait
         self.people.set_active(people)
         jn = lambda i, j: m.joint(f"r{i}_{j}")
         self.base = [m.body(f"r{i}_base").id for i in range(robots)]
@@ -216,8 +225,10 @@ class World:
             self.upper.append([(s, m.mesh(f"{'hair_' + L['style'] if q == 'hair' else q}_{k}").id, np.array(rgb(col[q]).split(), float).astype(np.float32))
                                for s in ("torso", "uarm_l", "uarm_r", "farm_l", "farm_r") for q in SEG[s.split("_")[0]]])
         self.shown = np.full((self.max_people, 6), np.nan)
-        self.prop = {k: m.body(f"prop_{k}").mocapid[0] for k in PROPS}
-        self.free = {k: m.joint(k).qposadr[0] for k in ("board", *ITEMS)}
+        self.prop = {k: m.body(f"prop_{k}").mocapid[0] for k in PROPS if k not in LOOSE}
+        self.free = {k: m.joint(k).qposadr[0] for k in ("board", *ITEMS, *LOOSE)}
+        self.legs = np.array(self.pm).ravel()
+        self.goal = [d.mocap_pos[self.legs].copy(), d.mocap_quat[self.legs].copy()]          # where the legs are at the end of this tick
         self.modbody = [m.body(f"r{i}_module").id for i in range(robots)]
         self.modgeoms = [{k: [g for g in range(m.ngeom) if m.geom_bodyid[g] == self.modbody[i] and m.geom(g).name.split("_", 1)[1].startswith(k)] for k in MODULES} for i in range(robots)]
         a = np.arange(RAYS) * 2 * np.pi / RAYS
@@ -235,6 +246,7 @@ class World:
         self.estop = np.zeros(robots, bool)
         self.fault = [set() for _ in range(robots)]                  # broken sensors, for the trouble maker
         self.module = [None] * robots
+        self._bays = [tuple(map(float, b)) for b in self.site.bays]
         self.voice = None                                            # (x, y, until): someone who calls out
         self.t, self.k = 0.0, 0
         for i in range(robots):
@@ -242,6 +254,7 @@ class World:
             self.set_module(i, None)
         self.put_board(self.site.d["board_on"])
         self._pose_people()
+        d.mocap_pos[self.legs], d.mocap_quat[self.legs] = self.goal
         mujoco.mj_forward(m, d)
         self.events = []
 
@@ -319,11 +332,26 @@ class World:
         self.d.qpos[q:q + 7] = [x, y, z, *quat(a)]
         v = self.m.jnt_dofadr[np.flatnonzero(self.m.jnt_qposadr == q)[0]]
         self.d.qvel[v:v + 6] = 0
+        self.d.tree_asleep[self.m.dof_treeid[v]] = -(1 + mujoco.mjMINAWAKE)      # wake up
 
     def set_prop(self, name, x=None, y=0, yaw=0):
+        if name in LOOSE:
+            if x is None:
+                self._free(self.free[name], 4 + PROPS.index(name), 0, -3.89, 0)
+            else:
+                self._free(self.free[name], x, y, .001, np.radians(yaw))
+            return
         k = self.prop[name]
         self.d.mocap_pos[k] = [0, 0, -9] if x is None else [x, y, 0]
         self.d.mocap_quat[k] = quat(np.radians(yaw))
+
+    def prop_at(self, name):
+        """Position and turn of a prop, or None while it is put away."""
+        if name in LOOSE:
+            q = self.d.qpos[self.free[name]:self.free[name] + 7]
+            return None if q[2] < -2 else q
+        k = self.prop[name]
+        return None if self.d.mocap_pos[k][2] < -5 else np.r_[self.d.mocap_pos[k], self.d.mocap_quat[k]]
 
     def push(self, i, fx, fy, fz=0.0):
         self.d.xfrc_applied[self.base[i], :3] = [fx, fy, fz]
@@ -410,12 +438,15 @@ class World:
 
     def contact(self, i):
         """True when both charging contacts really touch a bay."""
-        p = self.d.site_xpos[self.sid[i]["charge"]]
-        yaw = self.truth(i)[2]
-        for x, y, a in self.site.bays:
-            d = rot(a).T @ (p[:2] - [x, y])
-            if abs(d[1]) < .022 and d[0] < .031 and abs((yaw - a + np.pi) % (2 * np.pi) - np.pi) < .12:
-                return True
+        x, y, _ = self.d.site_xpos[self.sid[i]["charge"]].tolist()
+        yaw = None
+        for bx, by, a in self._bays:
+            u, v = x - bx, y - by
+            if u * u + v * v < .01:                                   # near this bay: look closely
+                yaw = self.truth(i)[2] if yaw is None else yaw
+                c, s = math.cos(a), math.sin(a)
+                if abs(c * v - s * u) < .022 and c * u + s * v < .031 and abs((yaw - a + math.pi) % (2 * math.pi) - math.pi) < .12:
+                    return True
         return False
 
     def env_at(self, i, kind):
@@ -439,31 +470,42 @@ class World:
                 self.d.ctrl[a[j]] = v
 
     def _pose_people(self):
-        P = self.people
+        P, (pos, turn) = self.people, self.goal
         for i in range(self.max_people):
-            ids = self.pm[i]
+            ids = range(4 * i, 4 * i + 4)
             if not P.active[i]:
-                if self.d.mocap_pos[ids[0]][2] > -5:
-                    self.d.mocap_pos[ids] = [0, 0, -9]
+                if pos[4 * i][2] > -5:
+                    pos[4 * i:4 * i + 4] = [0, 0, -9]
                     self.shown[i] = np.nan
                 continue
             now = (P.p[i][0], P.p[i][1], P.yaw[i], P.phase[i], P.speed[i], 1)
             if np.abs(self.shown[i] - now).max() < 1e-4:              # stands still
                 continue
             self.shown[i] = now
-            J, x0, y0, yaw = pose(P.h[i], P.phase[i], P.speed[i], P.hand[i]), *map(float, now[:3])
+            J, x0, y0, yaw = pose(P.h[i], P.phase[i], P.speed[i], P.hand[i], P.gait[i]), *map(float, now[:3])
             c, s_ = math.cos(yaw), math.sin(yaw)
             for k, s in zip(ids, LEGS):
                 x, y, z, pitch = J[s]
-                self.d.mocap_pos[k] = x0 + c * x - s_ * y, y0 + s_ * x + c * y, z
-                self.d.mocap_quat[k] = quat(yaw, pitch)
+                pos[k] = x0 + c * x - s_ * y, y0 + s_ * x + c * y, z
+                q = quat(yaw, pitch)
+                turn[k] = q if sum(a * b for a, b in zip(q, turn[k])) >= 0 else [-v for v in q]
 
     def tick(self):
         """Advance 20 ms."""
-        if self.k % 2 == 0:                                          # people move 25 times a second, robots 50 times
-            self.people.step(2 * TICK, np.array([self.truth(i) for i in range(self.n)]))
-            self._pose_people()
-        mujoco.mj_step(self.m, self.d, round(TICK / DT))
+        d = self.d
+        self.people.step(TICK, [self.truth(i) for i in range(self.n)])
+        p0, q0 = d.mocap_pos[self.legs], d.mocap_quat[self.legs]
+        self._pose_people()
+        dp, dq = self.goal[0] - p0, self.goal[1] - q0
+        far = np.abs(dp).max(1) > .3                                  # somebody was put in another place
+        p0[far], dp[far] = self.goal[0][far], 0
+        for i in range(self.n):                                       # a motor is strong when it turns slowly and weak when it turns fast
+            for j in ("wheel_left", "wheel_right"):
+                w = d.qvel[self.jv[i][j]] / (FREE * (.88 + .12 * self.battery[i]))
+                self.m.actuator_forcerange[self.act[i][j]] = -STALL * min(1, max(0, 1 + w)), STALL * min(1, max(0, 1 - w))
+        for s in range(1, PARTS + 1):
+            d.mocap_pos[self.legs], d.mocap_quat[self.legs] = p0 + dp * (s / PARTS), q0 + dq * (s / PARTS)
+            mujoco.mj_step(self.m, d, round(TICK / DT / PARTS))
         self.t += TICK
         self.k += 1
         B = self.cfg["battery"]
