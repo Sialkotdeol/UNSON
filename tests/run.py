@@ -86,9 +86,12 @@ def main(quick, only):
     suites = [s for s in SUITES if not only or any(o in s[1] or o in s[0].lower() for o in only)]
     todo = [(n, f, e, k) for n, f, c, _, e, _ in suites for k in range(min(c, 2) if quick else c) if not (quick and f in ("soak", "full_day"))]
     rows = []
-    for name in ("Answer questions",) if not only else ():
-        d, _ = S.answers()
-        rows.append(dict(name=name, ok=d["ok"], result=f"{d['right']} of {d['asked']} right, slowest {d['slowest_s'] * 1000:.0f} ms", fails=[dict(k=0, why=d["why"])] if d["wrong"] else []))
+    for name, f in (("Answer questions", S.answers), ("General questions, nothing invented", S.general)):
+        if only and not any(o in name.lower() for o in only):
+            continue
+        d, _ = f()
+        extra = f", {d['invented']} invented" if "invented" in d else ""
+        rows.append(dict(name=name, ok=d["ok"], result=f"{d['right']} of {d['asked']} right{extra}, slowest {d['slowest_s'] * 1000:.0f} ms", fails=[dict(k=0, why=d["why"])] if d["wrong"] else []))
     i, procs = 0, int(os.environ.get("PROCS", 6))
     for part, m in (([q for q in todo if q[1] not in HEAVY], procs), ([q for q in todo if q[1] in HEAVY], min(procs, 2))):      # one after the other: both at once need too much memory
         with Pool(m, maxtasksperchild=3) as ex:                                 # fresh workers now and then keep the memory free

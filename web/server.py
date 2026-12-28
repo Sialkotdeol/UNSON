@@ -24,6 +24,7 @@ from sim.world import ITEMS, PROPS
 from team.day import Day
 from team.report import page as report_page
 from team.team import Team
+from voice_app import chat
 from voice_app.commands import awake
 
 log = logging.getLogger("unison")
@@ -65,6 +66,7 @@ class Live:
         self.run.world.people.set_active(o["people"])
         self.team = Team(self.run, o["role"])
         self.team.voice_on, self.team.autopilot = voice_alive(), bool(self.cfg.get("autopilot"))
+        self.team.chat_on = chat.ready()
         self.stage = Stage(self.run, self.team, live=True)
         self.serial += 1
         self.site_json = json.dumps(self.describe())
@@ -126,7 +128,7 @@ class Live:
         W = T.word
         return dict(k="i", n=self.serial, clock=T.clock_text(), robots=R, alerts=T.alerts[-25:], crowd=T.crowd(), seen_total=len(T.people_seen), on_duty=T.on_duty(), waiting=len(T.waiting),
                     word=None if not W else dict(text=W["text"], ready=bool(W["ready"]), took=W.get("took")), role=T.role_id, role_name=T.role["name"], quiet=T.quiet,
-                    auto=T.auto, autopilot=T.autopilot, speech=self.speech, voice=T.voice_on, emergency=T.emergency_on, blocked_exits=list(T.blocked_exits), unanswered=T.unanswered[-8:], survey=T.survey_data,
+                    auto=T.auto, autopilot=T.autopilot, speech=self.speech, voice=T.voice_on, chat=T.chat_on, emergency=T.emergency_on, blocked_exits=list(T.blocked_exits), unanswered=T.unanswered[-8:], survey=T.survey_data,
                     daylight=self.light_now(), speed=self.speed, paused=self.paused, clock_rate=T.clock_rate, ff=self.cfg["battery"]["fast_forward"], lag=round(self.lag, 2),
                     people=int(w.people.active.sum()), board=T.board_at, day=self.day.info() if self.day else None, ros=bool(self.ros and self.ros.clients), error=self.error,
                     faults=[list(f) for f in w.fault], reports=[dict(t=round(x["t"]), what=x["what"], at=r3(x["at"]), lost=x["lost"], n=n) for n, x in list(enumerate(self.stage.reports))[-8:]])
@@ -217,12 +219,15 @@ class Live:
         while True:
             while not self.inbox.empty():
                 c, reply = self.inbox.get()
+                asked = c.get("cmd") == "ask"
                 try:
                     text = self.handle(c)
                 except Exception as e:                           # a wrong command must not stop the simulation
                     log.exception("command failed")
                     text = f"That did not work: {e}"
                 reply(text)
+                if asked and self.team.thinking:
+                    self.team.thinking[-1]["reply"] = reply      # the real answer comes a moment later
             now = time.perf_counter()
             if self.paused:
                 time.sleep(.03)
@@ -259,7 +264,7 @@ class Live:
                 threading.Thread(target=self._voice, daemon=True).start()
 
     def _voice(self):
-        self.team.voice_on, self.speech = voice_alive(), voice_alive(8001)
+        self.team.voice_on, self.team.chat_on, self.speech = voice_alive(), chat.ready(), voice_alive(8001)
 
 
 def voice_alive(port=8000):

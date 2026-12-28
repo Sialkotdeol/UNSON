@@ -1,6 +1,7 @@
 """The team manager: gives out jobs, swaps robots, forms words, keeps the schedule and the battery plan.
 It only knows what the robots tell it. It never sees true positions."""
 import json
+import threading
 import urllib.request
 from collections import Counter
 
@@ -12,7 +13,7 @@ from common.site import ROOT
 from robot.robot import FOLD, wrap
 from team import explore, jobs
 from team.autopilot import Autopilot
-from voice_app import commands
+from voice_app import chat, commands
 from voice_app.brain import Brain, is_health
 
 
@@ -41,6 +42,7 @@ class Team:
         self.queue_sent = -999
         self.stats, self.busy = Counter(), Counter()      # for the daily report
         self.voice_on = False
+        self.chat_on, self.thinking = False, []        # general questions that the language model is working on
         self.can_find = False                  # is the object finder there?
         self.on_duty_low = 0.0
         self.set_role(role or self.cfg["role"])
@@ -220,9 +222,24 @@ class Team:
             return self.obey(c, self.robots[robot] if robot is not None else self.pick(self.site.stops["welcome"][:2]) or self.robots[0])
         a = self.answer(text)
         self.stats["question"] += 1
-        self.stats["unknown"] += a["kind"] == "unknown"
         r = self.robots[robot] if robot is not None else self.pick(self.site.stops["welcome"][:2]) or self.robots[0]
+        if a.get("general") and self.chat_on:                             # takes a second or two: the robots go on meanwhile
+            q = dict(robot=r, text=text, unknown=a, reply=None, done=False)
+            threading.Thread(target=self._think, args=(q, self.clock_text()), daemon=True).start()
+            self.thinking.append(q)
+            a = dict(text="Let me think.", kind="wait")
+        return self._reply(r, text, a)
+
+    def _think(self, q, clock):
+        q["answer"] = chat.general(q["text"], clock)
+        q["done"] = True
+
+    def _reply(self, r, text, a):
+        """The robot says and shows an answer."""
+        self.stats["unknown"] += a["kind"] == "unknown"
         r.say(a["text"], key="answer")
+        if getattr(r, "face_until", None):                                # still showing the last caption: put the older face back first
+            r.face, r.light = r.face_until[1], r.face_until[2]
         r.face_until = (self.t + 8, r.face, r.light)
         r.face, r.light = {"mode": "caption", "text": a["text"]}, "amber"
         if a["kind"] == "health":
@@ -473,6 +490,11 @@ class Team:
         dt = .02
         self.clock += dt * self.clock_rate
         self.events = []
+        for q in [q for q in self.thinking if q["done"]]:
+            self.thinking.remove(q)
+            self._reply(q["robot"], q["text"], dict(text=q["answer"], kind="general") if q["answer"] else q["unknown"])
+            if q["reply"]:
+                q["reply"](q["answer"] + " (AI answer, it can be wrong)" if q["answer"] else q["unknown"]["text"])
         for r in self.robots:
             if r.out:
                 msgs, r.out = r.out, []

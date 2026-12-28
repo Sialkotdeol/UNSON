@@ -7,6 +7,7 @@ Test results: [results/report.md](results/report.md).
 ## Changes from the brief
 - The folder had no robot model, pictures or voice app, so everything is made from scratch.
 - English only. Hindi and Punjabi were removed on request.
+- General questions are answered too, on request. The brief said facts file only. The language model only talks; it cannot move a robot.
 - AI training is paused. Another team member trains the models. How to plug one in: [train/README.md](train/README.md).
 - Built and measured on the ROG Flow X13 (RTX 4050, 6 GB), not the LOQ (RTX 5060, 8 GB).
 - The show takes about 8 minutes, not 2 to 4. The robots really drive the way at 0.45 m/s.
@@ -35,6 +36,7 @@ The team uses a light planner in Python. Nav2 can drive one chosen robot (`./uni
 |---|---|---|
 | See people and raised hands | YOLO26s-pose | see the report |
 | Match a question to the facts file | Multilingual E5 small | 86 of 100 questions right |
+| General questions | Qwen2.5-1.5B | 92 of 107 questions handled right, 0 invented answers about the place, slowest 3 s. Wording was improved with these same questions: on 32 questions seen for the first time it was 26. Answers can still be wrong |
 | Notice that somebody speaks | Silero VAD | silence and noise are ignored |
 | Speech to text | Qwen3-ASR-0.6B | 12 of 12 computer-spoken sentences understood, 0.4 to 2.7 s each. Real voices in a noisy hall are not tested |
 | Find a thing by name, name a lost thing | Grounding DINO tiny | about 2 to 3 s per picture |

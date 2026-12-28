@@ -357,6 +357,46 @@ def answers(file="questions"):
     return dict(ok=n - len(wrong) >= .85 * n, model=b.meaning is not None, right=n - len(wrong), asked=n, slowest_s=round(slow, 3), wrong=wrong, why="; ".join(wrong)), None
 
 
+
+def general():
+    """Questions outside the facts file. General ones need a right answer; about the place, the day or the guest the robot must not invent anything."""
+    import re
+    import subprocess
+    import time
+
+    import yaml
+    from common.site import ROOT
+    from voice_app import chat
+    from voice_app.brain import Brain
+    from voice_app.meaning import load as load_meaning
+    home, own = ROOT / "voice_app/model/chat", None
+    if not chat.ready():
+        if not (home / "qwen.gguf").is_file():
+            return dict(ok=False, right=0, asked=0, invented=0, slowest_s=0, wrong=[1], why="The model is not installed. Run tools/get_model.sh chat"), None
+        own = subprocess.Popen([home / "llama/llama-server", "-m", home / "qwen.gguf", "--port", "8002", "-c", "2048", "-np", "1", "-t", "4", "-cram", "0", "--no-repack", "--offline"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(120):
+            if chat.ready():
+                break
+            time.sleep(.5)
+    b, wrong, invented, slow = Brain("event_host", load_meaning()), [], 0, 0.0
+    d = yaml.safe_load((ROOT / "tests/general.yaml").read_text())
+    todo = [*d["general"].items(), *((q, None) for q in d["unknown"])]
+    for q, want in todo:
+        t = time.time()
+        a = b.answer(q)
+        text = chat.general(q, "10:15") if a.get("general") else None
+        slow = max(slow, time.time() - t)
+        said = text or a["text"]
+        ok = bool(re.search(want, said.lower())) and (text or a["fact"] == "sum") if want else not text and a["kind"] != "answer"
+        invented += want is None and text is not None
+        if not ok:
+            wrong.append(f"{q} -> {said}")
+    if own:
+        own.terminate()
+    n = len(todo)
+    return dict(ok=n - len(wrong) >= .8 * n and not invented, right=n - len(wrong), asked=n, invented=invented, slowest_s=round(slow, 2), wrong=wrong, why="; ".join(wrong)), None
+
+
 # ---------- the team ----------
 def _end(R, T, job, limit):
     """Run until no robot has this job. Returns True if it ended well."""
