@@ -14,3 +14,4 @@ web: {port: 8080, pin: "2468"}
 # Design option, not in the 3D design: two small glides under the front, 2 mm above the floor, so the robot cannot nod forward
 design: {front_glides: false}
 names: [Asha, Bodhi, Chand, Diya, Eka, Falak, Gagan]
+voices: [hf_alpha, hm_omega, am_michael, bf_emma, af_heart, bm_george, af_bella]      # robot 1, 2, 3 ... Names: Kokoro voices

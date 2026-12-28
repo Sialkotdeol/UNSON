@@ -2,7 +2,7 @@
 # Downloads the AI models once. After that no internet is needed. Sources and licences: CREDITS.md
 #   tools/get_model.sh         answers, finding things, noticing speech (345 MB)
 #   tools/get_model.sh chat    also general questions, such as "how tall is Mount Everest" (1.2 GB)
-#   tools/get_model.sh all     all of it, with speech to text and the camera backup (about 5 GB with its own Python)
+#   tools/get_model.sh all     all of it, with speech to text, the robots' voices and the camera backup (about 5.5 GB with its own Python)
 cd "$(dirname "$0")/.." || exit 1
 HF=https://huggingface.co
 get() { [ -f "$1" ] || { mkdir -p "$(dirname "$1")" && echo "$1" && curl -fL --progress-bar -o "$1.part" "$HF/$2" && mv "$1.part" "$1"; } || exit 1; }
@@ -31,6 +31,11 @@ if [ ! -x .venv-speech/bin/python ]; then
 fi
 for f in config.json generation_config.json chat_template.json merges.txt vocab.json tokenizer_config.json preprocessor_config.json model.safetensors; do
   get "voice_app/model/speech/$f" "Qwen/Qwen3-ASR-0.6B/resolve/main/$f"
+done
+.venv-speech/bin/python -c "import kokoro_onnx" 2>/dev/null || uv pip install -q --python .venv-speech/bin/python kokoro-onnx==0.7.0 || exit 1
+V=voice_app/model/voice; mkdir -p $V                                   # the robots' voices
+for f in kokoro-v1.0.onnx:kokoro.onnx voices-v1.0.bin:voices.bin; do
+  [ -f "$V/${f#*:}" ] || { curl -fL --progress-bar -o $V/part "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/${f%:*}" && mv $V/part "$V/${f#*:}"; } || exit 1
 done
 if [ ! -f models/ai/depth.onnx ]; then
   for f in config.json preprocessor_config.json model.safetensors; do get ".run/depth/$f" "depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf/resolve/main/$f"; done

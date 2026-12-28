@@ -22,6 +22,7 @@ export class Mic {
   async listen(got) { if (!await this.open()) return false; this.on = true; this.got = got; this.say = []; this.quiet = 0; this.floor = .01; return true; }
   off() { this.on = false; this.close(); }
   watch(d) {
+    if (this.deaf?.()) { this.say = []; this.talked = 0; return; }              // do not listen to the robots themselves
     const loud = Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length), talk = loud > Math.max(3 * this.floor, .012);
     if (!talk) this.floor = .995 * this.floor + .005 * loud;
     this.say.push(d); this.quiet = talk ? 0 : this.quiet + d.length; this.talked = (this.talked ?? 0) + (talk ? d.length : 0);

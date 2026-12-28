@@ -38,6 +38,7 @@ The team uses a light planner in Python. Nav2 can drive one chosen robot (`./uni
 | Match a question to the facts file | Multilingual E5 small | 86 of 100 questions right |
 | General questions | Qwen2.5-1.5B | 92 of 107 questions handled right, 0 invented answers about the place, slowest 3 s. Wording was improved with these same questions: on 32 questions seen for the first time it was 26. Answers can still be wrong |
 | Notice that somebody speaks | Silero VAD | silence and noise are ignored |
+| Text to speech | Kokoro-82M | our speech-to-text model wrote down all 8 test sentences word for word. In the running program one short answer ("That is 4") was heard as "for". First sound after about 2 s, a long general answer after about 4 to 9 s |
 | Speech to text | Qwen3-ASR-0.6B | 12 of 12 computer-spoken sentences understood, 0.4 to 2.7 s each. Real voices in a noisy hall are not tested |
 | Find a thing by name, name a lost thing | Grounding DINO tiny | about 2 to 3 s per picture |
 | Stand in for a broken low sensor | Depth Anything V2 small | robot slows to 0.2 m/s. Per picture it misses about 4 in 10 low boxes or glass doors in the busy event hall, none in the plain test hall |

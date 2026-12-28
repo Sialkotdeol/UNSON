@@ -13,7 +13,7 @@ launch() { # name, command...
 }
 up() {
   launch voice $PY -m voice_app.server
-  [ -x .venv-speech/bin/python ] && launch speech .venv-speech/bin/python -m voice_app.speech
+  [ -x .venv-speech/bin/python ] && launch speech nice -n 10 .venv-speech/bin/python -m voice_app.speech
   CHAT=voice_app/model/chat
   [ -f $CHAT/qwen.gguf ] && launch chat nice -n 5 $CHAT/llama/llama-server -m $CHAT/qwen.gguf --host 127.0.0.1 --port 8002 -c 2048 -np 1 -t 4 -cram 0 --no-repack --offline
   launch sim $PY -m web.server "$@"

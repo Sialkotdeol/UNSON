@@ -19,6 +19,8 @@ Everything UNISON uses that we did not make ourselves.
 | Qwen3-ASR-0.6B, speech to text (in `voice_app/model/speech`) | https://huggingface.co/Qwen/Qwen3-ASR-0.6B | Apache 2.0 |
 | Qwen2.5-1.5B-Instruct, general questions (in `voice_app/model/chat`) | https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF | Apache 2.0 |
 | llama.cpp, runs Qwen2.5 (in `voice_app/model/chat`) | https://github.com/ggml-org/llama.cpp | MIT |
+| Kokoro-82M, the robots' voices (in `voice_app/model/voice`) | https://huggingface.co/hexgrad/Kokoro-82M, ONNX files from https://github.com/thewh1teagle/kokoro-onnx | Apache 2.0, kokoro-onnx MIT |
+| phonemizer, eSpeak NG (used by the voices, installed by `tools/get_model.sh`, not included) | https://github.com/bootphon/phonemizer, https://github.com/espeak-ng/espeak-ng | GPL-3.0 |
 | Silero VAD, notices speech (in `models/ai`) | https://github.com/snakers4/silero-vad, ONNX file from onnx-community | MIT |
 | Grounding DINO tiny, finds things by name (in `models/ai`) | https://huggingface.co/IDEA-Research/grounding-dino-tiny, ONNX file from onnx-community | Apache 2.0 |
 | Depth Anything V2 small, metric indoor (in `models/ai`) | https://huggingface.co/depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf | Apache 2.0 for the small models, says https://github.com/DepthAnything/Depth-Anything-V2 (the download page itself names no licence) |

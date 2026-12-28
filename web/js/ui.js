@@ -1,6 +1,7 @@
 // The operator dashboard.
 import { C } from './textures.js';
 import { Mic } from './mic.js';
+import { Voice } from './voice.js';
 const $ = (s, r = document) => r.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nice = (s) => { const t = String(s).replace(/_/g, ' '); return t[0].toUpperCase() + t.slice(1); };
 const TROUBLE = [['wifi', 'Cut the Wi-Fi (5 s)'], ['battery', 'Low battery'], ['child', 'Child runs across'], ['push', 'Push the robot'], ['hand', 'Someone raises a hand'], ['block', 'Block the corridor', 1], ['low_box', 'Low box', 1], ['glass', 'Glass door', 1], ['wet', 'Wet patch', 1], ['sensor', 'LiDAR fault', 1], ['low_sensor', 'Low sensor fault', 1], ['estop', 'Red button', 1], ['bag', 'Forgotten suitcase', 1], ['voice', 'Someone calls out'], ['queue', 'Food court queue', 1], ['exit', 'Block an exit', 1]];
@@ -8,14 +9,14 @@ const TROUBLE = [['wifi', 'Cut the Wi-Fi (5 s)'], ['battery', 'Low battery'], ['
 export class UI {
   constructor(app) {
     this.app = app; this.sel = 0; this.pin = sessionStorage.pin ?? ''; this.local = true; this.on = {}; this.spoken = '';
-    this.prefs = { quality: 'high', sound: false, ...JSON.parse(localStorage.unison ?? '{}') }; const q = new URLSearchParams(location.search).get('q'); if (['low', 'medium', 'high', 'ultra'].includes(q)) this.prefs.quality = q;
+    this.prefs = { quality: 'high', voice: true, ...JSON.parse(localStorage.unison ?? '{}') }; const q = new URLSearchParams(location.search).get('q'); if (['low', 'medium', 'high', 'ultra'].includes(q)) this.prefs.quality = q;
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) this.act(b.dataset.do, b); });
     document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => this.tab(b.dataset.tab)));
     $('#quality').value = this.prefs.quality; $('#quality').onchange = (e) => { this.prefs.quality = e.target.value; this.store(); app.shadows(); };
     $('#ask').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#q').value.trim(); if (t) { app.send('ask', { text: t, robot: this.sel }); this.say('you', t); $('#q').value = ''; } });
     $('#findform').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#thing').value.trim(); if (t) app.send('find', { thing: t }); });
-    this.mic = new Mic((m) => this.toast(m, true)); const talk = $('#talk'), up = async () => { if (!talk.classList.contains('on')) return; talk.classList.remove('on'); this.heard(await this.mic.stop()); };
-    talk.addEventListener('pointerdown', async () => { if (await this.mic.start()) talk.classList.add('on'); }); for (const k of ['pointerup', 'pointerleave']) talk.addEventListener(k, up);
+    this.voice = new Voice((m, bad) => this.toast(m, bad)); this.voice.on = this.prefs.voice; this.mic = new Mic((m) => this.toast(m, true)); this.mic.deaf = () => this.voice.busy; const talk = $('#talk'), up = async () => { if (!talk.classList.contains('on')) return; talk.classList.remove('on'); this.heard(await this.mic.stop()); };
+    talk.addEventListener('pointerdown', async () => { this.voice.stop(); if (await this.mic.start()) talk.classList.add('on'); }); for (const k of ['pointerup', 'pointerleave']) talk.addEventListener(k, up);
     $('#spellform').addEventListener('submit', (e) => { e.preventDefault(); app.send('spell', { text: $('#word').value }); });
     $('#sayform').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#saytext').value.trim(), m = +$('#saywhen').value; if (!t) return; if (m) { setTimeout(() => app.send('announce', { text: t }), m * 1000); this.toast(`Will be announced in ${m} s`); } else app.send('announce', { text: t }); });
     const bind = (id, cmd, key, f = Number) => { $(id).addEventListener('change', (e) => app.send(cmd, { [key]: f(e.target.value) })); };
@@ -38,7 +39,7 @@ export class UI {
       listen: () => this.listen(b), autopilot: () => s('autopilot', { on: !i.autopilot }), charge: () => s('charge'), lost: () => s('lost'), qr: () => s('qr', { robot: this.sel }), rate: () => s('rate', { robot: this.rater, happy: !!d.h }), report: () => open('/report'), charge1: () => s('charge', { robot: this.sel }), wave: () => s('wave', { robot: this.sel }), host: () => s('host', { stop }), queue: () => s('queue'), cancel: () => s('cancel', { robot: this.sel }), module: () => s('module', { robot: this.sel, kind: $('#module').value }),
       trouble: () => { let on = true; if (d.s) { on = !this.on[d.k]; this.on[d.k] = on; b.classList.toggle('on', on); } s('trouble', { kind: d.k, robot: this.sel, on }); }, unknown: () => s('unknown', { robot: this.sel, on: !i.robots[this.sel].own }), quiet: () => s('quiet', { on: !i.quiet }), auto: () => s('auto', { on: !i.auto }), pause: () => s('pause', { on: !i.paused }),
       day: () => { s('day', { action: 'start' }); this.cinema(); }, daypause: () => s('day', { action: i.day?.paused ? 'go' : 'pause' }), daystop: () => s('day', { action: 'stop' }), policy: () => s('policy', { name: d.k, on: !b.classList.contains('on') }), photo: () => this.app.photo(), record: () => { const on = this.app.record(); b.classList.toggle('on', on); b.textContent = on ? 'Stop video' : 'Video'; },
-      sound: () => { this.prefs.sound = !this.prefs.sound; this.store(); b.classList.toggle('on', this.prefs.sound); }, panel: () => document.body.classList.toggle('nopanel'), pin: () => { this.pin = prompt('PIN for controls') ?? ''; sessionStorage.pin = this.pin; },
+      sound: () => { this.prefs.voice = this.voice.on = !this.prefs.voice; this.store(); b.classList.toggle('on', this.prefs.voice); if (!this.voice.on) this.voice.stop(); }, panel: () => document.body.classList.toggle('nopanel'), pin: () => { this.pin = prompt('PIN for controls') ?? ''; sessionStorage.pin = this.pin; },
     }[k] ?? (() => {}))();
   }
   cinema() { this.app.cam.mode = 'cinema'; document.querySelectorAll('[data-cam]').forEach((q) => q.classList.toggle('on', q.dataset.cam === 'cinema')); }
@@ -56,7 +57,7 @@ export class UI {
     $('#word').value = d.word; $('#nrobots').value = d.robots.length; $('#hall').value = d.site; this.on = {}; document.querySelectorAll('#trouble .on').forEach((b) => b.classList.remove('on')); this.sel = Math.min(this.sel, d.robots.length - 1);
     $('#cards').innerHTML = d.robots.map((n, i) => `<div class="card" data-do="pick" data-r="${i}" tabindex="0"><i class="dot"></i><b>${esc(n)}</b><span class="job"></span><span class="bat"><u></u></span><em></em><span class="st"></span><button data-do="stop1" data-r="${i}">Stop</button></div>`).join('');
     $('#ai').innerHTML = d.policies.length ? d.policies.map((p) => `<button data-do="policy" data-k="${p.replace('policy_', '')}">${nice(p.replace('policy_', ''))}: trained AI</button>`).join('') : '<small>No trained models yet. Run ./unison.sh train</small>';
-    document.querySelectorAll('[data-over]').forEach((b) => b.classList.toggle('on', !!this.app.over()?.on[b.dataset.over])); $('[data-do=sound]').classList.toggle('on', this.prefs.sound); this.drawPlan(d);
+    document.querySelectorAll('[data-over]').forEach((b) => b.classList.toggle('on', !!this.app.over()?.on[b.dataset.over])); $('[data-do=sound]').classList.toggle('on', this.prefs.voice); this.drawPlan(d);
   }
   update(i) {
     if (!i) return; const s = this.app.site; $('#clock').textContent = i.clock; $('#duty').textContent = `${i.on_duty} on duty`; $('#duty').className = i.on_duty < Math.min(4, i.robots.length) ? 'pill warn' : 'pill'; $('#voice').textContent = i.voice ? (i.chat ? 'Voice app on' : 'Voice app on, facts only') : 'Voice app off'; $('#voice').className = i.voice ? 'pill' : 'pill warn'; $('#ros').hidden = !i.ros; $('#lag').hidden = !(i.lag > this.lag0 + 2); this.lag0 ??= i.lag;
@@ -68,7 +69,7 @@ export class UI {
     for (const [id, v] of [['#people', i.people], ['#speed', i.speed], ['#rate', i.clock_rate], ['#ff', i.ff]]) if (document.activeElement !== $(id)) $(id).value = v; $('#npeople').textContent = i.people;
     $('#crowd').innerHTML = Object.entries(i.crowd).map(([k, n]) => `<span class="${n >= 5 ? 'busy' : n >= 3 ? 'some' : ''}">${nice(k)} <b>${n}</b></span>`).join(''); $('#wordinfo').textContent = i.word ? (i.word.ready ? `${i.word.text} formed in ${i.word.took.toFixed(1)} s` : `Forming ${i.word.text}…`) : '';
     const d = i.day; $('#show').hidden = !d; if (d) { $('#showt').textContent = d.title; $('#showx').textContent = d.text; $('#daypause').textContent = d.paused ? 'Carry on' : 'Pause show'; if (!this.wasDay) this.cinema(); } this.wasDay = !!d; const cap = i.robots.filter((q) => q.caption).map((q) => `<p><b>${esc(q.name)}</b> ${esc(q.caption)}</p>`); $('#captions').innerHTML = [...new Set(cap)].slice(0, 2).join('');
-    if (this.prefs.sound && this.local) for (const q of i.robots) if (q.caption && !q.quiet && q.caption !== this.spoken) { this.spoken = q.caption; const u = new SpeechSynthesisUtterance(q.caption); u.lang = 'en-IN'; speechSynthesis.cancel(); speechSynthesis.speak(u); break; }
+    if (this.local) this.voice.hear(i.robots, this.sel);
     this.rater = i.robots.findIndex((q) => q.face.mode === 'rate'); $('#rate').hidden = this.rater < 0; if (this.rater >= 0) $('#ratewho').textContent = `${i.robots[this.rater].name} asks the guest: how was it?`;
     const L = i.reports.filter((q) => q.lost), key = L.map((q) => q.n).join(); if (key !== this.lostKey) { this.lostKey = key; $('#lost').innerHTML = L.reverse().map((q) => `<figure><img src="/cam/lost${q.n}.jpg?${i.n}" alt="Photo of the thing"><figcaption>${esc(nice(q.what))}, at x ${q.at[0].toFixed(1)} m, y ${q.at[1].toFixed(1)} m</figcaption></figure>`).join('') || '<small>Nothing found</small>'; }
     this.drawMap(i, s);

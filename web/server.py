@@ -121,7 +121,7 @@ class Live:
             state = r.safety.latched or ("no link" if not r.link else r.safety.reason)
             R.append(dict(name=r.name, job=r.job_name, to=str(r.job_info.get("stop", r.job_info.get("text", ""))), battery=round(s["battery"], 3), v=round(float(r.loc.v), 2),
                           state=state, latched=bool(r.safety.latched), light="red" if state and state != "careful" and (r.safety.latched or r.safety.link_lost or not r.link) else r.light,
-                          face=r.face, caption=r.caption if r.caption_t > w.t - 7 else "", charging=bool(s["charging"]), power=round(s["power"], 1),
+                          face=r.face, caption=r.caption if r.caption_t > w.t - 7 else "", said=round(r.caption_t, 2), charging=bool(s["charging"]), power=round(s["power"], 1),
                           est=r3(r.p), path=[r3(q) for q in r.path[::3]][:60], module=w.module[r.i], gap=round(r.safety.gap, 2), look=bool(r.look),
                           scan=np.round(r.scan_world()[::2], 2).tolist(), seen=[dict(box=[round(v) for v in f["box"]], xy=r3(f["xy"]), hand=f["hand"], score=round(f["score"], 2)) for f in r.seen] if r.seen_t > w.t - 3 else [],
                           quiet=r.quiet, ai=list(r.policies), pic=self.pic_seen.get(r.i, 0), own=r.sketch.k // 14 + 1 if r.sketch else 0))
@@ -336,6 +336,18 @@ def serve(live, port, pin, public):
             return web.json_response(dict(error="Speech is off"), status=503)
         return web.json_response(dict(text=text, awake=awake(text)))
 
+    async def say(req):
+        """The words of a robot as sound, for this laptop's speaker."""
+        if req.remote not in ("127.0.0.1", "::1"):
+            return web.Response(status=403)
+        names = live.cfg["voices"]
+        body = json.dumps(dict(text=req.query["text"], voice=names[int(req.query.get("robot", 0)) % len(names)])).encode()
+        try:
+            b = await asyncio.get_running_loop().run_in_executor(None, lambda: urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8001/say", body), timeout=25).read())
+        except OSError:
+            return web.Response(status=503)
+        return web.Response(body=b, content_type="audio/wav")
+
     async def results(req):
         p = ROOT / "results/summary.json"
         return web.Response(text=p.read_text() if p.is_file() else "{}", content_type="application/json")
@@ -348,7 +360,7 @@ def serve(live, port, pin, public):
         return res
     app = web.Application(middlewares=[fresh], client_max_size=2 << 20)
     app.add_routes([web.get("/", lambda r: web.FileResponse(ROOT / "web/index.html")), web.get("/ws", ws), web.get("/guest", lambda r: web.FileResponse(ROOT / "web/guest.html")), web.get("/guest.json", lambda r: web.json_response(live.guest())),
-                    web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost|map)?\d+}.jpg", cam), web.get("/results.json", results), web.post("/hear", hear),
+                    web.get("/report", lambda r: web.Response(text=report_page(live.team), content_type="text/html")), web.get(r"/cam/{i:(lost|map)?\d+}.jpg", cam), web.get("/results.json", results), web.post("/hear", hear), web.get("/say", say),
                     web.static("/js", ROOT / "web/js"), web.static("/textures", ROOT / "web/textures"), web.static("/vendor", ROOT / "web/vendor"), web.static("/fonts", ROOT / "web/fonts"),
                     web.static("/assets", ROOT / "assets/glb"), web.static("/css", ROOT / "web/css")])
     try:

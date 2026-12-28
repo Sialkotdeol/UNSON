@@ -107,13 +107,14 @@ const save = (b, x) => { const a = document.createElement('a'); a.href = URL.cre
 let wantPhoto = false, rec = null; function photo() { wantPhoto = true; }
 function record() {         // 1080p video of the 3D view
   if (rec) { rec.stop(); return false; }
-  fx.composer && renderer.setPixelRatio(1); fixed = [1920, 1080]; resize(); const type = ['video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)), parts = [];
-  rec = new MediaRecorder(cv.captureStream(60), { mimeType: type, videoBitsPerSecond: 16e6 }); rec.ondataavailable = (e) => parts.push(e.data);
+  fx.composer && renderer.setPixelRatio(1); fixed = [1920, 1080]; resize(); const film = cv.captureStream(60); if (ui.voice.tap) ui.voice.tap.stream.getAudioTracks().forEach((t) => film.addTrack(t));      // with the robots' voices
+  const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.640028,opus', 'video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)), parts = [];
+  rec = new MediaRecorder(film, { mimeType: type, videoBitsPerSecond: 16e6 }); rec.ondataavailable = (e) => parts.push(e.data);
   rec.onstop = () => { save(new Blob(parts, { type }), type.includes('mp4') ? 'mp4' : 'webm'); rec = null; fixed = null; resize(); }; rec.start(1000); return true;
 }
 let fixed = null;
 function resize() { const w = fixed?.[0] ?? view.clientWidth, h = fixed?.[1] ?? view.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); fx.set(ui.prefs.quality, w, h); if (fixed) { renderer.setPixelRatio(1); renderer.setSize(w, h, false); fx.composer.setSize(w, h); fx.target.setSize(w, h); fx.ao?.uniforms.size.value.set(w, h); } cv.style.width = cv.style.height = '100%'; }
 new ResizeObserver(() => site && resize()).observe(view);
-window.unison = { light, built: () => built, app, camera, controls, robots: () => robots, stats: () => ({ fps, frames, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, quality: fx.level }), V, ui };
+window.unison = { voice: ui.voice, light, built: () => built, app, camera, controls, robots: () => robots, stats: () => ({ fps, frames, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, quality: fx.level }), V, ui };
 await document.fonts.load('700 40px "Noto Sans"'); await Promise.all([loadRobot(), loadPeople(), loadThings()]);
 renderer.info.autoReset = true; connect(); frame();

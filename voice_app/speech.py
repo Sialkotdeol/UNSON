@@ -1,6 +1,7 @@
-"""Speech to text on this laptop, port 8001. It runs in its own Python (.venv-speech). Nothing is recorded or stored.
+"""Speech to text and text to speech on this laptop, port 8001. It runs in its own Python (.venv-speech). Nothing is recorded or stored.
 
 POST /hear with raw 16 kHz float32 sound. A tiny model (Silero VAD) checks that somebody speaks, then Qwen3-ASR writes it down.
+POST /say with {text, voice} gives the spoken words as a WAV sound (mouth.py).
 """
 import json
 import threading
@@ -11,6 +12,8 @@ import numpy as np
 import onnxruntime as ort
 import torch
 from qwen_asr import Qwen3ASRModel
+
+from voice_app.mouth import load as load_mouth
 
 ROOT = Path(__file__).resolve().parent.parent
 HINT = "UNISON robot. auditorium, washroom, food court, workshop, robotics lab, help desk, keynote, suitcase"
@@ -50,10 +53,13 @@ class Web(BaseHTTPRequestHandler):
 
     def do_POST(self):
         n = min(int(self.headers.get("Content-Length", 0)), 16000 * 4 * 20)
+        if self.path == "/say":
+            d = json.loads(self.rfile.read(n))
+            return self.reply(MOUTH.wav(d["text"][:400], d["voice"])) if MOUTH else self.send_error(503)
         self.reply(dict(text=EARS.text(np.frombuffer(self.rfile.read(n // 4 * 4), np.float32))))
 
     def reply(self, d):
-        b = json.dumps(d).encode()
+        b = d if isinstance(d, bytes) else json.dumps(d).encode()
         self.send_response(200)
         self.send_header("Content-Length", str(len(b)))
         self.end_headers()
@@ -64,5 +70,5 @@ class Web(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    EARS = Ears()
+    EARS, MOUTH = Ears(), load_mouth()
     ThreadingHTTPServer(("127.0.0.1", 8001), Web).serve_forever()
