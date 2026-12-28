@@ -27,6 +27,8 @@ The limits are called `trust` in `policy.py`. The list `ai_drivers` in `config/t
 
 So the AI lines up about three times more exactly. In a crowd and when leading a guest it is no better than the normal code: one trial more or less is chance.
 
+How they learned: [curves.png](../results/training/curves.png).
+
 ## Use your own model
 
 Save it as `models/policy_NAME.onnx` and restart. `./unison.sh train compare` runs the comparison again. `./unison.sh train` trains new models into `results/training/`; copy a good one to `models/`.

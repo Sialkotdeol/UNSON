@@ -2,7 +2,7 @@
 
 Simulation only. No real robot exists yet, and nothing here shows that a robot is safe near people. A qualified person must check the real one.
 
-Test results: [results/report.md](results/report.md).
+Test results: [results/report.md](results/report.md). That report was made before the four driving models were switched on. The complete test has to run again.
 
 ## Changes from the brief
 - The folder had no robot model, pictures or voice app, so everything is made from scratch.
