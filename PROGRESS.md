@@ -66,7 +66,7 @@ Tried and left out:
 - Obey a few spoken wishes: guide, tour, find, stop, call a volunteer, go and charge.
 
 ## With and without a floor plan
-A robot can put the floor plan away (dashboard: **Work without a floor plan**) and follow directions such as "go past the bench and stop at the white column":
+A robot can put the floor plan away (section Robot: **Work without a floor plan**) and follow directions such as "go past the bench and stop at the white column":
 1. It draws its own map with the LiDAR while it drives, and finds its position on that map.
 2. Grounding DINO looks for the named thing in the camera picture. The thing must beat other likely names, and have the right colour if one was named.
 3. Normal code decides where to look next and drives there. Stair edges are remembered on the map.
@@ -78,7 +78,7 @@ The LiDAR map is flat. It is not a full 3D model of the room.
 To make the camera test fair, plants, bins and a red door in the robots' camera view now look like those in the browser view. Before, a plant was a green tube.
 
 ## The realistic 3D view
-Every technique, and where it is. "Film look" is a button under the picture.
+Every technique, and where it is. "Film look" is in the picture settings (gear, top right).
 
 | Technique | How it is used | Where |
 |---|---|---|
@@ -93,14 +93,25 @@ Every technique, and where it is. "Film look" is a button under the picture.
 | Depth of field, motion blur, film grain | Film look: strong in Cinema, weak in Follow and Free | `web/js/effects.js` |
 | Bloom, AgX tone mapping, TAA and MSAA | Glowing lights, film colours, smooth edges | `web/js/effects.js` |
 | Verlet integration | Hanging cloth banners that move with the air and passing people | `web/js/cloth.js` |
-| Ray tracing | **Ray-traced photo** button: Blender draws this moment with real light rays, about a minute | `web/js/raytrace.js`, `tools/blender/photo.py` |
+| Ray tracing | **Ray-traced photo** (camera menu, top right): Blender draws this moment with real light rays, about a minute | `web/js/raytrace.js`, `tools/blender/photo.py` |
 
 - The live picture is not ray-traced: it uses stored ray-traced light. The photo button needs Blender and is hidden without it. If the graphics card is out of memory, the processor draws the photo, slower.
 - The banners are only decoration, above everything a robot can touch. The robots' own cameras still see the simpler MuJoCo picture.
 - **People** are 22 detailed computer-made characters from Microsoft Rocketbox. They move with recorded human movements, and their steps match what the robots' sensors see.
 - After changing a floor plan, run `tools/blender/build.sh light` (about 6 minutes, needs Blender). Without it the view still works, with simpler light.
-- Speed on the RTX 4050 at 1920 x 1080, 5 robots, 20 people, without the screen's 60 fps limit: Low 136 to 301, Medium 151 to 229, High 67 to 180, Ultra 48 to 91 fps, depending on the camera.
+- Speed on the RTX 4050 at 1920 x 1080, 5 robots, 20 people, without the screen's 60 fps limit: Low 215 to 265, Medium 114 to 203, High 62 to 127 fps, depending on the camera. Ultra was not measured again after the last changes. If the laptop cannot keep up, the picture is drawn a little smaller.
 - `results/show.mp4` was made before these changes.
+
+## The crowd and the physics
+- People plan their steps ahead: they look about 50 ways to walk next, keep to the right, slow down for others and never walk through each other, a wall or a robot. Measured with 20 and 40 people: no touching at all (before: 48 to 182 seconds of touching per minute).
+- Legs move in small steps between two moments, so a leg pushes a robot and does not jump into it.
+- The low box, the cardboard box, the chair and the suitcase are loose: a robot can push them. Barriers and glass stand firm.
+- The wheel motors are strong when they turn slowly and weak when they turn fast, like real ones, and weaker on a low battery.
+- Things that lie still use no computing time. Things a robot can carry never "sleep".
+
+## The dashboard
+- On top: time, robots on duty, battery, Emergency and STOP ALL. On the left seven sections: Jobs, Talk, Robot, Map, World, Trouble, Alerts. Under the picture: one card per robot with its own Stop.
+- In the picture, top right: camera, layers, photo and video, picture settings.
 
 ## Changes to the 3D design. Please check them
 - Floor sensor that looks ahead, wide low sensor in front, wheel covers, bending mast, arms that fold in, battery 7 cm behind the wheels. Weight 3.30 kg instead of 3.21 kg.
@@ -110,6 +121,8 @@ Every technique, and where it is. "Film look" is a button under the picture.
 - A few trials started with a person standing inside the robot, or the robot inside a wall. Those starts were fixed.
 
 ## What the last complete test found (36 of 41 goals)
+**This test is older than the four AI driving models, the new people and the new physics. It has to run again.** Since then only smaller checks were done: hard stops 28 of 28, raised hand and queue 10 of 10, guiding 6 of 6, ROS 2 5 of 5.
+
 - **Finding a named thing.** It took a cardboard box for a suitcase. Fixed after the test: the thing must now beat other likely names and have the right colour. The 6 test cases then all passed, and 4 of 6 new ones.
 - **Four robots on duty.** 81% of the 6-hour day, the goal is 95%. The 60 W charger is part of the reason: one trial with 80 W gave 89%, one with 100 W gave 87%.
 - **Following directions with a floor plan.** 6 of 9. It still takes other things for a round table.
